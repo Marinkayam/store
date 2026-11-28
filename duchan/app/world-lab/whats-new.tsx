@@ -6,7 +6,7 @@ import { TIERS, type LabStore, type Tier } from "./data";
 import { EmptyPlot, WorldStall } from "./stalls";
 
 /**
- * "פתחנו לכם משחק": מה שרואה מי שכבר יש לה דוכן, בפעם הראשונה שהיא נכנסת
+ * "חדש! עיר של דוכנים" (מרינה, 11.2026: "לא פתחנו לכם משחק, אלא חדש!!! עיר של דוכנים"): מה שרואה מי שכבר יש לה דוכן, בפעם הראשונה שהיא נכנסת
  * אחרי שהעולם עולה. המשחק הוא לבנות עיר, והדוכן שלה עומד בתוכה. שלושה
  * צעדים קצרים, כל אחד עם הדוכן *שלה* (אותו איור, אותו שלט, אותם מוצרים),
  * סרטון קצר, וכפתור אחד: להכניס את הדוכן לעיר (עיר, בית ספר, שכונה).
@@ -17,7 +17,7 @@ import { EmptyPlot, WorldStall } from "./stalls";
  * קול). הוא לא נטען עד שלוחצים עליו.
  */
 const STEPS = [
-  { title: "פתחנו לכם משחק", body: "בונים יחד עיר של דוכנים, והדוכן שלכם עומד בה. יותר אנשים רואים אותו, ואפשר למכור יותר." },
+  { title: "חדש! עיר של דוכנים", body: "הדוכן שלכם עומד עכשיו בעיר, ליד הדוכנים של החברים. יותר אנשים רואים אותו, ואפשר למכור יותר." },
   { title: "מזמינים חברים, והעיר גדלה", body: "כל דוכן שנפתח מגדיל את העיר. ועל כל חבר שמצטרף דרככם, הדוכן שלכם גדל. גררו ותראו." },
   { title: "יום שוק, וטיול בעיר", body: "ביום שוק כולם פותחים יחד, עם בלונים. ואפשר לטייל ולראות מה מוכרים בשכבות אחרות." },
 ];
@@ -53,7 +53,7 @@ export default function WhatsNew({ store, neighbor, onGo, onClose }: { store: La
   }
 
   return (
-    <div className="wl-new" role="dialog" aria-modal="true" aria-label="פתחנו לכם משחק" data-testid="wl-new" data-step={step}>
+    <div className="wl-new" role="dialog" aria-modal="true" aria-label="חדש! עיר של דוכנים" data-testid="wl-new" data-step={step}>
       <div className="wl-new-card">
         <button type="button" className="wl-x wl-new-x" onClick={onClose} aria-label="לסגור" data-testid="wl-new-x">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>

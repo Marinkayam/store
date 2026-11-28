@@ -515,7 +515,7 @@ await ctx.close();
   await n.waitForSelector("[data-testid=wl-new]", { timeout: 10000 });
   await n.waitForTimeout(450);
   const txt = async (sel) => ((await n.textContent(sel)) ?? "").trim();
-  check("מה חדש: פופאפ בכניסה הראשונה, מעל דף הדוכן", (await txt("[data-testid=wl-new] h2")) === "פתחנו לכם משחק" && (await txt("[data-testid=wl-new] p")).includes("עיר של דוכנים") && (await n.locator("[data-testid=wl-new]").getAttribute("aria-modal")) === "true" && (await n.locator(".wl-store[inert]").count()) === 1);
+  check("מה חדש: פופאפ בכניסה הראשונה, מעל דף הדוכן", (await txt("[data-testid=wl-new] h2")) === "חדש! עיר של דוכנים" && (await txt("[data-testid=wl-new] p")).includes("עומד עכשיו בעיר") && (await n.locator("[data-testid=wl-new]").getAttribute("aria-modal")) === "true" && (await n.locator(".wl-store[inert]").count()) === 1);
   check("בפופאפ הדוכן שלה עצמה: אותו שלט ואותם מוצרים", (await txt("[data-testid=wl-new-stage]")).includes("סקווישי נוני") && (await n.locator("[data-testid=wl-new-stage] [data-shelf] > g").count()) === 3);
   {
     const r = await new AxeBuilder({ page: n }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(".wl-new").analyze();

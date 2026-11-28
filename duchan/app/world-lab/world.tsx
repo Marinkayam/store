@@ -106,11 +106,18 @@ function LevelIcon({ level }: { level: Level }) {
  * review — חנויות מקובץ מקומי (ראה page.tsx), לסקירה בלבד. אין "הדוכן שלי",
  * מתחילים מהקניון, ובוחרים קבוצה של 11 חנויות בכל פעם.
  */
+/** מיקום של תווית בשכבת התוויות, לפי נקודה בעולם והמצלמה (‎--tx, --ty, --s) */
+const at = (x: number, y: number): React.CSSProperties => ({
+  left: `calc(var(--tx, 0px) + ${x}px * var(--s, 1))`,
+  top: `calc(var(--ty, 0px) + ${y}px * var(--s, 1))`,
+});
+
 export default function World({ review }: { review?: LabStore[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
   const rigRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
   /** "חידוד במנוחה" (ראה applyCam). ref כדי שהמצלמה תקרא את הערך העדכני. */
   const sharpRef = useRef(false);
   const restScale = useRef<number | null>(null);
@@ -198,6 +205,8 @@ export default function World({ review }: { review?: LabStore[] }) {
   const [news, setNews] = useState(false);
   const [found, setFound] = useState<string[]>([]);
   const [bubble, setBubble] = useState<{ text: string; k: number } | null>(null);
+  /* ההסבר בתחתית ("נוגעים ברחוב…") נעלם אחרי כמה שניות בכל רמה: פחות עומס על המסך */
+  const [hintOff, setHintOff] = useState(false);
   const [fx, setFx] = useState({ splash: 0, hop: 0, cat: 0, watered: 0 });
 
   const homePlots = useMemo(
@@ -258,6 +267,12 @@ export default function World({ review }: { review?: LabStore[] }) {
     const ty = i.t + (h - i.t - i.b) / 2 - (c.y + o.y) * c.s;
     const tr = animate ? `transform ${DUR}ms cubic-bezier(.33,.02,.18,1)` : "none";
     el.style.setProperty("--s", String(c.s));
+    const lab = labelsRef.current;
+    if (lab) {
+      lab.style.setProperty("--s", String(c.s));
+      lab.style.setProperty("--tx", `${tx}px`);
+      lab.style.setProperty("--ty", `${ty}px`);
+    }
     if (!sharpRef.current) {
       rig.style.transition = "none";
       rig.style.transform = "none";
@@ -763,6 +778,12 @@ export default function World({ review }: { review?: LabStore[] }) {
     : level === 3 ? "נוגעים בדוכן כדי להתקרב אליו"
     : focus ? "" : "גוררים כדי להסתכל מסביב";
 
+  useEffect(() => {
+    setHintOff(false);
+    const t = setTimeout(() => setHintOff(true), 4500);
+    return () => clearTimeout(t);
+  }, [level]);
+
   const tapPlot = (p: Plot) => {
     if (level === 3 || focus?.id !== p.id) return go(4, p.cx, p.by - 24);
     if (p.kind === "stall") return openStore(p.store!.id);
@@ -1014,32 +1035,37 @@ export default function World({ review }: { review?: LabStore[] }) {
             </div>
           ))}
 
-          {/* תוויות. גודל קבוע על המסך, בלי קשר לזום. */}
-          <span className="wl-label wl-label-pin" data-lv="0" style={{ left: SCHOOL_C.x, top: CAMPUS.y - 30 }}>{com.place}</span>
-          <span className="wl-label" data-lv="0" style={{ left: cityPt(2110, 0).x, top: cityPt(0, 925).y }}>הספרייה</span>
-          <span className="wl-label" data-lv="0" style={{ left: cityPt(300, 0).x, top: cityPt(0, 1620).y }}>הפארק</span>
-          <span className="wl-label" data-lv="0" style={{ left: cityPt(1200, 0).x, top: cityPt(0, 3380).y }}>{far === 0 ? com.otherPlace : com.emptyPlace}</span>
-          <span className="wl-label" data-lv="0" style={{ left: cityPt(1200, 0).x, top: cityPt(0, 4000).y }}>הים</span>
+        </div>
+        </div>
+        <div ref={labelsRef} className="wl-labels" aria-hidden={false}>
+          {/* תוויות: בשכבה משלהן מעל העולם, לא בתוך המישור המוגדל. באייפון המישור
+              מוגדל ב-zoom במנוחה, ותווית עם scale הפוך בתוכו יצאה ענקית וריקה
+              (מרינה, צילומי מסך 11.2026). כאן כל תווית ממוקמת לפי המצלמה,
+              ובגודל רגיל של מסך. */}
+          <span className="wl-label wl-label-pin" data-lv="0" style={at(SCHOOL_C.x, CAMPUS.y - 30)}>{com.place}</span>
+          <span className="wl-label" data-lv="0" style={at(cityPt(2110, 0).x, cityPt(0, 925).y)}>הספרייה</span>
+          <span className="wl-label" data-lv="0" style={at(cityPt(300, 0).x, cityPt(0, 1620).y)}>הפארק</span>
+          <span className="wl-label" data-lv="0" style={at(cityPt(1200, 0).x, cityPt(0, 3380).y)}>{far === 0 ? com.otherPlace : com.emptyPlace}</span>
+          <span className="wl-label" data-lv="0" style={at(cityPt(1200, 0).x, cityPt(0, 4000).y)}>הים</span>
           {GRADE_ROWS.map((g, i) => com.rows[i] && (
-            <span key={g.name} className="wl-label wl-grade" data-lv="1" style={{ left: CAMPUS.x + CAMPUS.w - 250, top: g.y }}>{com.rows[i]}</span>
+            <span key={g.name} className="wl-label wl-grade" data-lv="1" style={at(CAMPUS.x + CAMPUS.w - 250, g.y)}>{com.rows[i]}</span>
           ))}
           {CLASSES.map((cl) => {
             const n = cl.mine ? homeCount : othersOpen ? cl.stalls : 0;
             return (
-              <span key={cl.id} className="wl-label wl-class" data-lv="1" data-mine={cl.mine ? "1" : undefined} style={{ left: cl.x + cl.w / 2, top: cl.y + cl.h / 2 - 60 }} data-testid={`wl-class-${cl.id}`}>
+              <span key={cl.id} className="wl-label wl-class" data-lv="1" data-mine={cl.mine ? "1" : undefined} style={at(cl.x + cl.w / 2, cl.y + cl.h / 2 - 60)} data-testid={`wl-class-${cl.id}`}>
                 <b>{com.lots[cl.id]}</b>
                 <span>{n > 0 ? `${n} דוכנים` : "מקום פנוי"}</span>
               </span>
             );
           })}
-          <div className="wl-mall-layer" style={{ transform: `translate(${off.x}px, ${off.y}px)` }}>
-          <span className="wl-label" data-lv="2" style={{ left: MALL_C.x, top: MALL.y + 345 }}>{ZONES.A.name}</span>
-          <span className="wl-label" data-lv="2" style={{ left: MALL_C.x, top: MALL.y + 760 }}>כיכר המזרקה</span>
-          <span className="wl-label" data-lv="2" style={{ left: MALL_C.x, top: MALL.y + 1140 }}>{ZONES.B.name}{alleyOpen(liveSize) ? "" : " · נפתחת ב־8 דוכנים"}</span>
+          <span className="wl-label" data-lv="2" style={at(MALL_C.x + off.x, MALL.y + 345 + off.y)}>{ZONES.A.name}</span>
+          <span className="wl-label" data-lv="2" style={at(MALL_C.x + off.x, MALL.y + 760 + off.y)}>כיכר המזרקה</span>
+          <span className="wl-label" data-lv="2" style={at(MALL_C.x + off.x, MALL.y + 1140 + off.y)}>{ZONES.B.name}{alleyOpen(liveSize) ? "" : " · נפתחת ב־8 דוכנים"}</span>
           {plots.filter((p) => p.kind === "stall").map((p) => {
             const st = storeOf(p.store!.id)!;
             return (
-              <span key={p.id} className="wl-label wl-plate" data-lv="3" data-mine={st.mine ? "1" : undefined} style={{ left: p.cx, top: p.by + 9 }}>
+              <span key={p.id} className="wl-label wl-plate" data-lv="3" data-mine={st.mine ? "1" : undefined} style={at(p.cx + off.x, p.by + 9 + off.y)}>
                 <span>{st.name}</span>
                 {(showOwner(st) || st.mine || st.fresh) && (
                   <em>
@@ -1051,14 +1077,12 @@ export default function World({ review }: { review?: LabStore[] }) {
               </span>
             );
           })}
-          <span className="wl-label" data-lv="3" style={{ left: MALL.x + 205, top: MALL.y + 884 }}>{com.garden}</span>
+          <span className="wl-label" data-lv="3" style={at(MALL.x + 205 + off.x, MALL.y + 884 + off.y)}>{com.garden}</span>
           {market !== "off" && (
-            <span className="wl-label wl-market" data-lv={level === 3 ? "3" : "2"} data-on={market === "on" ? "1" : undefined} style={{ left: MALL_C.x, top: MALL.y + 520 }} data-testid="wl-market-label">
+            <span className="wl-label wl-market" data-lv={level === 3 ? "3" : "2"} data-on={market === "on" ? "1" : undefined} style={at(MALL_C.x + off.x, MALL.y + 520 + off.y)} data-testid="wl-market-label">
               {market === "on" ? `${com.marketName} היום` : `${com.marketName}: ${com.marketWhen}`}
             </span>
           )}
-          </div>
-        </div>
         </div>
       </div>
 
@@ -1164,7 +1188,7 @@ export default function World({ review }: { review?: LabStore[] }) {
               <button type="button" className="wl-x" onClick={() => setBubble(null)} aria-label="לסגור" data-testid="wl-bubble-x"><XIcon /></button>
             </div>
           )}
-          {hint && !bubble && <div className="wl-hint">{hint}</div>}
+          {hint && !bubble && !hintOff && <div className="wl-hint">{hint}</div>}
           <div className="wl-bottom-row">
             {review ? (
               <span />
@@ -1184,7 +1208,6 @@ export default function World({ review }: { review?: LabStore[] }) {
               </button>
             )}
           </div>
-          <div className="wl-proto">{review ? "סקירה פרטית · חנויות מקובץ מקומי" : "אב־טיפוס · כל החנויות והשמות בדויים"}</div>
         </div>
       </div>
 
@@ -1301,6 +1324,7 @@ export default function World({ review }: { review?: LabStore[] }) {
             {sheet === "lab" && (
               <>
                 <h2>הגדרות הניסוי</h2>
+                <p className="wl-sheet-note">{review ? "סקירה פרטית · חנויות מקובץ מקומי" : "אב־טיפוס · כל החנויות והשמות בדויים"}</p>
                 {review && (
                   <div className="wl-field">
                     <span className="wl-field-label">איזו קבוצת חנויות להציג</span>
