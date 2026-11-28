@@ -342,11 +342,27 @@ function Campus({ others, live, homeCount, hood, sign }: { others: boolean; live
         <path d={`M${bellX} ${by - 90} q60 -90 120 0 z`} fill="var(--warning)" {...school} />
       </g>
 
-      {/* החצר התחתונה: מגרש, ספסלים ועצים */}
-      <g>
-        <rect x={cx - 760} y={CAMPUS.y + CAMPUS.h - 1060} width="1520" height="760" rx="30" fill="var(--wl-roof3)" opacity=".5" />
-        <path d={`M${cx - 760} ${CAMPUS.y + CAMPUS.h - 1060} h1520 v760 h-1520 z M${cx} ${CAMPUS.y + CAMPUS.h - 1060} v760`} stroke="var(--canvas)" strokeWidth={10} fill="none" />
-        <circle cx={cx} cy={CAMPUS.y + CAMPUS.h - 680} r="150" stroke="var(--canvas)" strokeWidth={10} fill="none" />
+      {/* החצר התחתונה: כיכר עם מזרקה, ערוגות פרחים וספסלים (במקום המגרש של בית הספר) */}
+      <g data-art="plaza">
+        <rect x={cx - 760} y={CAMPUS.y + CAMPUS.h - 1060} width="1520" height="760" rx="60" fill="var(--wl-plaza)" {...school} />
+        {/* ערוגות בפינות */}
+        {[[-700, -1000], [460, -1000], [-700, -500], [460, -500]].map(([dx, dy], i) => (
+          <g key={i}>
+            <rect x={cx + dx} y={CAMPUS.y + CAMPUS.h + dy} width="240" height="140" rx="24" fill="var(--wl-grass2)" {...school} />
+            {[40, 100, 160, 200].map((fx, k) => (
+              <circle key={k} cx={cx + dx + fx} cy={CAMPUS.y + CAMPUS.h + dy + 50 + (k % 2) * 40} r="16" fill={["#e8a3b6", "#f2c94c", "#b39ddb", "#ffffff"][(i + k) % 4]} {...school} strokeWidth={3} />
+            ))}
+          </g>
+        ))}
+        {/* מזרקה */}
+        <circle cx={cx} cy={CAMPUS.y + CAMPUS.h - 680} r="230" fill="var(--wl-pave)" {...school} />
+        <circle cx={cx} cy={CAMPUS.y + CAMPUS.h - 680} r="170" fill="var(--wl-water)" {...school} />
+        <circle cx={cx} cy={CAMPUS.y + CAMPUS.h - 680} r="60" fill="var(--wl-pave2)" {...school} />
+        <path className="wl-sway" style={{ transformOrigin: `${cx}px ${CAMPUS.y + CAMPUS.h - 690}px` }} d={`M${cx} ${CAMPUS.y + CAMPUS.h - 700} q-50 -90 -110 -30 M${cx} ${CAMPUS.y + CAMPUS.h - 700} q50 -90 110 -30`} stroke="var(--wl-water2)" strokeWidth={14} fill="none" strokeLinecap="round" />
+        {/* ספסלים */}
+        {[-420, 300].map((dx) => (
+          <rect key={dx} x={cx + dx} y={CAMPUS.y + CAMPUS.h - 400} width="120" height="34" rx="6" fill="var(--wl-trunk)" {...school} />
+        ))}
         {[-1350, -1050, 1050, 1350].map((dx) => (
           <g key={dx}>
             <rect x={cx + dx - 14} y={CAMPUS.y + CAMPUS.h - 560} width="28" height="90" fill="var(--wl-trunk)" />
