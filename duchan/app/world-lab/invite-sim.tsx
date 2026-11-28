@@ -16,6 +16,9 @@ export type InviteResult =
   | { kind: "visit"; owner: string }
   | { kind: "declined" };
 
+/** "הקניון…" → "קניון…", כדי לכתוב "ב…" / "ל…". שם שלא מתחיל בה׳ נשאר. */
+const inThe = (x: string) => (x.startsWith("ה") ? x.slice(1) : x);
+
 export default function InviteSim({ inviter, com, onDone, onClose }: { inviter: string; com: Community; onDone: (r: InviteResult) => void; onClose: () => void }) {
   const mall = com.mallOf(com.lots.h2);
   const [step, setStep] = useState(0);
@@ -44,7 +47,7 @@ export default function InviteSim({ inviter, com, onDone, onClose }: { inviter: 
         {step === 0 && (
           <>
             <div className="wl-invite-art"><EmptyPlot lod="mid" invited /></div>
-            <h2>{inviter} מזמינה אתכם ל{mall.slice(1)}</h2>
+            <h2>{inviter} מזמינה אתכם ל{inThe(mall)}</h2>
             <p>יש מקום פנוי ממש ליד הדוכן שלה.</p>
             <p className="wl-sheet-note">עוד לא רואים כאן את הדוכנים. קודם מצטרפים, באישור הורה.</p>
             <div className="wl-invite-actions">
@@ -61,7 +64,7 @@ export default function InviteSim({ inviter, com, onDone, onClose }: { inviter: 
               <span className="wl-field-label">שם פרטי בלבד</span>
               <input id="wl-invitee-name" className="wl-input" value={owner} maxLength={14} onChange={(e) => setOwner(e.target.value)} autoComplete="off" />
             </label>
-            <p className="wl-sheet-note">את השם הפרטי רואה {com.namesBy}, בתוך ה{com.mall}. הוא לא מופיע בדף החנות ולא בקישורים.</p>
+            <p className="wl-sheet-note">{com.kind === "city" ? "רואים רק את שם הדוכן והמוצרים. בלי שמות של ילדים." : <>את השם הפרטי רואה {com.namesBy}, בתוך ה{com.mall}. הוא לא מופיע בדף החנות ולא בקישורים.</>}</p>
             <div className="wl-invite-actions">
               <button type="button" className="wl-btn wl-primary" onClick={() => setStep(2)} data-testid="wl-join-next">המשך</button>
             </div>
@@ -73,9 +76,9 @@ export default function InviteSim({ inviter, com, onDone, onClose }: { inviter: 
             <h2>צריך אישור של הורה</h2>
             <p>שלחנו להורה קישור. ככה הוא נראה אצלו:</p>
             <div className="wl-msg" data-testid="wl-parent-view">
-              <b>{who}</b> {path === "store" ? "רוצה לפתוח דוכן" : "רוצה לבקר"} ב{mall.slice(1)}, {com.place}. הזמינה: {inviter}.
+              <b>{who}</b> {path === "store" ? "רוצה לפתוח דוכן" : "רוצה לבקר"} ב{inThe(mall)}, {com.place}. הזמינה: {inviter}.
               <br />
-              {path === "store" ? `את הדוכן והמוצרים יראו ${com.seenBy}. ` : ""}את השם הפרטי רואה {com.namesBy}. בלי שם משפחה, בלי טלפון ובלי כתובת.
+              {path === "store" ? `את הדוכן והמוצרים יראו ${com.seenBy}. ` : ""}{com.kind === "city" ? "בלי שמות, בלי טלפון ובלי כתובת." : <>את השם הפרטי רואה {com.namesBy}. בלי שם משפחה, בלי טלפון ובלי כתובת.</>}
               <br />
               {com.outsiders}
             </div>
@@ -110,7 +113,7 @@ export default function InviteSim({ inviter, com, onDone, onClose }: { inviter: 
 
         {step === 4 && (
           <>
-            <h2>{path === "store" ? `${storeName} נפתח ליד ${inviter}` : `${who}, ברוכים הבאים ל${mall.slice(1)}`}</h2>
+            <h2>{path === "store" ? `${storeName} נפתח ליד ${inviter}` : `${who}, ברוכים הבאים ל${inThe(mall)}`}</h2>
             <p>
               {path === "store"
                 ? `כשנכנסים, המצלמה נוחתת ישר על המקום החדש, והדוכן של ${inviter} מסומן "הזמינה אתכם".`
@@ -121,7 +124,7 @@ export default function InviteSim({ inviter, com, onDone, onClose }: { inviter: 
                 type="button" className="wl-btn wl-primary" data-testid="wl-join-done"
                 onClick={() => onDone(path === "store" ? { kind: "store", owner: who, name: storeName, awning } : { kind: "visit", owner: who })}
               >
-                לראות את הקניון
+                לראות את השוק
               </button>
             </div>
           </>

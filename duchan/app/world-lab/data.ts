@@ -22,7 +22,7 @@ export const cityPt = (x: number, y: number) => ({ x: x * CITY_K, y: y * CITY_K 
 export const CAMPUS = { x: 2400, y: 3984, w: 3840, h: 5208 };
 export const SCHOOL_NAME = "בית ספר הדקל";
 export const OTHER_SCHOOL = "בית ספר הגפן";
-export const CLASS_NAME = "שכבת ה׳";
+export const CLASS_NAME = "מתחם התמר";
 
 const LOT = { w: 1100, h: 1480, gap: 135, top: 800, between: 260 };
 const lotAt = (row: number, col: number) => ({
@@ -50,12 +50,12 @@ export interface ClassLot {
  * מרינה, 11.2026: "עדיף לא להגביל לפי כיתה לפי מספרים אלא לפי שכבה".
  */
 export const CLASSES: ClassLot[] = [
-  { id: "h1", name: "שכבת ד׳", grade: "שכבת ד׳", ...lotAt(0, 0), stalls: 5 },
+  { id: "h1", name: "מתחם הרימון", grade: "מתחם הרימון", ...lotAt(0, 0), stalls: 5 },
   { id: "h2", name: CLASS_NAME, grade: CLASS_NAME, ...lotAt(0, 1), stalls: 11, mine: true },
-  { id: "h3", name: "שכבת ו׳", grade: "שכבת ו׳", ...lotAt(0, 2), stalls: 0 },
-  { id: "v1", name: "שכבת ז׳", grade: "שכבת ז׳", ...lotAt(1, 0), stalls: 6 },
-  { id: "v2", name: "שכבת ח׳", grade: "שכבת ח׳", ...lotAt(1, 1), stalls: 0 },
-  { id: "v3", name: "שכבת ט׳", grade: "שכבת ט׳", ...lotAt(1, 2), stalls: 3 },
+  { id: "h3", name: "מתחם הזית", grade: "מתחם הזית", ...lotAt(0, 2), stalls: 0 },
+  { id: "v1", name: "מתחם התאנה", grade: "מתחם התאנה", ...lotAt(1, 0), stalls: 6 },
+  { id: "v2", name: "מתחם החרוב", grade: "מתחם החרוב", ...lotAt(1, 1), stalls: 0 },
+  { id: "v3", name: "מתחם השקד", grade: "מתחם השקד", ...lotAt(1, 2), stalls: 3 },
 ];
 /** כל השכבות בבית הספר, לפי הסדר */
 export const SCHOOL_GRADES = ["ד", "ה", "ו", "ז", "ח", "ט"];
@@ -69,7 +69,7 @@ export const GRADE_ROWS = [
  * כיתה בבית ספר, או כיכר בשכונה. כל מה שתלוי בסוג יושב כאן, כדי שהעולם עצמו
  * לא יידע אם הוא בית ספר או שכונה.
  */
-export type CommunityKind = "class" | "hood";
+export type CommunityKind = "city" | "hood";
 export interface Community {
   kind: CommunityKind;
   /** שמות הרמות בסולם */
@@ -109,36 +109,36 @@ export interface Community {
 }
 
 export const COMMUNITIES: Record<CommunityKind, Community> = {
-  class: {
-    kind: "class",
-    levels: ["עיר", "בית ספר", "קניון", "רחוב", "דוכן"],
-    place: "בית ספר הדקל",
-    otherPlace: "בית ספר הגפן",
-    emptyPlace: "מקום פנוי לבית ספר נוסף",
-    sign: "בית ספר הדקל",
-    lots: { h1: "שכבת ד׳", h2: "שכבת ה׳", h3: "שכבת ו׳", v1: "שכבת ז׳", v2: "שכבת ח׳", v3: "שכבת ט׳" },
+  city: {
+    kind: "city",
+    levels: ["עיר", "השוק", "מתחם", "רחוב", "דוכן"],
+    place: "השוק של העיר",
+    otherPlace: "השוק בצד השני של העיר",
+    emptyPlace: "מקום פנוי לשוק נוסף",
+    sign: "השוק של העיר",
+    lots: { h1: "מתחם הרימון", h2: "מתחם התמר", h3: "מתחם הזית", v1: "מתחם התאנה", v2: "מתחם החרוב", v3: "מתחם השקד" },
     rows: ["", ""],
-    mallOf: (lot) => `הקניון של ${lot}`,
-    mall: "קניון",
-    unit: "השכבה",
-    unitWord: "שכבה",
-    outsiders: "מי שלא אושר לבית הספר לא רואה כלום.",
-    seenBy: "ילדים והורים מבית הספר",
-    namesBy: "רק השכבה",
-    neighbor: "חברה או חבר מהשכבה",
-    hint0: "נוגעים בבית הספר כדי להתקרב",
-    hint1: "נוגעים בשכבה כדי להיכנס לקניון שלה",
+    mallOf: (lot) => lot,
+    mall: "מתחם",
+    unit: "המתחם",
+    unitWord: "מתחם",
+    outsiders: "מי שלא אושר לשוק של העיר לא רואה כלום.",
+    seenBy: "דוכנים מהעיר שההורים שלהם אישרו",
+    namesBy: "אף אחד",
+    neighbor: "חברה או חבר מהעיר",
+    hint0: "נוגעים בשוק כדי להתקרב",
+    hint1: "נוגעים במתחם כדי להיכנס אליו",
     locked: {
-      2: "הקניון של השכבה ייפתח כשיהיו בו 3 דוכנים. אפשר להזמין חברים למקומות הפנויים.",
-      1: "בית הספר ייפתח כשתהיה עוד שכבה עם דוכנים.",
-      0: "העיר תיפתח כשיהיה בה עוד בית ספר עם דוכנים.",
+      2: "המתחם ייפתח כשיהיו בו 3 דוכנים. אפשר להזמין חברים למקומות הפנויים.",
+      1: "השוק ייפתח כשיהיה עוד מתחם עם דוכנים.",
+      0: "העיר תיפתח כשיהיה בה עוד שוק עם דוכנים.",
     },
-    stages: ["דוכן אחד", "3 דוכנים בשכבה", "8 דוכנים בשכבה", "11 דוכנים בשכבה", "עוד שכבות בבית הספר", "עוד בית ספר בעיר"],
-    garden: "הגינה של השכבה",
-    board: "לוח המודעות של השכבה",
-    bell: { label: "הפעמון של בית הספר", text: "צלצול! ההפסקה הגדולה התחילה, והקניונים של השכבות נפתחים." },
-    marketName: "יום שוק שכבתי",
-    marketWhen: "יום שישי, בהפסקה הגדולה",
+    stages: ["דוכן אחד", "3 דוכנים במתחם", "8 דוכנים במתחם", "11 דוכנים במתחם", "עוד מתחמים בשוק", "עוד שוק בעיר"],
+    garden: "הגינה של המתחם",
+    board: "לוח המודעות של השוק",
+    bell: { label: "הפעמון של השוק", text: "צלצול! השוק נפתח, וכל המתחמים מתעוררים." },
+    marketName: "יום שוק",
+    marketWhen: "יום שישי בבוקר",
   },
   hood: {
     kind: "hood",
@@ -181,7 +181,7 @@ export const PITCH = 116;
 export type Level = 0 | 1 | 2 | 3 | 4;
 export const LV = { city: 0, school: 1, mall: 2, street: 3, stall: 4 } as const;
 export const LEVEL_NAMES = ["city", "school", "mall", "street", "stall"] as const;
-export const LEVEL_LABELS = ["עיר", "בית ספר", "קניון", "רחוב", "דוכן"] as const;
+export const LEVEL_LABELS = ["עיר", "השוק", "מתחם", "רחוב", "דוכן"] as const;
 
 /**
  * שלבי צמיחה. רמה נפתחת רק כשיש בה מה לראות:
@@ -196,16 +196,16 @@ export interface Stage {
 }
 export const STAGES: Stage[] = [
   { label: "דוכן אחד", size: 1, far: 3 },
-  { label: "3 דוכנים בשכבה", size: 3, far: 2 },
-  { label: "8 דוכנים בשכבה", size: 8, far: 2 },
-  { label: "11 דוכנים בשכבה", size: 11, far: 2 },
-  { label: "עוד שכבות בבית הספר", size: 11, far: 1 },
-  { label: "עוד בית ספר בעיר", size: 11, far: 0 },
+  { label: "3 דוכנים במתחם", size: 3, far: 2 },
+  { label: "8 דוכנים במתחם", size: 8, far: 2 },
+  { label: "11 דוכנים במתחם", size: 11, far: 2 },
+  { label: "עוד מתחמים בשוק", size: 11, far: 1 },
+  { label: "עוד שוק בעיר", size: 11, far: 0 },
 ];
 export const LOCKED_REASON: Record<number, string> = {
-  2: "הקניון של השכבה ייפתח כשיהיו בו 3 דוכנים. אפשר להזמין חברים למקומות הפנויים.",
-  1: "בית הספר ייפתח כשתהיה עוד שכבה עם דוכנים.",
-  0: "העיר תיפתח כשיהיה בה עוד בית ספר עם דוכנים.",
+  2: "המתחם ייפתח כשיהיו בו 3 דוכנים. אפשר להזמין חברים למקומות הפנויים.",
+  1: "השוק ייפתח כשיהיה עוד מתחם עם דוכנים.",
+  0: "העיר תיפתח כשיהיה בה עוד שוק עם דוכנים.",
 };
 
 /**
@@ -526,18 +526,18 @@ export interface Surprise {
 
 export const SURPRISES: Surprise[] = [
   { id: "fountain", x: MALL.x + 550, y: MALL.y + 660, r: 74, from: 3, to: 4, label: "המזרקה", text: "זרקתם מטבע למזרקה וביקשתם משאלה." },
-  { id: "board", x: MALL.x + 232, y: MALL.y + 548, r: 46, from: 3, to: 4, label: "לוח המודעות", text: "לוח המודעות של השכבה. כאן מספרים מה חדש בקניון." },
+  { id: "board", x: MALL.x + 232, y: MALL.y + 548, r: 46, from: 3, to: 4, label: "לוח המודעות", text: "לוח המודעות של השוק. כאן מספרים מה חדש." },
   { id: "hopscotch", x: MALL.x + 842, y: MALL.y + 790, r: 52, from: 3, to: 4, label: "קלאס", text: "קלאס! אחת, שתיים, שלוש, קפיצה." },
-  { id: "garden", x: MALL.x + 205, y: MALL.y + 795, r: 80, from: 3, to: 4, label: "הגינה של השכבה", text: "השקיתם את הגינה. פרח חדש לכל דוכן שנפתח בשכבה." },
+  { id: "garden", x: MALL.x + 205, y: MALL.y + 795, r: 80, from: 3, to: 4, label: "הגינה של המתחם", text: "השקיתם את הגינה. פרח חדש לכל דוכן שנפתח במתחם." },
   { id: "cat", x: MALL.x + 610, y: MALL.y + 900, r: 30, from: 3, to: 4, label: "החתול של הקניון", text: "מיאו. החתול של הקניון אוהב לנמנם ליד המזרקה." },
-  { id: "bell", x: CAMPUS.x + CAMPUS.w / 2, y: CAMPUS.y + 420, r: 330, from: 1, to: 1, label: "הפעמון של בית הספר", text: "צלצול! ההפסקה הגדולה התחילה, והקניונים של השכבות נפתחים." },
+  { id: "bell", x: CAMPUS.x + CAMPUS.w / 2, y: CAMPUS.y + 420, r: 330, from: 1, to: 1, label: "הפעמון של השוק", text: "צלצול! השוק נפתח, וכל המתחמים מתעוררים." },
   { id: "ducks", ...cityPt(300, 1500), r: 150 * CITY_K, from: 0, to: 0, label: "הברווזים בפארק", text: "גע גע. באגם של הפארק גרים שלושה ברווזים." },
   { id: "tower", ...cityPt(300, 150), r: 110 * CITY_K, from: 0, to: 0, label: "מגדל המים", text: "מגדל מים. פעם כך הגיעו המים לכל הבתים בעיר." },
   { id: "boat", ...cityPt(1700, 4110), r: 120 * CITY_K, from: 0, to: 0, label: "סירת המפרש", text: "הים התיכון. בהמשך יהיה אפשר להתרחק עוד, עד למפת ישראל." },
 ];
 
 export const NOTICES = [
-  "יום שוק שכבתי ביום שישי, בהפסקה הגדולה.",
+  "יום שוק ביום שישי בבוקר.",
   "סמטת הפנסים מחפשת דוכנים חדשים.",
   "תודה לכל מי שהשקה את הגינה השבוע.",
 ];

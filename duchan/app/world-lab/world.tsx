@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/app/icons";
 import {
-  AWNINGS, CAMPUS, CITY_K, CLASSES, COMMUNITIES, GRADE_ROWS, SCHOOL_GRADES, LEVEL_NAMES, LOT_STORES, MALL, MARKET_IN, MY_START_COUNTS, NOTICES, POINT_SOURCES, TIERS,
+  AWNINGS, CAMPUS, CITY_K, CLASSES, COMMUNITIES, GRADE_ROWS, LEVEL_NAMES, LOT_STORES, MALL, MARKET_IN, MY_START_COUNTS, NOTICES, POINT_SOURCES, TIERS,
   STAGES, STALL, STORES, SURPRISES, WORLD, ZONES,
   alleyOpen, cityPt, layout, isNightAt, lotSize, pointsOf, tierOf, type ClassSize, type CommunityKind, type PointKey, type Deco, type LabStore, type Level, type Plot,
   type Community,
@@ -112,6 +112,9 @@ const at = (x: number, y: number): React.CSSProperties => ({
   top: `calc(var(--ty, 0px) + ${y}px * var(--s, 1))`,
 });
 
+/** "הקניון של…" → "קניון של…", כדי לכתוב "ב…". שם שלא מתחיל בה׳ הידיעה נשאר כמו שהוא. */
+const bare = (s: string) => (s.startsWith("ה") ? s.slice(1) : s);
+
 export default function World({ review }: { review?: LabStore[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -172,27 +175,18 @@ export default function World({ review }: { review?: LabStore[] }) {
   /** הכרטיס שנסגר באיקס: מזהה המקום. נפתח שוב כשעוברים למקום אחר. */
   const [cardOff, setCardOff] = useState<string | null>(null);
   const myTier = tierOf(points);
-  /** סוג הקהילה: שכבה בבית ספר, או כיכר בשכונה. אותו עולם, שמות אחרים. */
-  const [kind, setKind] = useState<CommunityKind>("class");
-  /** מה שנבחר ב"הדוכן נכנס לעיר": בית הספר והשכבה, והשכונה. הדוכן מופיע בשניהם; כאן רואים אחד בכל פעם. */
+  /** סוג הקהילה: השוק של העיר (עכשיו), או כיכר בשכונה (בעתיד). אותו עולם, שמות אחרים.
+      מרינה, 11.2026: "הורדנו את בתי הספר ואת השכבות". */
+  const [kind, setKind] = useState<CommunityKind>("city");
+  /** מה שנבחר ב"הדוכן נכנס לעיר": העיר. */
   const [placed, setPlaced] = useState<Extract<PlaceResult, { kind: "placed" }> | null>(null);
   const [placeOpen, setPlaceOpen] = useState(false);
   const com = useMemo((): Community => {
     const base = COMMUNITIES[kind];
     if (!placed) return base;
-    if (kind === "hood") return placed.hood ? { ...base, place: placed.hood } : base;
-    /* המתחם שלי הוא השכבה שנבחרה. לידו שתי השכבות הקרובות, ובשורה השנייה השאר. */
-    const g = placed.grade;
-    const at = SCHOOL_GRADES.indexOf(g);
-    const others = SCHOOL_GRADES.filter((x) => x !== g).sort((a, b) => Math.abs(SCHOOL_GRADES.indexOf(a) - at) - Math.abs(SCHOOL_GRADES.indexOf(b) - at));
-    const byOrder = (xs: string[]) => [...xs].sort((a, b) => SCHOOL_GRADES.indexOf(a) - SCHOOL_GRADES.indexOf(b));
-    const [n1, n3] = byOrder(others.slice(0, 2));
-    const [w1, w2, w3] = byOrder(others.slice(2, 5));
-    const L = (x: string) => `שכבת ${x}׳`;
-    return {
-      ...base, place: placed.school, sign: placed.school,
-      lots: { h1: L(n1), h2: placed.unit, h3: L(n3), v1: L(w1), v2: L(w2), v3: L(w3) },
-    };
+    if (kind !== "city") return base;
+    const name = `השוק של ${placed.city}`;
+    return { ...base, place: name, sign: name };
   }, [kind, placed]);
   /** המתחם שנמצאים בו עכשיו. "h2" הוא שלי; כל אחר הוא ביקור אצל אחרים. */
   const [here, setHere] = useState(HOME);
@@ -856,16 +850,17 @@ export default function World({ review }: { review?: LabStore[] }) {
   const finishPlace = (r: PlaceResult) => {
     setPlaceOpen(false);
     if (r.kind === "link") return say("הדוכן נשאר בינתיים רק עם הלינק. שום דבר לא מופיע בעיר.");
-    setKind(r.see);
+    setKind("city");
     setPlaced(r);
     go(4, myPlot.cx, myPlot.by - 24);
     if (r.invite) openShare();
-    else say(r.see === "class" ? `הדוכן שלכם ב${COMMUNITIES.class.mallOf(r.unit).slice(1)}, ${r.school}. הוא גם בשוק של השכונה.` : `הדוכן שלכם ב${COMMUNITIES.hood.mallOf(COMMUNITIES.hood.lots.h2).slice(1)}, ${r.hood}. הוא גם בקניון של השכבה.`);
+    else say(`הדוכן שלכם בשוק של ${r.city}.`);
   };
 
   // השם הפרטי מופיע על השלט רק כשהוא לא כבר חלק משם הדוכן ("הדוכן של גלי"),
   // ורק אצלי: מי שמבקר במתחם אחר רואה דוכנים, לא שמות.
-  const showOwner = (st: LabStore) => !visiting && !!st.owner && !st.name.includes(st.owner);
+  // בשוק של העיר לא מציגים שמות של ילדים, רק שם הדוכן (כמו באתר החי)
+  const showOwner = (st: LabStore) => kind === "hood" && !visiting && !!st.owner && !st.name.includes(st.owner);
   /** מי משתתף ביום השוק. אצלי: מי שנרשם. בביקור: דוכן כן, דוכן לא. */
   const festOf = (st: LabStore) =>
     market !== "off" && (st.mine ? marketIn : visiting ? stores.indexOf(st) % 2 === 0 : MARKET_IN.includes(st.id) || !!st.fresh);
@@ -924,7 +919,7 @@ export default function World({ review }: { review?: LabStore[] }) {
         <div ref={rigRef} className="wl-rig">
         <div ref={planeRef} className="wl-plane" style={{ width: WORLD.w, height: WORLD.h }}>
           <SceneryMemo size={liveSize} flowers={stallCount + fx.watered} alley={alleyOpen(liveSize)} splash={fx.splash} hop={fx.hop} others={othersOpen} second={far === 0}
-            live={here} homeCount={homeCount} hood={kind === "hood"} sign={com.sign} gate={com.mallOf(com.lots[here])} market={market === "on"} />
+            live={here} homeCount={homeCount} hood sign={com.sign} gate={com.mallOf(com.lots[here])} market={market === "on"} />
 
           {/* אזורי נגיעה: בית הספר (מהעיר), השכבות (מבית הספר), הרחובות (מהקניון) */}
           <button
@@ -939,7 +934,7 @@ export default function World({ review }: { review?: LabStore[] }) {
             return (
               <button
                 key={cl.id} type="button" className="wl-hit" data-lv="1" tabIndex={level === 1 ? 0 : -1}
-                aria-label={cl.mine ? `להיכנס אל ${com.mallOf(com.lots[cl.id])}, ${com.unit} שלי` : has ? `לבקר ב${com.mallOf(com.lots[cl.id]).slice(1)}` : `${com.lots[cl.id]}, עוד אין דוכנים`}
+                aria-label={cl.mine ? `להיכנס אל ${com.mallOf(com.lots[cl.id])}, ${com.unit} שלי` : has ? `לבקר ב${bare(com.mallOf(com.lots[cl.id]))}` : `${com.lots[cl.id]}, עוד אין דוכנים`}
                 style={{ left: cl.x, top: cl.y, width: cl.w, height: cl.h }}
                 onClick={() =>
                   has ? enter(cl.id)
@@ -1162,7 +1157,7 @@ export default function World({ review }: { review?: LabStore[] }) {
                 <>
                   <div className="wl-card-title">{isInvited(focus.id) ? "הזמנה ממתינה" : "מקום פנוי"}</div>
                   <div className="wl-card-sub">
-                    {visiting ? `למקום פנוי מזמינים רק מי שהדוכן שלהם ב${com.mallOf(com.lots[here]).slice(1)}.`
+                    {visiting ? `למקום פנוי מזמינים רק מי שהדוכן שלהם ב${bare(com.mallOf(com.lots[here]))}.`
                       : isInvited(focus.id) ? "הקישור מיועד לחבר או חברה אחת, ותקף לשבוע." : `כאן יכול לקום דוכן של ${com.neighbor}.`}
                   </div>
                   <div className="wl-card-actions">
@@ -1289,7 +1284,7 @@ export default function World({ review }: { review?: LabStore[] }) {
             {sheet === "invite" && (
               <>
                 <h2>מזמינים לפתוח דוכן</h2>
-                <div className="wl-msg">היי, זו {myName}. יש מקום פנוי ב{com.mall} של {com.unit} שלנו, ממש ליד הדוכן שלי. רוצה לפתוח שם דוכן?</div>
+                <div className="wl-msg">היי, זו {myName}. יש מקום פנוי ב{bare(com.place)}, ממש ליד הדוכן שלי. רוצה לפתוח שם דוכן?</div>
                 <ul className="wl-rules">
                   <li>הקישור מיועד לחבר או חברה אחת, ותקף לשבוע. שולחים בפרטי, לא בקבוצה.</li>
                   <li>מי שפותח אותו רואה רק מי הזמין ולאן. לא את הדוכנים.</li>
@@ -1357,7 +1352,7 @@ export default function World({ review }: { review?: LabStore[] }) {
                   <div className="wl-field">
                     <span className="wl-field-label">סוג הקהילה</span>
                     <div className="wl-toggles" role="radiogroup" aria-label="סוג הקהילה">
-                      {([["class", "שכבה בבית ספר"], ["hood", "כיכר בשכונה"]] as const).map(([k, label]) => (
+                      {([["city", "השוק של העיר"], ["hood", "שכונות (בעתיד)"]] as const).map(([k, label]) => (
                         <button key={k} type="button" role="radio" aria-checked={kind === k} className="wl-btn wl-toggle" onClick={() => setKind(k)} data-testid={`wl-kind-${k}`}>{label}</button>
                       ))}
                     </div>

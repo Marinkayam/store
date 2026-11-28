@@ -1,17 +1,17 @@
 // E2E: עולם דוכן — אב־טיפוס (app/world-lab).
 //
 // דף ניסוי עם נתוני דוגמה בלבד. הבדיקה מוודאת שמה שהדף מבטיח קורה בפועל:
-//   1. מתחילים בחנות, יוצאים לחזית, מתרחקים לרחוב, לקניון, לבית הספר ולעיר, וחוזרים.
+//   1. מתחילים בחנות, יוצאים לחזית, מתרחקים לרחוב, למתחם, לשוק של העיר ולעיר, וחוזרים.
 //   2. אותו עולם בכל הרמות: אותם דוכנים, רק בפחות פירוט ככל שמתרחקים.
 //   3. הדוכן גדל (דוכן, דוכן מואר, חנות, חנות גדולה) לפי נקודות על שיתוף, הזמנות
 //      ובניית הדוכן. מכירות לא נספרות, והנקודות עצמן נראות רק לבעלת הדוכן.
 //   4. מקום פנוי הוא מקום פנוי. אין דוכן שלא קיים ברשימת החנויות.
-//   5. השם הפרטי מופיע רק בתוך הקניון, לא בדף החנות.
+//   5. בשוק של העיר אין שמות של ילדים, רק שם הדוכן.
 //   6. הזמנת חברים: הקישור לא חושף חנויות, מצטרפים רק באישור הורה, ואפשר
 //      להצטרף כדי לפתוח דוכן או רק כדי לבקר. הורה שלא אישר: שום דבר לא משתנה.
 //   7. העולם גדל בשלבים: רמה שעוד אין בה מה לראות נעולה, ומסבירה מתי תיפתח.
-//   8. קניונים של כיתות אחרות פתוחים לביקור: רואים דוכנים ומוצרים, לא שמות פרטיים.
-//   9. אותו עולם מחזיק גם שכונה (כיכרות ושווקים) ולא רק בית ספר, ויש בו יום שוק.
+//   8. מתחמים אחרים בשוק פתוחים לביקור: רואים דוכנים ומוצרים, לא שמות.
+//   9. אותו עולם יחזיק בעתיד גם שכונות (כיכרות ושווקים), ויש בו יום שוק.
 //  10. הדף לא פונה לשרת או למסד, ובסביבת הפקה הוא לא קיים (404).
 //  11. מקלדת, "פחות תנועה" ובדיקת נגישות אוטומטית.
 import { chromium } from "playwright";
@@ -198,7 +198,7 @@ const inviteTo = async (plot) => {
   const plates = await p.locator(".wl-plate").allTextContents();
   const storeNames = await p.locator(".wl-plate > span").allTextContents();
   ck("לכל דוכן לוחית עם השם, והשלי מסומן", plates.length === 11 && plates.some((t) => t.includes(MY_STORE) && t.includes("שלי")), String(plates.length));
-  ck("בתוך הקניון רואים גם את השם הפרטי, כדי לזהות של מי הדוכן", plates.some((t) => t.includes(MY_STORE) && t.includes(MY_NAME)));
+  ck("בשוק של העיר לא מוצגים שמות של ילדים, רק שם הדוכן", !plates.some((t) => t.includes(MY_NAME)) && (await p.locator(".wl-plate i").count()) === 0);
   const fit = await p.evaluate(() => {
     const r = [...document.querySelectorAll("[data-testid^='wl-plot-A'][data-kind=stall]")].map((el) => el.getBoundingClientRect().left).sort((a, b) => a - b);
     const pitch = r[1] - r[0];
@@ -221,27 +221,27 @@ const inviteTo = async (plot) => {
   await settle();
   ck("לוחיות של דוכנים שכנים לא עולות זו על זו", fit.widest <= fit.pitch, JSON.stringify(fit));
   const tiers = await p.locator(".wl-plot[data-kind=stall]").evaluateAll((els) => els.map((el) => el.getAttribute("data-tier")));
-  ck("בכיתה יש מבנים בכל הגדלים, מדוכן ועד חנות גדולה", ["1", "2", "3", "4"].every((t) => tiers.includes(t)), tiers.join(","));
+  ck("במתחם יש מבנים בכל הגדלים, מדוכן ועד חנות גדולה", ["1", "2", "3", "4"].every((t) => tiers.includes(t)), tiers.join(","));
   ck("הצבע שבחרתי נשאר גם מרחוק", (await p.locator(".wl-plot[data-mine='1']").evaluate((el) => getComputedStyle(el).getPropertyValue("--aw").trim().toLowerCase())) === "#c9403a");
   await axe("הרחוב");
 
   await p.click("[data-testid=wl-out]");
   await settle();
   l = await lods();
-  ck("קניון: כל הדוכנים בפירוט נמוך", (await level()) === 2 && (await place()).startsWith("הקניון של") && l.mid === 0 && l.near === 0 && l.far === l.stall, JSON.stringify(l));
+  ck("מתחם: כל הדוכנים בפירוט נמוך", (await level()) === 2 && (await place()).startsWith("מתחם ") && l.mid === 0 && l.near === 0 && l.far === l.stall, JSON.stringify(l));
   ck("גם מרחוק רואים מי חנות ומי דוכן", (await p.locator(".wl-plot[data-mine='1'] .wl-shop-back").count()) === 1 && (await p.locator(".wl-plot[data-tier='1'] .wl-shop-back").count()) === 0);
-  ck("בקניון כמה אזורי מסחר", (await p.locator("[data-testid^='wl-hit-zone-']").count()) === 4);
+  ck("במתחם כמה אזורי מסחר", (await p.locator("[data-testid^='wl-hit-zone-']").count()) === 4);
 
   await p.click("[data-testid=wl-out]");
   await settle();
-  ck("בית ספר: הקניון של הכיתה הוא אחד מכמה", (await level()) === 1 && (await place()) === "בית ספר הדקל" && (await p.evaluate(() => location.hash)) === "#school", await place());
-  ck("שש שכבות, מתחם לכל שכבה, בלי מספרי כיתות", (await p.locator("[data-testid^='wl-hit-class-']").count()) === 6 && (await p.locator("[data-testid^='wl-class-']").allTextContents()).filter((t) => t.startsWith("שכבת ")).length === 6, (await p.locator("[data-testid^='wl-class-']").allTextContents()).join(" | "));
-  ck("הכיתה שלי מסומנת, עם מספר הדוכנים שלה", (await p.locator(".wl-class[data-mine='1']").count()) === 1 && (await text(".wl-class[data-mine='1']")).includes("11 דוכנים"), await text(".wl-class[data-mine='1']"));
-  /* ── 4ב. ביקור בקניון של כיתה אחרת ── */
+  ck("השוק של העיר: המתחם שלי הוא אחד מכמה", (await level()) === 1 && (await place()) === "השוק של העיר" && (await p.evaluate(() => location.hash)) === "#school", await place());
+  ck("שישה מתחמים בשוק, בלי בית ספר ובלי שכבות", (await p.locator("[data-testid^='wl-hit-class-']").count()) === 6 && (await p.locator("[data-testid^='wl-class-']").allTextContents()).filter((t) => t.startsWith("מתחם ")).length === 6 && !(await p.locator("[data-testid^='wl-class-']").allTextContents()).some((t) => t.includes("שכבת")), (await p.locator("[data-testid^='wl-class-']").allTextContents()).join(" | "));
+  ck("המתחם שלי מסומן, עם מספר הדוכנים שלו", (await p.locator(".wl-class[data-mine='1']").count()) === 1 && (await text(".wl-class[data-mine='1']")).includes("11 דוכנים"), await text(".wl-class[data-mine='1']"));
+  /* ── 4ב. ביקור במתחם אחר ── */
   await p.click("[data-testid=wl-hit-class-h1]");
   await settle();
   l = await lods();
-  ck("נוגעים בכיתה אחרת ונכנסים לקניון שלה", (await level()) === 2 && (await place()) === "הקניון של שכבת ד׳" && l.stall === 5, `${await place()} ${JSON.stringify(l)}`);
+  ck("נוגעים במתחם אחר ונכנסים אליו", (await level()) === 2 && (await place()) === "מתחם הרימון" && l.stall === 5, `${await place()} ${JSON.stringify(l)}`);
   ck("הדוכן שלי לא נמצא שם", (await p.locator(".wl-plot[data-mine='1']").count()) === 0);
   await p.click("[data-testid=wl-hit-zone-A]");
   await settle();
@@ -250,7 +250,7 @@ const inviteTo = async (plot) => {
   await p.click("[data-testid=wl-plot-A3]");
   await settle();
   await p.waitForSelector("[data-testid=wl-enter]");
-  ck("בכרטיס של דוכן בכיתה אחרת: נכנסים לחנות, בלי נקודות ובלי עיצוב", (await p.locator("[data-testid=wl-points]").count()) === 0 && (await p.locator("[data-testid=wl-decorate]").count()) === 0);
+  ck("בכרטיס של דוכן במתחם אחר: נכנסים לחנות, בלי נקודות ובלי עיצוב", (await p.locator("[data-testid=wl-points]").count()) === 0 && (await p.locator("[data-testid=wl-decorate]").count()) === 0);
   const visitName = await place();
   await p.click("[data-testid=wl-enter]");
   await p.waitForSelector(".wl-store[data-open='1']", { timeout: 15000 });
@@ -262,24 +262,24 @@ const inviteTo = async (plot) => {
   await p.click("[data-testid=wl-plot-A4]");
   await settle();
   await p.waitForSelector("[data-testid=wl-card]");
-  ck("מקום פנוי בכיתה אחרת: אי אפשר להזמין אליו", (await p.locator("[data-testid=wl-plot-A4]").getAttribute("data-kind")) === "empty" && (await p.locator("[data-testid=wl-invite]").count()) === 0);
-  await axe("ביקור בכיתה אחרת");
+  ck("מקום פנוי במתחם אחר: אי אפשר להזמין אליו", (await p.locator("[data-testid=wl-plot-A4]").getAttribute("data-kind")) === "empty" && (await p.locator("[data-testid=wl-invite]").count()) === 0);
+  await axe("ביקור במתחם אחר");
   await p.click("[data-testid=wl-home]");
   await p.waitForSelector(".wl-store[data-open='1']", { timeout: 20000 });
   ck("'הדוכן שלי' מחזיר מהביקור הביתה", (await p.locator("[data-testid=wl-store] h1").textContent()) === MY_STORE);
   await p.click("[data-testid=wl-exit]");
   await settle();
-  ck("וחזרנו לקניון של הכיתה שלי", (await place()) === MY_STORE && (await p.locator(".wl-plot[data-mine='1']").count()) === 1);
+  ck("וחזרנו למתחם שלי", (await place()) === MY_STORE && (await p.locator(".wl-plot[data-mine='1']").count()) === 1);
   await toLevel(1);
   await p.click("[data-testid=wl-hit-class-h3]");
   await p.waitForFunction(() => document.querySelector("[data-testid=wl-bubble]")?.textContent.includes("עוד אין דוכנים"));
-  ck("כיתה בלי דוכנים היא מגרש ריק, לא קניון מדומה", (await text("[data-testid=wl-class-h3]")).includes("מקום פנוי"));
-  await axe("בית הספר");
+  ck("מתחם בלי דוכנים הוא מגרש ריק", (await text("[data-testid=wl-class-h3]")).includes("מקום פנוי"));
+  await axe("השוק של העיר");
 
   await p.click("[data-testid=wl-out]");
   await settle();
-  ck("עיר: בית הספר הוא חלק מעיר שלמה", (await level()) === 0 && (await place()) === "העיר" && (await p.evaluate(() => location.hash)) === "#city");
-  ck("בעיר שני בתי ספר, כל אחד בשמו", (await p.locator(".wl-label[data-lv='0']").allTextContents()).filter((t) => t.startsWith("בית ספר")).length === 2);
+  ck("עיר: השוק הוא חלק מעיר שלמה", (await level()) === 0 && (await place()) === "העיר" && (await p.evaluate(() => location.hash)) === "#city");
+  ck("בעיר אין בתי ספר: השוק של העיר, ומקום לשוק נוסף", (await p.locator(".wl-label[data-lv='0']").allTextContents()).some((t) => t === "השוק של העיר") && !(await p.locator(".wl-label[data-lv='0']").allTextContents()).some((t) => t.startsWith("בית ספר")));
   ck("בעיר אין כפתור להתרחק עוד", (await p.locator("[data-testid=wl-out]").count()) === 0);
   await axe("העיר");
 
@@ -290,7 +290,7 @@ const inviteTo = async (plot) => {
   await settle();
   await p.click("[data-testid=wl-hit-zone-A]");
   await settle();
-  ck("נגיעה בבית הספר, בכיתה ואז ברחוב מקרבת חזרה", (await level()) === 3);
+  ck("נגיעה בשוק, במתחם ואז ברחוב מקרבת חזרה", (await level()) === 3);
   await p.goBack();
   await settle();
   ck("כפתור החזרה של הטלפון מרחיק רמה אחת", (await level()) === 2, String(await level()));
@@ -329,15 +329,15 @@ const inviteTo = async (plot) => {
   await p.click("[data-testid=wl-invite-view]");
   const landing = await text("[data-testid=wl-invite-sim]");
   const others = storeNames.filter((n) => n && n !== MY_STORE);
-  ck("מי שפתח את הקישור רואה מי הזמין ולאן", landing.includes(`${MY_NAME} מזמינה אתכם`) && landing.includes("שכבת ה׳"));
-  ck("הקישור לא חושף אף חנות של הכיתה", others.length >= 7 && !others.some((n) => landing.includes(n)) && !landing.includes(MY_STORE));
+  ck("מי שפתח את הקישור רואה מי הזמין ולאן", landing.includes(`${MY_NAME} מזמינה אתכם`) && landing.includes("מתחם התמר"));
+  ck("הקישור לא חושף אף חנות של המתחם", others.length >= 7 && !others.some((n) => landing.includes(n)) && !landing.includes(MY_STORE));
   await p.waitForTimeout(450); // אחרי אנימציית הפתיחה, כדי למדוד את הצבעים הסופיים
   await axe("דף ההזמנה");
   await p.click("[data-testid=wl-join-store]");
   await p.fill("#wl-invitee-name", "גלי");
   await p.click("[data-testid=wl-join-next]");
   const parent = await text("[data-testid=wl-parent-view]");
-  ck("ההורה רואה מה ייחשף ולמי לפני שהוא מאשר", parent.includes("גלי") && parent.includes("רוצה לפתוח דוכן") && parent.includes("בלי שם משפחה") && parent.includes("ילדים והורים מבית הספר") && parent.includes("רק השכבה") && parent.includes("לא רואה כלום"), parent);
+  ck("ההורה רואה מה ייחשף ולמי לפני שהוא מאשר", parent.includes("גלי") && parent.includes("רוצה לפתוח דוכן") && parent.includes("בלי שמות, בלי טלפון ובלי כתובת") && parent.includes("דוכנים מהעיר שההורים שלהם אישרו") && !parent.includes("השם הפרטי") && parent.includes("לא רואה כלום"), parent);
   ck("עד שההורה אישר, לא נפתח דוכן", (await p.locator("[data-testid=wl-plot-A4]").getAttribute("data-kind")) === "empty");
   await p.click("[data-testid=wl-parent-yes]");
   await p.fill("#wl-invitee-store", "הצמידים של גלי");
@@ -384,7 +384,7 @@ const inviteTo = async (plot) => {
   /* ── 9ב. יום שוק ── */
   const myPoints = async () => parseInt(await text("[data-testid=wl-points]"), 10);
   await toLevel(2);
-  ck("יום שוק בקרוב: שלט בכיכר עם השם והמועד", (await text("[data-testid=wl-market-label]")).includes("יום שוק שכבתי") && (await text("[data-testid=wl-market-label]")).includes("יום שישי"), await text("[data-testid=wl-market-label]"));
+  ck("יום שוק בקרוב: שלט בכיכר עם השם והמועד", (await text("[data-testid=wl-market-label]")).includes("יום שוק") && (await text("[data-testid=wl-market-label]")).includes("יום שישי"), await text("[data-testid=wl-market-label]"));
   await p.click("[data-testid=wl-home]");
   await p.waitForSelector(".wl-store[data-open='1']", { timeout: 20000 });
   await p.click("[data-testid=wl-exit]");
@@ -410,9 +410,9 @@ const inviteTo = async (plot) => {
   await lab("wl-kind-hood");
   const ladder = (await p.locator("[data-testid^='wl-level-']").allTextContents()).map((t) => t.trim());
   ck("שכונה: הסולם הוא עיר, שכונה, שוק, רחוב, דוכן", ladder.join(",") === "עיר,שכונה,שוק,רחוב,דוכן", ladder.join(","));
-  ck("הקניון של הכיתה הוא עכשיו השוק של הכיכר", (await place()) === "השוק של כיכר התמר", await place());
+  ck("המתחם הוא עכשיו השוק של הכיכר", (await place()) === "השוק של כיכר התמר", await place());
   await toLevel(1);
-  ck("במקום בית ספר: שכונה עם כיכרות, בתים ומרכז קהילתי", (await place()) === "שכונת הדקלים" && (await text("[data-testid=wl-class-h1]")).includes("כיכר הרימון") && (await p.locator("[data-place=hood]").count()) === 1 && (await p.locator(".wl-grade").count()) === 0, await text("[data-testid=wl-class-h1]"));
+  ck("במקום השוק של העיר: שכונה עם כיכרות, בתים ומרכז קהילתי", (await place()) === "שכונת הדקלים" && (await text("[data-testid=wl-class-h1]")).includes("כיכר הרימון") && (await p.locator("[data-place=hood]").count()) === 1 && (await p.locator(".wl-grade").count()) === 0, await text("[data-testid=wl-class-h1]"));
   await p.click("[data-testid=wl-hit-class-v3]");
   await settle();
   ck("גם בשכונה מבקרים בשוק של כיכר אחרת", (await place()) === "השוק של כיכר השקד" && (await lods()).stall === 3, await place());
@@ -421,14 +421,14 @@ const inviteTo = async (plot) => {
   await p.click("[data-testid=wl-exit]");
   await settle();
   ck("אותו דוכן, אותה חזית, גם בשכונה", (await place()) === MY_STORE && ((await p.locator(".wl-plot[data-mine='1'] svg.wl-near").textContent()) ?? "").includes("סקווישי נוני"));
-  await lab("wl-kind-class");
-  ck("חוזרים לכיתה: הסולם חוזר לבית ספר ולקניון", (await p.locator("[data-testid^='wl-level-']").allTextContents()).map((t) => t.trim()).join(",") === "עיר,בית ספר,קניון,רחוב,דוכן");
+  await lab("wl-kind-city");
+  ck("חוזרים לעיר: הסולם הוא עיר, שוק, מתחם, רחוב, דוכן, בלי בית ספר", (await p.locator("[data-testid^='wl-level-']").allTextContents()).map((t) => t.trim()).join(",") === "עיר,השוק,מתחם,רחוב,דוכן");
 
   /* ── 10. העולם גדל בשלבים ── */
   await stage(1);
   l = await lods();
   ck("דוכן אחד: הדוכן שלי לבד, עם שני מקומות פנויים לידו", l.stall === 1 && l.empty === 2, JSON.stringify(l));
-  ck("דוכן אחד: הקניון, בית הספר והעיר נעולים", (await level()) >= 3 && JSON.stringify(await locked()) === "[0,1,2]", `${await level()} ${JSON.stringify(await locked())}`);
+  ck("דוכן אחד: המתחם, השוק והעיר נעולים", (await level()) >= 3 && JSON.stringify(await locked()) === "[0,1,2]", `${await level()} ${JSON.stringify(await locked())}`);
   await p.click("[data-testid=wl-level-3]");
   await settle();
   ck("ברמה הכי רחוקה שפתוחה אין כפתור להתרחק", (await p.locator("[data-testid=wl-out]").count()) === 0);
@@ -443,16 +443,16 @@ const inviteTo = async (plot) => {
   await p.click("[data-testid=wl-level-2]");
   await settle();
   l = await lods();
-  ck("שלושה דוכנים: הקניון נפתח, עם שלושה דוכנים ושני מקומות פנויים", (await level()) === 2 && l.stall === 3 && l.empty === 2 && JSON.stringify(await locked()) === "[0,1]", JSON.stringify(l));
+  ck("שלושה דוכנים: המתחם נפתח, עם שלושה דוכנים ושני מקומות פנויים", (await level()) === 2 && l.stall === 3 && l.empty === 2 && JSON.stringify(await locked()) === "[0,1]", JSON.stringify(l));
   ck("אין דוכן מדומה: כל השאר גינה, לא דוכן", (await p.locator(".wl-plot[data-kind=garden]").count()) === 9);
   ck("הסמטה נעולה ומסבירה מתי תיפתח", (await p.locator(".wl-label[data-lv='2']").allTextContents()).some((t) => t.includes("נפתחת ב־8 דוכנים")));
 
   await stage(5);
   await p.click("[data-testid=wl-level-1]");
   await settle();
-  ck("עוד כיתות: בית הספר נפתח, והעיר עדיין נעולה", (await level()) === 1 && JSON.stringify(await locked()) === "[0]" && (await text("[data-testid=wl-class-h1]")).includes("5 דוכנים"), await text("[data-testid=wl-class-h1]"));
+  ck("עוד מתחמים: השוק נפתח, והעיר עדיין נעולה", (await level()) === 1 && JSON.stringify(await locked()) === "[0]" && (await text("[data-testid=wl-class-h1]")).includes("5 דוכנים"), await text("[data-testid=wl-class-h1]"));
   await stage(6);
-  ck("עוד בית ספר: הכול פתוח", JSON.stringify(await locked()) === "[]");
+  ck("עוד שוק: הכול פתוח", JSON.stringify(await locked()) === "[]");
 
   /* ── 11. יום ולילה ── */
   await p.click("[data-testid=wl-lab]");
@@ -537,7 +537,7 @@ await ctx.close();
   check("הצעד השני מדבר על עיר שגדלה", (await n.locator("[data-testid=wl-new-dot-1]").getAttribute("aria-label")).includes("העיר גדלה") && (await txt("[data-testid=wl-new-go]")) === "להכניס את הדוכן לעיר");
   await n.click("[data-testid=wl-new-go]");
   await n.waitForSelector("[data-testid=wl-where]");
-  check("הכפתור פותח את 'באיזה בית ספר אתם לומדים?'", (await n.locator("[data-testid=wl-new]").count()) === 0 && (await n.getAttribute("[data-testid=wl-where]", "data-step")) === "school");
+  check("הכפתור פותח את 'באיזו עיר?'", (await n.locator("[data-testid=wl-new]").count()) === 0 && (await n.getAttribute("[data-testid=wl-where]", "data-step")) === "city");
   await n.click("[data-testid=wl-place-x]");
   await n.waitForFunction(() => !document.querySelector("[data-testid=wl-new]") && document.querySelector("[data-testid=wl-root]").getAttribute("data-moving") === "0" && document.querySelector(".wl-store").getAttribute("data-open") === "0", null, { timeout: 8000 });
   await n.waitForTimeout(500);
@@ -554,7 +554,7 @@ await ctx.close();
   await nctx.close();
 }
 
-/* ── 13ג. "הדוכן נכנס לעיר": עיר, בית ספר וכיתה, שכונה, אישור הורה, וכפתור שיתוף ── */
+/* ── 13ג. "הדוכן נכנס לעיר": עיר, אישור הורה, וכפתור שיתוף ── */
 {
   const wctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const w = await wctx.newPage();
@@ -582,47 +582,30 @@ await ctx.close();
   await w.keyboard.press("Escape");
   await w.waitForTimeout(350);
 
-  // בית ספר: שדה אחד, ורשימה שנפתחת כשמקלידים. לא שואלים עיר.
+  // עיר: שדה אחד, ורשימה שנפתחת כשמקלידים. בלי בית ספר, בלי שכבה ובלי שכונה.
   await open();
-  check("מתחילים מבית הספר, בלי לשאול עיר ובלי לבחור איפה הדוכן ייראה", (await w.getAttribute("[data-testid=wl-where]", "data-step")) === "school" && (await txt("[data-testid=wl-where] h2")) === "באיזה בית ספר אתם לומדים?" &&
-    (await txt("[data-testid=wl-where]")).includes("בקניון של השכבה") && (await w.locator("[data-testid=wl-school-list]").count()) === 0 && await w.locator("[data-testid=wl-place-next]").isDisabled());
-  await waxe("בית ספר, לפני הקלדה");
+  check("מתחילים מהעיר, בלי בית ספר ובלי שכבה", (await w.getAttribute("[data-testid=wl-where]", "data-step")) === "city" && (await txt("[data-testid=wl-where] h2")) === "באיזו עיר?" &&
+    (await txt("[data-testid=wl-where]")).includes("בשוק של העיר") && !(await txt("[data-testid=wl-where]")).includes("בית ספר") && (await w.locator("[data-testid=wl-city-list]").count()) === 0 && await w.locator("[data-testid=wl-place-next]").isDisabled());
+  await waxe("עיר, לפני הקלדה");
   await w.fill("[data-testid=wl-place-q]", "זזז");
-  check("בית ספר: בלי תוצאות נשארת רק 'לא ברשימה'", (await w.locator("[data-testid=wl-school-list] [role=option]").count()) === 1 && (await w.locator("[data-testid=wl-school-other]").count()) === 1 && await w.locator("[data-testid=wl-place-next]").isDisabled());
-  await w.fill("[data-testid=wl-place-q]", "התמר");
-  const opts = await w.locator("[data-testid=wl-school-list] [role=option]").allTextContents();
-  check("בית ספר: מקלידים, ונפתחת רשימה עם היישוב ליד כל שם", opts.length === 3 && opts[0].includes("יבנה") && opts[1].includes("רחובות") && (await w.getAttribute("[data-testid=wl-place-q]", "aria-expanded")) === "true", opts.join(" | "));
-  check("בית ספר: להקליד בלי לבחור מהרשימה לא מספיק", await w.locator("[data-testid=wl-place-next]").isDisabled());
-  await waxe("בית ספר, רשימה פתוחה");
-  await w.click("[data-testid=wl-school-3]");
-  check("בית ספר: בוחרים, הרשימה נסגרת והשדה מתמלא", (await w.inputValue("[data-testid=wl-place-q]")) === "בית ספר התמר, יבנה" && (await w.locator("[data-testid=wl-school-list]").count()) === 0 && await w.locator("[data-testid=wl-place-next]").isEnabled());
-  await w.click("[data-testid=wl-place-next]");
-
-  // שכבה (בלי מספר כיתה)
-  check("שכבה: עוד לא נבחרה, ואי אפשר להמשיך", await w.locator("[data-testid=wl-place-next]").isDisabled());
-  check("שכבה: אין שאלה על מספר הכיתה", (await w.locator("[data-testid^=wl-num-]").count()) === 0 && (await txt("[data-testid=wl-where]")).includes("באיזו שכבה"));
-  await w.click("[data-testid=wl-grade-ו]");
-  check("שכבה: מסומנת, ואפשר להמשיך", (await w.getAttribute("[data-testid=wl-grade-ו]", "aria-checked")) === "true" && await w.locator("[data-testid=wl-place-next]").isEnabled());
-  await waxe("שכבה");
-  await w.click("[data-testid=wl-place-back]");
-  check("חזרה שומרת את מה שנבחר", (await w.inputValue("[data-testid=wl-place-q]")) === "בית ספר התמר, יבנה" && await w.locator("[data-testid=wl-place-next]").isEnabled());
-  await w.click("[data-testid=wl-place-next]");
-  await w.click("[data-testid=wl-place-next]");
-
-  // שכונה: של היישוב של בית הספר. בלי רחוב.
-  check("שכונה: השכונות של היישוב של בית הספר, ולא שואלים רחוב", (await txt("[data-testid=wl-where] h2")) === "באיזו שכונה ביבנה?" && (await txt("[data-testid=wl-where]")).includes("בשוק של השכונה") && (await txt("[data-testid=wl-where]")).includes("לא שואלים רחוב או בית") && (await w.locator("[data-testid=wl-where] input").count()) === 0);
-  await w.click("[data-testid=wl-hood-2]");
-  await waxe("שכונה");
+  check("עיר: בלי תוצאות אין מה לבחור, ואי אפשר להמשיך", (await w.locator("[data-testid=wl-city-list] [role=option]").count()) === 0 && await w.locator("[data-testid=wl-place-next]").isDisabled());
+  await w.fill("[data-testid=wl-place-q]", "יב");
+  check("עיר: מקלידים, ונפתחת רשימה", (await w.locator("[data-testid=wl-city-list] [role=option]").count()) >= 1 && (await w.getAttribute("[data-testid=wl-place-q]", "aria-expanded")) === "true");
+  check("עיר: להקליד בלי לבחור מהרשימה לא מספיק", await w.locator("[data-testid=wl-place-next]").isDisabled());
+  await waxe("עיר, רשימה פתוחה");
+  await w.click("[data-testid=wl-city-0]");
+  check("עיר: בוחרים, הרשימה נסגרת והשדה מתמלא", (await w.inputValue("[data-testid=wl-place-q]")) === "יבנה" && (await w.locator("[data-testid=wl-city-list]").count()) === 0 && await w.locator("[data-testid=wl-place-next]").isEnabled());
   await w.click("[data-testid=wl-place-next]");
   const parent = await txt("[data-testid=wl-place-parent]");
-  check("ההורה רואה את שלושת המקומות, מי יראה, ומה לא נחשף", parent.includes("בקניון של שכבת ו׳, בית ספר התמר (יבנה)") && parent.includes("בשוק של שכונת נווה אילן") && parent.includes("על מפת העיר, מרחוק ובלי שם") && parent.includes("לא מקום אמיתי") && parent.includes("מההגדרות של הדוכן") &&
-    parent.includes("בלי שם משפחה, בלי טלפון ובלי כתובת") && parent.includes("אפשר להוציא את הדוכן מהעיר"));
+  check("ההורה רואה לאן, מי יראה, ומה לא נחשף", parent.includes("לשוק של יבנה") && parent.includes("רק דוכנים מיבנה") && parent.includes("לא מקום אמיתי") &&
+    parent.includes("בלי שמות, בלי טלפון, בלי שכונה ובלי כתובת") && parent.includes("לצאת מהשוק") && !parent.includes("בית ספר") && !parent.includes("שכבה"), parent);
   await waxe("אישור הורה");
+  await w.click("[data-testid=wl-place-back]");
+  check("חזרה שומרת את מה שנבחר", (await w.inputValue("[data-testid=wl-place-q]")) === "יבנה" && await w.locator("[data-testid=wl-place-next]").isEnabled());
+  await w.click("[data-testid=wl-place-next]");
   await w.click("[data-testid=wl-place-yes]");
-  const inList = await txt("[data-testid=wl-place-in]");
-  check("סיום: הדוכן שלה בכל המקומות יחד, וכפתור שיתוף אחד", (await txt("[data-testid=wl-place-title]")) === "הדוכן שלכם בעיר" && (await txt("[data-testid=wl-place-art]")).includes("סקווישי נוני") &&
-    (await w.locator("[data-testid=wl-place-art] .wl-new-stall").count()) === 3 && inList.includes("הקניון של שכבת ו׳") && inList.includes("השוק של השכונה") && inList.includes("שכונת נווה אילן") && inList.includes("מפת העיר") &&
-    (await txt("[data-testid=wl-place-share]")) === "להזמין חברים");
+  check("סיום: הדוכן בשוק של העיר, וכפתור שיתוף אחד", (await txt("[data-testid=wl-place-title]")) === "הדוכן שלכם בשוק של יבנה" && (await txt("[data-testid=wl-place-art]")).includes("סקווישי נוני") &&
+    (await w.locator("[data-testid=wl-place-art] .wl-new-stall").count()) === 3 && (await txt("[data-testid=wl-place-share]")) === "להזמין חברים");
   await waxe("סיום");
   await w.click("[data-testid=wl-place-share]");
   await w.waitForSelector("[data-testid=wl-invite-send]");
@@ -632,37 +615,16 @@ await ctx.close();
   await w.click("[data-testid=wl-level-2]");
   await still();
   await w.waitForTimeout(300);
-  check("בעולם: הקניון נקרא על שם השכבה שנבחרה", (await txt("[data-testid=wl-place]")) === "הקניון של שכבת ו׳", await txt("[data-testid=wl-place]"));
   await w.click("[data-testid=wl-level-1]");
   await still();
-  await w.waitForTimeout(300);
-  check("ובית הספר על שם מה שנבחר", (await txt("[data-testid=wl-place]")) === "בית ספר התמר", await txt("[data-testid=wl-place]"));
-  await lab2("wl-kind-hood");
-  check("אותו דוכן גם בשכונה שנבחרה, בלי למלא שוב", (await txt("[data-testid=wl-place]")) === "שכונת נווה אילן", await txt("[data-testid=wl-place]"));
-  await lab2("wl-kind-class");
+  await w.waitForTimeout(600);
+  check("בעולם: השוק נקרא על שם העיר שנבחרה", (await txt("[data-testid=wl-place]")) === "השוק של יבנה", await txt("[data-testid=wl-place]"));
 
-  // שכונה שלא ברשימה, בית ספר שלא ברשימה, והורה שלא מאשר
+  // הורה שלא מאשר
   await open();
-  await w.fill("[data-testid=wl-place-q]", "השקד");
-  await w.click("[data-testid=wl-school-6]");
+  await w.fill("[data-testid=wl-place-q]", "רחו");
+  await w.click("[data-testid=wl-city-0]");
   await w.click("[data-testid=wl-place-next]");
-  await w.click("[data-testid=wl-grade-ה]");
-  await w.click("[data-testid=wl-place-next]");
-  await w.click("[data-testid=wl-hood-other]");
-  check("שכונה שלא ברשימה: מסבירים מה יקרה", (await txt("[data-testid=wl-hood-other-note]")).includes("ההורה יכתוב לנו את השם"));
-  await w.click("[data-testid=wl-place-next]");
-  await w.click("[data-testid=wl-place-yes]");
-  check("הדוכן נכנס לקניון מיד, והשוק מחכה לבדיקה", (await txt("[data-testid=wl-place-in]")).includes("בודקים את השכונה") && (await w.locator("[data-testid=wl-place-see-class]").count()) === 1 && (await w.locator("[data-testid=wl-place-see-hood]").count()) === 0);
-  await w.click("[data-testid=wl-place-see-class]");
-  await still();
-  await w.waitForTimeout(300);
-  check("'לראות את הקניון' מוציא אל הדוכן שלה בעולם", (await w.locator("[data-testid=wl-where]").count()) === 0 && (await w.getAttribute("[data-testid=wl-root]", "data-level")) === "4");
-  await open();
-  await w.fill("[data-testid=wl-place-q]", "בית ספר שאין");
-  await w.click("[data-testid=wl-school-other]");
-  check("בית ספר שלא ברשימה: מסבירים מה יקרה", (await txt("[data-testid=wl-school-other-note]")).includes("ההורה יכתוב לנו את השם"));
-  await w.click("[data-testid=wl-place-next]");
-  check("ואז ישר לאישור הורה, שמתבקש לכתוב את השם", (await w.getAttribute("[data-testid=wl-where]", "data-step")) === "parent" && (await txt("[data-testid=wl-place-parent]")).includes("כתבו לנו את שמו"));
   await w.click("[data-testid=wl-place-no]");
   check("הורה שלא מאשר: הדוכן נשאר רק עם הלינק, בלי לחץ", (await txt("[data-testid=wl-where] h2")) === "הדוכן נשאר רק עם הלינק" && (await txt("[data-testid=wl-where]")).includes("שום דבר לא מופיע בעיר"));
   await w.click("[data-testid=wl-place-ok]");
