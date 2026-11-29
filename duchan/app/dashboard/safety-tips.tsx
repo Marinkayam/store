@@ -21,10 +21,12 @@ export const SAFETY_TIPS: { title: string; body: string }[] = [
   { title: "משהו מרגיש מוזר? עוצרים ומספרים להורים", body: "מישהו לוחץ, מציע יותר כסף, מבקש להחזיר לו כסף או מבקש תמונה. מותר לבטל הזמנה." },
 ];
 
-function TipList() {
+function TipList({ from = 0, to = SAFETY_TIPS.length }: { from?: number; to?: number }) {
   return (
-    <ol className="flex flex-col gap-3 mt-3">
-      {SAFETY_TIPS.map((t, i) => (
+    <ol className="flex flex-col gap-3 mt-3" start={from + 1}>
+      {SAFETY_TIPS.slice(from, to).map((t, j) => {
+        const i = from + j;
+        return (
         <li key={t.title} className="flex gap-3">
           <span className="w-6 h-6 shrink-0 flex items-center justify-center border border-[var(--line)] text-[12px]" aria-hidden>
             {i + 1}
@@ -34,7 +36,8 @@ function TipList() {
             <div className="text-[12.5px] text-[var(--muted)] leading-relaxed">{t.body}</div>
           </div>
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }
@@ -55,7 +58,12 @@ export default function SafetyTips({ storeId }: { storeId: string }) {
     return (
       <section className="bg-white border border-[var(--line)] p-4" data-testid="safety-tips" aria-labelledby="safety-title">
         <h2 id="safety-title" className="text-[15px] font-bold">לפני שמוסרים הזמנה</h2>
-        <TipList />
+        {/* שלושת החשובים גלויים, השאר בלחיצה: פחות טקסט בבת אחת */}
+        <TipList to={3} />
+        <details className="mt-3" data-testid="safety-more">
+          <summary className="min-h-10 flex items-center text-[13px] underline cursor-pointer">עוד 3 טיפים</summary>
+          <TipList from={3} />
+        </details>
         <button
           onClick={() => {
             try {

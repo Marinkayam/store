@@ -25,7 +25,7 @@ const VIDEOS = {
   parents: { file: "for-parents", title: "מה זה דוכן, מה לומדים בו, ואיך משלמים", length: "דקה" },
 } as const;
 
-export default function ExplainerVideo({ which, className = "" }: { which: keyof typeof VIDEOS; className?: string }) {
+export default function ExplainerVideo({ which, className = "", compact = false }: { which: keyof typeof VIDEOS; className?: string; /** שורת קישור קטנה במקום כרטיס (מסכים עמוסים) */ compact?: boolean }) {
   const v = VIDEOS[which];
   const [open, setOpen] = useState(false);
   const video = useRef<HTMLVideoElement | null>(null);
@@ -43,8 +43,16 @@ export default function ExplainerVideo({ which, className = "" }: { which: keyof
   }
 
   return (
-    <div className={`w-full bg-white border border-[var(--line)] ${className}`} data-testid={`video-${which}`}>
-      {!open && (
+    <div className={`w-full ${compact && !open ? "" : "bg-white border border-[var(--line)]"} ${className}`} data-testid={`video-${which}`}>
+      {!open && compact && (
+        <button onClick={play} data-testid={`video-${which}-play`} className="w-full min-h-11 flex items-center justify-center gap-1.5 text-[13px] underline">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden>
+            <path d="M8 5.5v13l11-6.5z" />
+          </svg>
+          {v.title} ({v.length})
+        </button>
+      )}
+      {!open && !compact && (
         <button onClick={play} data-testid={`video-${which}-play`} className="w-full flex items-center gap-3 p-3 text-start">
           <span className="w-12 h-12 shrink-0 bg-[var(--ink)] flex items-center justify-center" aria-hidden>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="#fff">

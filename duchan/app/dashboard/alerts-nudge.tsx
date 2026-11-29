@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import OrderAlerts from "./order-alerts";
+import CloseX from "@/app/close-x";
 
 /**
  * "לקבל התראה על כל הזמנה", במסך ההזמנות.
@@ -31,27 +32,20 @@ export default function AlertsNudge({ storeId }: { storeId: string }) {
       .catch(() => {});
   }, [storeId]);
   if (!show) return null;
+  const later = () => {
+    try {
+      localStorage.setItem(KEY(storeId), String(Date.now()));
+    } catch {}
+    setShow(false);
+  };
+  // קומפקטי: כותרת, איקס, וכפתור. ההוראות לאייפון כבר בתוך OrderAlerts.
   return (
-    <section className="mx-gutter mt-4 bg-white border-[1.5px] border-[var(--ink)] p-4 flex flex-col gap-3" data-testid="alerts-nudge" aria-labelledby="alerts-nudge-title">
-      <div>
-        <h2 id="alerts-nudge-title" className="text-[15px] font-bold">לקבל התראה על כל הזמנה</h2>
-        <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-0.5">
-          ככה לא מפספסים קונים שמחכים. באייפון קודם שומרים את הדוכן במסך הבית, ופותחים משם.
-        </p>
+    <section className="mx-gutter mt-4 bg-white border border-[var(--ink)] p-3.5 flex flex-col gap-2.5" data-testid="alerts-nudge" aria-labelledby="alerts-nudge-title">
+      <div className="flex items-start justify-between gap-3">
+        <h2 id="alerts-nudge-title" className="text-[14.5px] font-bold leading-snug">לקבל התראה על כל הזמנה</h2>
+        <CloseX onClick={later} label="לא עכשיו" testid="alerts-nudge-later" />
       </div>
       <OrderAlerts storeId={storeId} cta="להפעיל התראות" />
-      <button
-        onClick={() => {
-          try {
-            localStorage.setItem(KEY(storeId), String(Date.now()));
-          } catch {}
-          setShow(false);
-        }}
-        className="text-[12.5px] underline text-[var(--muted)] min-h-9 self-center"
-        data-testid="alerts-nudge-later"
-      >
-        לא עכשיו
-      </button>
     </section>
   );
 }
