@@ -739,8 +739,10 @@ function QuickActions({ kupa }: { kupa: KupaData }) {
     <span className="inline-flex items-center gap-0.5 font-bold text-[#6f4b28]">+{n}<Coin size={11} /></span>
   );
   return (
-    <section aria-labelledby="kupa-actions">
-      <h2 id="kupa-actions" className="text-[15px] font-black mb-2 px-0.5">מה נותן מטבעות עכשיו</h2>
+    /* מרינה, 11.2026: "המסכים מאוד עמוסים". הצעד הבא כבר מופיע למעלה עם כפתור,
+       אז הרשימה המלאה מקופלת, ונפתחת בלחיצה. */
+    <details aria-labelledby="kupa-actions" className="border-t border-[var(--line)] pt-1">
+      <summary id="kupa-actions" className="min-h-11 flex items-center text-[14px] font-bold cursor-pointer px-0.5">עוד דרכים לקבל מטבעות</summary>
       {/* רק מה שעוד אפשר לעשות. שורות עם "✓ בוצע" הן רעש: הן לא נותנות כלום. */}
       <div className="flex flex-col">
         {prod && tile("product", "להוסיף מוצר", "/dashboard/products?new=1", "bag", <>{prod.title} {coin(prod.coins)}</>)}
@@ -748,7 +750,7 @@ function QuickActions({ kupa }: { kupa: KupaData }) {
         {!pay.reached && tile("pay", "איך משלמים לי", "/dashboard/settings#payment", "coins", <>ביט, פייבוקס או מזומן {coin(pay.coins)}</>)}
         {tile("orders", "לסמן הזמנה ששולמה", "/dashboard", "receipt", <>כל הזמנה ששולמה {coin(SALE_COINS)}</>)}
       </div>
-    </section>
+    </details>
   );
 }
 
