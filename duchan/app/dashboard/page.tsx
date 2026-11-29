@@ -332,6 +332,8 @@ export default function OrdersPage() {
       <header className="bg-[var(--canvas)] px-gutter pt-6 pb-4 border-b border-[var(--line)] flex items-start justify-between">
         <div>
           <h1 className="text-[20px] font-bold">הזמנות</h1>
+          {/* דוכן בלי הזמנות: בלי שורת משנה, כדי שיישאר רק הצעד הבא (מרינה: "המון רעש") */}
+          {orders.length > 0 && (
           <p className="text-[13px] text-[var(--muted)] mt-0.5" data-testid="orders-subtitle">
             {newCount
               ? newCount === 1
@@ -341,6 +343,7 @@ export default function OrdersPage() {
                 ? "אין הזמנות חדשות שמחכות לטיפול"
                 : "כאן יופיעו ההזמנות שמגיעות מהדוכן"}
           </p>
+          )}
         </div>
         <WhatsNew />
       </header>
@@ -348,7 +351,8 @@ export default function OrdersPage() {
       {/* מה חדש בדוכן — לדוכנים ותיקים, עד שסוגרים */}
       <WhatsNewBanner createdAt={store.created_at} />
       {/* מי מסתכל — מהרגע שהדוכן פתוח לקונים */}
-      {store.activated_at && <StatsPeek storeId={store.id} />}
+      {/* רק כשכבר יש הזמנות: לפני זה "היום נכנסו 0" הוא רעש, והצעדים הראשונים הם העבודה */}
+      {store.activated_at && orders.length > 0 && <StatsPeek storeId={store.id} />}
 
       {/* החנות עוד לא פורסמה. כשאין הזמנות זה צעד במסלול "ככה הדוכן מתחיל
           לעבוד" למטה, ולכן הבאנר מופיע רק כשכבר יש הזמנות (למשל אחרי ביטול פרסום) */}
@@ -438,7 +442,8 @@ export default function OrdersPage() {
           <FirstSteps store={store} link={link} shareText={shareText} onCopied={() => showToast("הלינק הועתק")} />
         )}
         {/* "ואם יש זמן" רק אחרי הפרסום. לפני זה יש משימה אחת — הצעדים שלמעלה. */}
-        {orders.length === 0 && missing.length > 0 && store?.activated_at && <Missing missing={missing} optional />}
+        {/* "ואם יש זמן: לשפר את הדוכן" הוסר מהמסך הזה: מרינה, 11.2026: "המון הנעות לפעולה,
+            לא ברור לילדים". יש כאן רק צעד אחד. מה שחסר מופיע למטה, אחרי שיש הזמנות. */}
         {/* בלי הזמנות, ההוספה למסך הבית וההתראות יושבות בצעד 5 של FirstSteps */}
 
         {filtered.length === 0 && orders.length > 0 && (
