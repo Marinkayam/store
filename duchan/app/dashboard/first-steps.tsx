@@ -213,15 +213,11 @@ function Ideas() {
   );
   return (
     <div data-testid="sell-ideas" className="border-t border-[var(--sand)] pt-3.5">
-      <p className="text-[13px] font-bold">לא בטוחים מה למכור? רעיונות:</p>
-      {ideas.season && (
-        <>
-          <p className="text-[12px] text-[var(--muted)] mt-2.5 mb-1.5" data-testid="sell-ideas-season">{ideas.season}</p>
-          <div className="flex flex-wrap gap-1.5">{ideas.seasonal.map(chip)}</div>
-        </>
-      )}
-      <p className="text-[12px] text-[var(--muted)] mt-2.5 mb-1.5">כל השנה</p>
-      <div className="flex flex-wrap gap-1.5">{ideas.always.map(chip)}</div>
+      <p className="text-[13px] font-bold">לא בטוחים מה למכור?</p>
+      {/* שורה אחת של שישה רעיונות, העונתיים קודם. בלי כותרות משנה (מרינה: "עמוס") */}
+      <div className="flex flex-wrap gap-1.5 mt-2.5" data-testid={ideas.season ? "sell-ideas-season" : undefined}>
+        {[...ideas.seasonal.slice(0, 3), ...ideas.always].slice(0, 6).map(chip)}
+      </div>
     </div>
   );
 }

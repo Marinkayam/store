@@ -292,19 +292,6 @@ export default function OrdersPage() {
   // "הקופה שלי" — בתוך גבולות האפיון: ספירת הזמנות וסכומים, לא אנליטיקס
   const sold = orders.filter((o) => o.status === "paid" || o.status === "delivered");
   const revenue = sumPrices(sold.map((o) => o.total));
-  const topProduct = (() => {
-    const counts = new Map<string, number>();
-    sold.forEach((o) => o.items.forEach((it) => counts.set(it.name, (counts.get(it.name) ?? 0) + it.qty)));
-    let best: string | null = null;
-    let bestQty = 0;
-    counts.forEach((qty, name) => {
-      if (qty > bestQty) {
-        best = name;
-        bestQty = qty;
-      }
-    });
-    return best;
-  })();
 
   /* מה חסר כדי שהדוכן ייראה מוכן — רק מה שבאמת חסר, כל דבר עם הסבר
      ועם כפתור שלוקח בדיוק לשם (מרינה: "3 מתוך 4 לא ברור בכלל") */
@@ -398,31 +385,12 @@ export default function OrdersPage() {
               <div className="text-[12px] text-[var(--muted)] mt-0.5">{sold.length === 1 ? "הזמנה ששולמה" : "הזמנות ששולמו"}</div>
             </div>
           </div>
-          {topProduct && (
-            <div className="px-4 py-3 border-t border-[var(--line)] text-[12.5px] flex gap-1.5 min-w-0">
-              <span className="text-[var(--muted)] shrink-0">הכי נמכר:</span>
-              <span className="font-medium truncate">{topProduct}</span>
-            </div>
-          )}
+          {/* "הכי נמכר" מופיע ב"החודש בדוכן" למטה. כאן רק שני מספרים. */}
         </section>
       )}
 
-      {/* החודש בדוכן: סיכום קטן, ולשלוח להורים */}
-      <MonthReport orders={orders} storeName={store.display_name} />
       {/* התראה על כל הזמנה, למי שעוד אין לו (alerts-nudge.tsx) */}
       {store.activated_at && orders.length > 0 && <AlertsNudge storeId={store.id} />}
-      {/* משימת השבוע מהמשחק, גם כאן (week-quest-peek.tsx) */}
-      {/* השוק של העיר (0077, market-entry.tsx) */}
-      {store.activated_at && <MarketEntry storeId={store.id} />}
-      {store.activated_at && <WeekQuestPeek storeId={store.id} />}
-      {/* מוצרים שאזלו ואנשים ניסו לקנות (0075) */}
-      {store.activated_at && <WantedCard storeId={store.id} />}
-      {store.activated_at && orders.length > 0 && (
-        <div className="mx-gutter mt-4">
-          <TikTokEntry />
-        </div>
-      )}
-
       {/* חיפוש — מופיע רק כשיש מספיק הזמנות בשביל שיהיה בו טעם */}
       {orders.length >= 5 && (
         <div className="px-gutter pt-5">
@@ -464,7 +432,6 @@ export default function OrdersPage() {
         {/* "להוסיף למסך הבית" יושב כאן ולא בהגדרות: זה המסך שהיא פותחת
             הכי הרבה, וזה הרגע שבו כדאי לה שיהיה לזה קיצור. הכרטיס נעלם
             לבד כשהאפליקציה כבר במסך הבית, או כשסוגרים אותו. */}
-        {orders.length > 0 && <InstallCard />}
 
         {/* אין הזמנות: מסלול ברור, צעד אחרי צעד, במקום מסך ריק */}
         {orders.length === 0 && (
@@ -819,6 +786,30 @@ export default function OrdersPage() {
           );
         })}
       </div>
+
+      {/* מרינה, 11.2026: "כל המסכים האלו מאוד עמוסים ומורכבים לילדה". ההזמנות
+          הן העבודה במסך הזה, אז הן למעלה. כל השאר (סיכום החודש, השוק של העיר,
+          משימת השבוע, מה שרצו ואזל, טיקטוק, מסך הבית) עבר לכאן, אחרי הרשימה. */}
+      {orders.length > 0 && (
+        <div className="pb-6" data-testid="orders-more">
+          <h2 className="px-gutter text-[14px] font-bold text-[var(--muted)] mt-2">עוד בדוכן</h2>
+          {/* החודש בדוכן: סיכום קטן, ולשלוח להורים */}
+          <MonthReport orders={orders} storeName={store.display_name} />
+          {/* השוק של העיר (0077, market-entry.tsx) */}
+          {store.activated_at && <MarketEntry storeId={store.id} />}
+          {/* משימת השבוע מהמשחק, גם כאן (week-quest-peek.tsx) */}
+          {store.activated_at && <WeekQuestPeek storeId={store.id} />}
+          {/* מוצרים שאזלו ואנשים ניסו לקנות (0075) */}
+          {store.activated_at && <WantedCard storeId={store.id} />}
+          {store.activated_at && orders.length > 0 && (
+            <div className="mx-gutter mt-4">
+              <TikTokEntry />
+            </div>
+          )}
+
+          <div className="px-gutter mt-4"><InstallCard /></div>
+        </div>
+      )}
 
       {/* מה חסר בדוכן — למטה, אחרי ההזמנות: זה שיפור, לא משימה דחופה */}
       {missing.length > 0 && orders.length > 0 && <Missing missing={missing} />}

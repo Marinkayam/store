@@ -24,7 +24,7 @@ import { PICKABLE } from "@/lib/badges";
 import Icon from "@/app/icons";
 import Dock from "@/app/dashboard/dock";
 import ContactNote from "@/app/contact-note";
-import { KupaStall } from "@/app/kupa-art";
+import HomeStall from "@/app/home-stall";
 import { formatPrice, parsePrice, priceText, typedPrice } from "@/lib/money";
 import { dealActive, dealExplain, dealLabel, parseDeal, type Deal } from "@/lib/deals";
 import { buildOptionStock, parseOptionStock } from "@/lib/option-stock";
@@ -964,103 +964,6 @@ export default function ProductsPage() {
       </header>
 
       <div className="px-gutter pt-5 pb-8 flex flex-col gap-5">
-        {/* ── קטגוריות של החנות ──
-            המוכרת מגדירה כאן רשימה משלה (נידו, מים, קרח...), מתייגת
-            מוצרים בעורך, והקונות מקבלות צ'יפים לסינון בדף החנות.
-            רק כשיש מה לסנן: עם מוצר אחד או שניים זה עוד דבר להבין (מרינה,
-            10.2026: "עמוס"). מי שכבר הגדירה קטגוריות רואה אותן תמיד. */}
-        {/* במצב סידור — רק הרשימה, בלי הקטגוריות מעליה */}
-        {!sorting && (products.length >= 4 || (store?.categories?.length ?? 0) > 0) && (
-          <div className="bg-white border border-[var(--line)] p-5 mb-2" data-testid="categories-box">
-            <div className="text-[14px] font-bold mb-1">קטגוריות בדוכן</div>
-            <p className="text-[12px] text-[var(--faint)] leading-relaxed mb-4">
-              הקונים יוכלו לסנן את הדוכן לפי קטגוריות. אחרי שמוסיפים קטגוריה, בוחרים אותה בעריכה של כל מוצר.
-            </p>
-            {/* סידור: הרשימה נפתחת במקום הצ'יפים, עד "שמירה" או "ביטול" */}
-            {catSorting && (
-              <CategorySort
-                categories={store?.categories ?? []}
-                counts={catCount}
-                onCancel={() => setCatSorting(false)}
-                onDone={async (next) => {
-                  if (await saveCategories(next)) {
-                    setCatSorting(false);
-                    showToast("סדר הקטגוריות נשמר");
-                  }
-                }}
-              />
-            )}
-            <div className={catSorting ? "hidden" : "flex gap-2 flex-wrap"}>
-              {(store?.categories ?? []).map((c) => (
-                <span
-                  key={c}
-                  data-testid="category-chip"
-                  className={`inline-flex items-center gap-1 border px-2.5 py-1.5 text-[12.5px] ${
-                    (catCount.get(c) ?? 0) > 0 ? "border-[var(--line)] bg-[var(--canvas)]" : "border-dashed border-[var(--line)] bg-white text-[var(--muted)]"
-                  }`}
-                >
-                  {c}
-                  <span className="text-[11px] text-[var(--muted)]">· {catCount.get(c) ?? 0}</span>
-                  <button
-                    onClick={() => saveCategories((store?.categories ?? []).filter((x) => x !== c))}
-                    aria-label={`הסרת הקטגוריה ${c}`}
-                    className="text-[var(--muted)] text-[14px] leading-none"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-              <input
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addCategory()}
-                onBlur={addCategory}
-                placeholder={(store?.categories?.length ?? 0) === 0 ? "למשל: נידו, מים, קרח" : "+ עוד קטגוריה"}
-                aria-label="קטגוריה חדשה"
-                maxLength={20}
-                className="flex-1 min-w-28 border border-dashed border-[#D3D5DC] px-2.5 py-1.5 text-[12.5px]"
-              />
-            </div>
-            {/* קטגוריה מופיעה בדוכן רק כשיש בה מוצר. בלי ההסבר הזה הגדירו
-                קטגוריות, לא ראו אותן בדוכן, ולא הבינו למה. */}
-            {!catSorting && emptyCats.length > 0 && (
-              <div data-testid="categories-hint" className="mt-4 bg-[var(--warn-bg)] text-[var(--warn-ink)] px-3.5 py-3 text-[12.5px] leading-relaxed">
-                <div className="font-bold mb-0.5">
-                  {emptyCats.length === (store?.categories?.length ?? 0)
-                    ? "הקטגוריות עוד לא מופיעות בדוכן"
-                    : `${emptyCats.join(", ")} ${emptyCats.length === 1 ? "עוד ריקה, ולכן לא מופיעה" : "עוד ריקות, ולכן לא מופיעות"} בדוכן`}
-                </div>
-                קטגוריה מופיעה לקונים רק כשיש בה מוצר. כדי לשייך: לוחצים על מוצר ברשימה למטה, בוחרים לו קטגוריה, ושומרים.
-              </div>
-            )}
-            {/* שורות שקטות בתחתית הכרטיס, כמו השורות ב"הדוכן שלי".
-                הסדר כאן הוא הסדר שבו הקטגוריות מופיעות לקונים. בקשה של בעלת
-                דוכן לקראת חנוכה: להעלות קטגוריה לראש בלי למחוק את כל השאר. */}
-            {!catSorting && (store?.categories?.length ?? 0) > 0 && (
-              <div className="mt-4 border-t border-[var(--line)]">
-                {(store?.categories?.length ?? 0) > 1 && (
-                  <button
-                    onClick={() => setCatSorting(true)}
-                    data-testid="open-category-sort"
-                    className="w-full min-h-12 flex items-center justify-between text-[13px] font-medium text-[var(--ink)] border-b border-[var(--line)]"
-                  >
-                    <span>שינוי סדר הקטגוריות</span>
-                    <Chevron className="text-[var(--muted)]" />
-                  </button>
-                )}
-                <button
-                  onClick={() => setDesignOpen(true)}
-                  data-testid="open-category-designer"
-                  className="w-full min-h-12 -mb-2 flex items-center justify-between text-[13px] font-medium text-[var(--ink)]"
-                >
-                  <span>עיצוב הקטגוריות</span>
-                  <Chevron className="text-[var(--muted)]" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
         {designOpen && store && (
           <CategoryDesigner
             store={store}
@@ -1078,11 +981,10 @@ export default function ProductsPage() {
             ורעיונות שלוחצים עליהם — הטופס נפתח עם השם והמחיר כבר כתובים. */}
         {products.length === 0 && (
           <section className="flex flex-col items-center text-center gap-3 pt-2 pb-6" data-testid="products-empty">
-            <KupaStall level={2} bare className="w-full max-w-[320px] block" />
+            {/* הדוכן המלא, לא רק הדלפק (באייפון הגג נחתך) */}
+            <HomeStall name={store?.display_name ?? "הדוכן שלי"} empty className="w-full max-w-[230px] block" />
             <h2 className="text-[22px] font-black leading-tight">מה נמכור היום?</h2>
-            <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-[18rem]">
-              מצלמים, כותבים שם ומחיר, וזה כבר בדוכן. לוקח פחות מדקה.
-            </p>
+            <p className="text-[13.5px] text-[var(--muted)] leading-relaxed">מצלמים, כותבים שם ומחיר, וזהו.</p>
             <button
               onClick={() => openEditor(null)}
               data-testid="products-empty-add"
@@ -1091,16 +993,15 @@ export default function ProductsPage() {
               <Icon name="camera" size={20} tone="var(--lavender)" />
               לצלם מוצר ראשון
             </button>
+            {/* מרינה, 11.2026: "כל המסכים האלו מאוד עמוסים". כפתור אחד גדול;
+                העלאה של כמה תמונות היא קישור קטן, והסרטון שורה אחת למטה. */}
             <button
               onClick={() => bulkRef.current?.click()}
               data-testid="bulk-open-empty"
-              className="w-full mt-2 border-[1.5px] border-[var(--ink)] py-3 text-[14px] font-bold flex items-center justify-center gap-2"
+              className="min-h-11 text-[13.5px] underline flex items-center justify-center gap-1.5"
             >
-              <Icon name="gallery" size={18} /> יש לי כמה תמונות — להעלות בבת אחת
+              <Icon name="gallery" size={16} /> יש לי כמה תמונות
             </button>
-            {/* מרינה, 11.2026: סרטון "איך מוסיפים מוצרים ואיזה אופציות יש, כדי
-                שילדים יתלהבו לפתוח" — כאן, כשהדוכן עוד ריק */}
-            <ExplainerVideo which="products" className="mt-2 text-start" />
             <div className="w-full mt-3">
               <div className="text-[13px] font-bold text-right mb-2">או מתחילים מרעיון:</div>
               <div className="grid grid-cols-3 gap-x-2 gap-y-3">
@@ -1127,6 +1028,8 @@ export default function ProductsPage() {
                 ))}
               </div>
             </div>
+            {/* מרינה, 11.2026: סרטון "איך מוסיפים מוצרים ואיזה אופציות יש" */}
+            <ExplainerVideo which="products" compact className="mt-1" />
           </section>
         )}
         {/* מוצרים בלי תמונה ובלי סרטון. מרינה, 11.2026 ("תתחיל הכל", סבב 3 סעיף 3):
@@ -1258,9 +1161,106 @@ export default function ProductsPage() {
           );
         })}
 
+        {/* ── קטגוריות של החנות (אחרי הרשימה: זה סידור, לא העבודה העיקרית) ──
+            המוכרת מגדירה כאן רשימה משלה (נידו, מים, קרח...), מתייגת
+            מוצרים בעורך, והקונות מקבלות צ'יפים לסינון בדף החנות.
+            רק כשיש מה לסנן: עם מוצר אחד או שניים זה עוד דבר להבין (מרינה,
+            10.2026: "עמוס"). מי שכבר הגדירה קטגוריות רואה אותן תמיד. */}
+        {/* במצב סידור — רק הרשימה, בלי הקטגוריות מעליה */}
+        {!sorting && (products.length >= 4 || (store?.categories?.length ?? 0) > 0) && (
+          <div className="bg-white border border-[var(--line)] p-5 mb-2" data-testid="categories-box">
+            <div className="text-[14px] font-bold mb-1">קטגוריות בדוכן</div>
+            <p className="text-[12px] text-[var(--faint)] leading-relaxed mb-4">
+              הקונים יוכלו לסנן את הדוכן לפי קטגוריות. אחרי שמוסיפים קטגוריה, בוחרים אותה בעריכה של כל מוצר.
+            </p>
+            {/* סידור: הרשימה נפתחת במקום הצ'יפים, עד "שמירה" או "ביטול" */}
+            {catSorting && (
+              <CategorySort
+                categories={store?.categories ?? []}
+                counts={catCount}
+                onCancel={() => setCatSorting(false)}
+                onDone={async (next) => {
+                  if (await saveCategories(next)) {
+                    setCatSorting(false);
+                    showToast("סדר הקטגוריות נשמר");
+                  }
+                }}
+              />
+            )}
+            <div className={catSorting ? "hidden" : "flex gap-2 flex-wrap"}>
+              {(store?.categories ?? []).map((c) => (
+                <span
+                  key={c}
+                  data-testid="category-chip"
+                  className={`inline-flex items-center gap-1 border px-2.5 py-1.5 text-[12.5px] ${
+                    (catCount.get(c) ?? 0) > 0 ? "border-[var(--line)] bg-[var(--canvas)]" : "border-dashed border-[var(--line)] bg-white text-[var(--muted)]"
+                  }`}
+                >
+                  {c}
+                  <span className="text-[11px] text-[var(--muted)]">· {catCount.get(c) ?? 0}</span>
+                  <button
+                    onClick={() => saveCategories((store?.categories ?? []).filter((x) => x !== c))}
+                    aria-label={`הסרת הקטגוריה ${c}`}
+                    className="text-[var(--muted)] text-[14px] leading-none"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <input
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addCategory()}
+                onBlur={addCategory}
+                placeholder={(store?.categories?.length ?? 0) === 0 ? "למשל: נידו, מים, קרח" : "+ עוד קטגוריה"}
+                aria-label="קטגוריה חדשה"
+                maxLength={20}
+                className="flex-1 min-w-28 border border-dashed border-[#D3D5DC] px-2.5 py-1.5 text-[12.5px]"
+              />
+            </div>
+            {/* קטגוריה מופיעה בדוכן רק כשיש בה מוצר. בלי ההסבר הזה הגדירו
+                קטגוריות, לא ראו אותן בדוכן, ולא הבינו למה. */}
+            {!catSorting && emptyCats.length > 0 && (
+              <div data-testid="categories-hint" className="mt-4 bg-[var(--warn-bg)] text-[var(--warn-ink)] px-3.5 py-3 text-[12.5px] leading-relaxed">
+                <div className="font-bold mb-0.5">
+                  {emptyCats.length === (store?.categories?.length ?? 0)
+                    ? "הקטגוריות עוד לא מופיעות בדוכן"
+                    : `${emptyCats.join(", ")} ${emptyCats.length === 1 ? "עוד ריקה, ולכן לא מופיעה" : "עוד ריקות, ולכן לא מופיעות"} בדוכן`}
+                </div>
+                קטגוריה מופיעה לקונים רק כשיש בה מוצר. כדי לשייך: לוחצים על מוצר ברשימה למטה, בוחרים לו קטגוריה, ושומרים.
+              </div>
+            )}
+            {/* שורות שקטות בתחתית הכרטיס, כמו השורות ב"הדוכן שלי".
+                הסדר כאן הוא הסדר שבו הקטגוריות מופיעות לקונים. בקשה של בעלת
+                דוכן לקראת חנוכה: להעלות קטגוריה לראש בלי למחוק את כל השאר. */}
+            {!catSorting && (store?.categories?.length ?? 0) > 0 && (
+              <div className="mt-4 border-t border-[var(--line)]">
+                {(store?.categories?.length ?? 0) > 1 && (
+                  <button
+                    onClick={() => setCatSorting(true)}
+                    data-testid="open-category-sort"
+                    className="w-full min-h-12 flex items-center justify-between text-[13px] font-medium text-[var(--ink)] border-b border-[var(--line)]"
+                  >
+                    <span>שינוי סדר הקטגוריות</span>
+                    <Chevron className="text-[var(--muted)]" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setDesignOpen(true)}
+                  data-testid="open-category-designer"
+                  className="w-full min-h-12 -mb-2 flex items-center justify-between text-[13px] font-medium text-[var(--ink)]"
+                >
+                  <span>עיצוב הקטגוריות</span>
+                  <Chevron className="text-[var(--muted)]" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* אותו סרטון גם כשכבר יש מוצרים: מבצע, שקית הפתעה ודרופ מתגלים
             רק אחרי המוצר הראשון */}
-        {products.length > 0 && <ExplainerVideo which="products" />}
+        {products.length > 0 && <ExplainerVideo which="products" compact />}
 
         {deleted.length > 0 && (
           <button
