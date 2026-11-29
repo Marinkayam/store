@@ -1002,32 +1002,7 @@ export default function ProductsPage() {
             >
               <Icon name="gallery" size={16} /> יש לי כמה תמונות
             </button>
-            <div className="w-full mt-3">
-              <div className="text-[13px] font-bold text-right mb-2">או מתחילים מרעיון:</div>
-              <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-                {([
-                  ["סקוויש", "15", "heart"],
-                  ["צמיד", "12", "gem"],
-                  ["ציור", "25", "palette"],
-                  ["ספר", "10", "box"],
-                  ["מדבקות", "5", "star"],
-                  ["צעצוע", "20", "gift"],
-                ] as const).map(([name, price, icon]) => (
-                  <button
-                    key={name}
-                    onClick={() => openEditor(null, { name, price })}
-                    data-testid="product-idea"
-                    className="fx-press flex flex-col items-center gap-1 py-1"
-                  >
-                    <span className="w-14 h-14 flex items-center justify-center bg-[var(--cream)]">
-                      <Icon name={icon} size={30} tone="var(--lavender)" />
-                    </span>
-                    <span className="text-[13px] font-bold">{name}</span>
-                    <span className="text-[12px] text-[var(--muted)]" dir="ltr">₪{price}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* "או מתחילים מרעיון" הוסר: מרינה, 11.2026: "לא צריך" */}
             {/* מרינה, 11.2026: סרטון "איך מוסיפים מוצרים ואיזה אופציות יש" */}
             <ExplainerVideo which="products" compact className="mt-1" />
           </section>
