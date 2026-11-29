@@ -9,7 +9,6 @@ import ExplainerVideo from "../explainer-video";
 import ParentNudge from "./parent-nudge";
 import StatusImage from "./status-image";
 import TikTokEntry from "./tiktok/entry";
-import { sellIdeas } from "@/lib/sell-ideas";
 
 /**
  * המסך הראשון אחרי פתיחת דוכן — כשעוד אין אף הזמנה.
@@ -91,12 +90,10 @@ export default function FirstSteps({
       title: "מוסיפים מוצר ראשון",
       line: "תמונה, שם ומחיר. לוקח דקה.",
       body: (
-        <div className="flex flex-col gap-4">
-          <a href="/dashboard/products?new=1" className="btn btn-primary w-full" data-testid="first-steps-product">
-            להוסיף מוצר ←
-          </a>
-          <Ideas />
-        </div>
+        /* בלי רשימת רעיונות: מרינה, 11.2026: "אחרת זה ממש עמוס ולא ברור מה לעשות". כפתור אחד. */
+        <a href="/dashboard/products?new=1" className="btn btn-primary w-full" data-testid="first-steps-product">
+          להוסיף מוצר ←
+        </a>
       ),
     },
     /* מרינה, 11.2026 ("תתחיל הכל", סעיף 1): הדוכן כבר מוכן, ומה שחסר זה
@@ -191,33 +188,3 @@ export default function FirstSteps({
   );
 }
 
-/**
- * רעיונות למה למכור, כשעוד אין מוצר. מרינה, 11.2026 ("תתחיל הכל", סעיפים 4
- * ו-10): 31 דוכנים ריקים. לחיצה על רעיון פותחת מוצר חדש עם השם כבר כתוב.
- * העונתיים קודם (lib/sell-ideas.ts).
- */
-function Ideas() {
-  const [ideas, setIdeas] = useState<ReturnType<typeof sellIdeas> | null>(null);
-  // לפי התאריך בדפדפן, לא בבנייה
-  useEffect(() => setIdeas(sellIdeas()), []);
-  if (!ideas) return null;
-  const chip = (t: string) => (
-    <a
-      key={t}
-      href={`/dashboard/products?new=1&name=${encodeURIComponent(t)}`}
-      className="border border-[var(--line)] bg-[var(--canvas)] px-3 py-2 text-[13px] leading-tight"
-      data-testid="sell-idea"
-    >
-      {t}
-    </a>
-  );
-  return (
-    <div data-testid="sell-ideas" className="border-t border-[var(--sand)] pt-3.5">
-      <p className="text-[13px] font-bold">לא בטוחים מה למכור?</p>
-      {/* שורה אחת של שישה רעיונות, העונתיים קודם. בלי כותרות משנה (מרינה: "עמוס") */}
-      <div className="flex flex-wrap gap-1.5 mt-2.5" data-testid={ideas.season ? "sell-ideas-season" : undefined}>
-        {[...ideas.seasonal.slice(0, 3), ...ideas.always].slice(0, 6).map(chip)}
-      </div>
-    </div>
-  );
-}
