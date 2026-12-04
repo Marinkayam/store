@@ -5,6 +5,7 @@ import { lookCssVars, lookFontHref } from "@/lib/looks";
 import { ACTIVATION_PRICE, DONATION_NOTE } from "@/lib/pricing";
 import StoreView from "./store-view";
 import Icon from "@/app/icons";
+import HomeStall from "@/app/home-stall";
 
 // דף החנות הפומבי. SSR, נקרא עם service role, שדות מפורשים בלבד.
 // noindex בכל דף חנות — אין sitemap, אין אינדוקס.
@@ -130,45 +131,38 @@ function OpenYourOwn({ slug, name }: { slug: string; name: string }) {
         className="bg-white border border-[var(--line)] text-[var(--ink)] px-5 pt-6 pb-5 text-center"
         style={{ fontFamily: "var(--font-body)" }}
       >
-        <Icon name="stall" size={40} tone="var(--cream)" className="text-[var(--wood)] mx-auto" />
-        <h2 id="open-own-title" className="text-[20px] font-extrabold mt-2 leading-tight">
+        {/* מרינה, 4.12.2026: "תעשה את זה יותר יפה, וגם ה-20 ש"ח נראה כמו כפתור".
+            הדוכן המצויר במקום אייקון, כפתור אחד, והמחיר כשורת הסבר שקטה מתחתיו. */}
+        <HomeStall name="הדוכן שלכם" className="w-full max-w-[210px] mx-auto block -mt-2" />
+        <h2 id="open-own-title" className="text-[22px] font-extrabold mt-1 leading-tight">
           רוצים גם דוכן כזה?
         </h2>
-        <p className="text-[13.5px] text-[var(--muted)] mt-2 leading-relaxed max-w-[19rem] mx-auto">
-          מוכרים מה שכבר לא צריכים: סקווישים, צמידים ועוד.
-          דוכן משלכם מוכן בכמה דקות, מהטלפון.
+        <p className="text-[14px] text-[var(--muted)] mt-1.5 leading-relaxed max-w-[19rem] mx-auto">
+          בונים דוכן משלכם מהטלפון, בכמה דקות.
         </p>
 
-        {/* מרינה, 26.11.2026: "בלי מבצע חד פעמי ולציין שהכסף עובר כתרומה" */}
-        {(
-          <p
-            className="fx-shine text-[13px] font-bold mt-4 text-white px-3.5 py-2"
-            style={{ background: "var(--wood)" }}
-            data-testid="open-own-deal"
-          >
-            <span className="relative z-[3]">
-              רק <bdi>₪{ACTIVATION_PRICE}</bdi> לפתוח דוכן{DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}
-            </span>
-          </p>
-        )}
-
-        {/* פתיחת דוכן היא הפעולה העיקרית — הכפתור הבולט. פנייה בוואטסאפ היא
-            לשאלה, ולכן קישור טקסט קטן מתחתיו, לא כפתור מתחרה. */}
         <a
           href={`/?ref=${slug}`}
           data-testid="open-own-cta"
-          className="btn btn-primary w-full mt-4 text-[15px]"
+          className="btn btn-primary w-full mt-4 text-[16px]"
           // מרובע, כמו כל השאר בכרטיס — .btn מעגל פינות, ומרינה לא רוצה את זה כאן
           style={{ fontWeight: 700, borderRadius: 0 }}
         >
-          לפתוח דוכן משלי
+          לבנות דוכן משלי
         </a>
+
+        {/* מרינה, 26.11.2026: "בלי מבצע חד פעמי ולציין שהכסף עובר כתרומה".
+            טקסט רגיל ולא פס צבעוני, כדי שלא ייראה כמו עוד כפתור */}
+        <p className="text-[12.5px] text-[var(--muted)] mt-2.5 leading-relaxed" data-testid="open-own-deal">
+          הבנייה בחינם. כשפותחים להזמנות משלמים <bdi>₪{ACTIVATION_PRICE}</bdi> פעם אחת
+          {DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}.
+        </p>
 
         <a
           href={`https://wa.me/${sales}?text=${encodeURIComponent(msg)}`}
-          className="inline-block mt-3 py-1 text-[12.5px] text-[var(--muted)] underline"
+          className="inline-block mt-1 py-1 text-[12.5px] text-[var(--muted)] underline"
         >
-          יש לכם שאלות? אפשר לשאול אותנו בוואטסאפ
+          יש שאלות? כתבו לנו בוואטסאפ
         </a>
       </section>
     </div>
