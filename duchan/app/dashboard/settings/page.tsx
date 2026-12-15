@@ -120,6 +120,9 @@ export default function SettingsPage() {
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [preset, setPreset] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  /* איזו תמונה עולה עכשיו. בלי זה לא קרה כלום על המסך עד שההעלאה נגמרה,
+     ובקליטה חלשה זה נראה תקוע: לחצו שוב, בחרו שוב, והעלו פעמיים. */
+  const [uploading, setUploading] = useState<null | "cover" | "avatar" | "background">(null);
   const categoryImages = useCategoryImages(store?.id);
   // המוצרים האמיתיים, כדי שהעריכה תיראה על הדוכן עצמו ולא על דוגמה
   const [products, setProducts] = useState<
@@ -360,29 +363,39 @@ export default function SettingsPage() {
   }
 
   async function onCover(file: File) {
-    if (!store) return;
-    let blob: Blob;
+    if (!store || uploading) return;
+    setUploading("cover");
+    const before = coverPreview;
     try {
-      blob = await squareImage(file, 1200);
-    } catch (e) {
-      showToast(e instanceof MediaError ? e.message : "לא הצלחנו לקרוא את התמונה");
-      return;
+      let blob: Blob;
+      try {
+        /* בלי חיתוך לריבוע: הקאבר הוא פס רחב, וריבוע היה מוחק את הצדדים של
+           צילום לרוחב לפני שהפס חותך שוב. המסך חותך פעם אחת, מהתמונה המלאה. */
+        blob = await scaledImage(file, 1600);
+      } catch (e) {
+        showToast(e instanceof MediaError ? e.message : "לא הצלחנו לקרוא את התמונה");
+        return;
+      }
+      const local = URL.createObjectURL(blob);
+      setCoverPreview(local); // רואים את התמונה מיד, עם "מעלים..." עליה
+      const r = await uploadBlob("cover", blob, store.id);
+      if ("error" in r) {
+        setCoverPreview(before);
+        showToast(r.error);
+        return;
+      }
+      const { error } = await supabaseBrowser().from("stores").update({ cover_key: r.key }).eq("id", store.id);
+      if (error) {
+        setCoverPreview(before);
+        showToast("השמירה נכשלה, לנסות שוב");
+        return;
+      }
+      setStore({ ...store, cover_key: r.key });
+      refreshStorePage(store.slug);
+      showToast("תמונת הקאבר עודכנה");
+    } finally {
+      setUploading(null);
     }
-    const r = await uploadBlob("cover", blob, store.id);
-    if ("error" in r) {
-      showToast(r.error);
-      return;
-    }
-    const supa = supabaseBrowser();
-    const { error } = await supa.from("stores").update({ cover_key: r.key }).eq("id", store.id);
-    if (error) {
-      showToast("השמירה נכשלה, לנסות שוב");
-      return;
-    }
-    setCoverPreview(URL.createObjectURL(blob));
-    setStore({ ...store, cover_key: r.key });
-    refreshStorePage(store.slug);
-    showToast("תמונת הקאבר עודכנה");
   }
 
   /** רקע מוכן. תמונה שהועלתה גוברת עליו, אז מסירים אותה. */
@@ -417,32 +430,42 @@ export default function SettingsPage() {
 
   /** תמונת רקע לכל הדף, בפרופורציות המקוריות. עוברת בקנבס (EXIF), ונשמרת מיד. */
   async function onBackground(file: File) {
-    if (!store) return;
-    let blob: Blob;
+    if (!store || uploading) return;
+    setUploading("background");
+    const before = { preview: bgPreview, pattern: bgPattern };
     try {
-      blob = await scaledImage(file, 1600);
-    } catch (e) {
-      showToast(e instanceof MediaError ? e.message : "לא הצלחנו לקרוא את התמונה");
-      return;
+      let blob: Blob;
+      try {
+        blob = await scaledImage(file, 1600);
+      } catch (e) {
+        showToast(e instanceof MediaError ? e.message : "לא הצלחנו לקרוא את התמונה");
+        return;
+      }
+      setBgPreview(URL.createObjectURL(blob));
+      setBgPattern("photo");
+      const r = await uploadBlob("background", blob, store.id);
+      if ("error" in r) {
+        setBgPreview(before.preview);
+        setBgPattern(before.pattern);
+        showToast(r.error);
+        return;
+      }
+      const { error } = await supabaseBrowser()
+        .from("stores")
+        .update({ bg_key: r.key, bg_pattern: "photo" })
+        .eq("id", store.id);
+      if (error) {
+        setBgPreview(before.preview);
+        setBgPattern(before.pattern);
+        showToast("השמירה נכשלה, לנסות שוב");
+        return;
+      }
+      setStore({ ...store, bg_key: r.key, bg_pattern: "photo" });
+      refreshStorePage(store.slug);
+      showToast("תמונת הרקע עודכנה");
+    } finally {
+      setUploading(null);
     }
-    const r = await uploadBlob("background", blob, store.id);
-    if ("error" in r) {
-      showToast(r.error);
-      return;
-    }
-    const { error } = await supabaseBrowser()
-      .from("stores")
-      .update({ bg_key: r.key, bg_pattern: "photo" })
-      .eq("id", store.id);
-    if (error) {
-      showToast("השמירה נכשלה, לנסות שוב");
-      return;
-    }
-    setBgPreview(URL.createObjectURL(blob));
-    setBgPattern("photo");
-    setStore({ ...store, bg_key: r.key, bg_pattern: "photo" });
-    refreshStorePage(store.slug);
-    showToast("תמונת הרקע עודכנה");
   }
 
   /** הסרת התמונה: הקובץ נשאר ב-R2 (כמו קאבר), הדוכן חוזר לרקע אחר. נשמר מיד. */
@@ -473,29 +496,36 @@ export default function SettingsPage() {
   }
 
   async function onAvatar(file: File) {
-    if (!store) return;
-    let blob: Blob;
+    if (!store || uploading) return;
+    setUploading("avatar");
+    const before = avatarPreview;
     try {
-      blob = await squareImage(file, 400);
-    } catch (e) {
-      showToast(e instanceof MediaError ? e.message : "לא הצלחנו לקרוא את התמונה");
-      return;
+      let blob: Blob;
+      try {
+        blob = await squareImage(file, 400);
+      } catch (e) {
+        showToast(e instanceof MediaError ? e.message : "לא הצלחנו לקרוא את התמונה");
+        return;
+      }
+      setAvatarPreview(URL.createObjectURL(blob));
+      const r = await uploadBlob("avatar", blob, store.id);
+      if ("error" in r) {
+        setAvatarPreview(before);
+        showToast(r.error);
+        return;
+      }
+      const { error } = await supabaseBrowser().from("stores").update({ avatar_key: r.key }).eq("id", store.id);
+      if (error) {
+        setAvatarPreview(before);
+        showToast("השמירה נכשלה, לנסות שוב");
+        return;
+      }
+      setStore({ ...store, avatar_key: r.key });
+      refreshStorePage(store.slug);
+      showToast("תמונת הפרופיל עודכנה");
+    } finally {
+      setUploading(null);
     }
-    const r = await uploadBlob("avatar", blob, store.id);
-    if ("error" in r) {
-      showToast(r.error);
-      return;
-    }
-    const supa = supabaseBrowser();
-    const { error } = await supa.from("stores").update({ avatar_key: r.key }).eq("id", store.id);
-    if (error) {
-      showToast("השמירה נכשלה, לנסות שוב");
-      return;
-    }
-    setAvatarPreview(URL.createObjectURL(blob));
-    setStore({ ...store, avatar_key: r.key });
-    refreshStorePage(store.slug);
-    showToast("תמונת הפרופיל עודכנה");
   }
 
   async function removeAvatar() {
@@ -847,9 +877,9 @@ export default function SettingsPage() {
         <div>
 
           <input ref={coverRef} type="file" accept="image/*" hidden
-            onChange={(e) => e.target.files?.[0] && onCover(e.target.files[0])} />
+            onChange={(e) => { if (e.target.files?.[0]) onCover(e.target.files[0]); e.target.value = ""; }} />
           <input ref={avatarRef} type="file" accept="image/*" hidden
-            onChange={(e) => e.target.files?.[0] && onAvatar(e.target.files[0])} />
+            onChange={(e) => { if (e.target.files?.[0]) onAvatar(e.target.files[0]); e.target.value = ""; }} />
 
           <div
             id="identity"
@@ -859,14 +889,21 @@ export default function SettingsPage() {
             {/* קאבר */}
             <button
               onClick={() => coverRef.current?.click()}
+              disabled={uploading !== null}
+              aria-busy={uploading === "cover"}
+              data-testid="cover-hero"
               aria-label="החלפת תמונת הקאבר"
               className="block w-full h-28 overflow-hidden relative"
               style={coverPreview ? undefined : { background: coverCss(preset) }}
             >
               {coverPreview && <img src={coverPreview} alt="" className="w-full h-full object-cover" />}
-              <span className="absolute bottom-1.5 left-1.5 bg-black/55 text-white text-[11.5px] px-2 py-1">
-                ✎ קאבר
-              </span>
+              {uploading === "cover" ? (
+                <UploadingVeil />
+              ) : (
+                <span className="absolute bottom-1.5 left-1.5 bg-black/55 text-white text-[11.5px] px-2 py-1">
+                  ✎ קאבר
+                </span>
+              )}
             </button>
 
             <div className="px-4 pb-4 -mt-8">
@@ -876,6 +913,7 @@ export default function SettingsPage() {
               <div className="text-center">
                 <button
                   onClick={() => avatarRef.current?.click()}
+                  disabled={uploading !== null}
                   aria-label="החלפת תמונת הפרופיל"
                   className="relative inline-block w-16 h-16 align-middle"
                 >
@@ -884,6 +922,7 @@ export default function SettingsPage() {
                     style={{ background: t.surface, border: `2px solid ${t.bg}`, borderRadius: lk.radius }}
                   >
                     {avatarPreview ? <img src={avatarPreview} alt="" className="w-full h-full object-cover" /> : emoji}
+                    {uploading === "avatar" && <UploadingVeil small />}
                   </span>
                   <span
                     className="absolute -bottom-1 -left-1 w-5 h-5 flex items-center justify-center text-[11px] bg-[var(--ink)] text-white z-10"
@@ -1011,9 +1050,10 @@ export default function SettingsPage() {
             <div className="flex gap-1.5 flex-wrap">
               <button
                 onClick={() => avatarRef.current?.click()}
-                className="h-9 px-2.5 border-[1.5px] border-dashed border-[var(--line)] bg-white text-[12px] font-semibold"
+                disabled={uploading !== null}
+                className="h-9 px-2.5 border-[1.5px] border-dashed border-[var(--line)] bg-white text-[12px] font-semibold disabled:opacity-60"
               >
-                📷 תמונה שלי
+                {uploading === "avatar" ? "מעלים..." : "📷 תמונה שלי"}
               </button>
               {EMOJIS.map((e) => (
                 <button key={e} onClick={() => { setEmoji(e); setDirty(true); }}
@@ -1023,7 +1063,7 @@ export default function SettingsPage() {
                 </button>
               ))}
               {avatarPreview && (
-                <button onClick={removeAvatar} className="text-[12px] underline text-[var(--muted)] px-2">
+                <button onClick={removeAvatar} disabled={uploading !== null} className="text-[12px] underline text-[var(--muted)] px-2">
                   חזרה לאמוג׳י
                 </button>
               )}
@@ -1132,17 +1172,17 @@ export default function SettingsPage() {
                   className={`relative w-24 h-16 shrink-0 border-2 overflow-hidden ${bgPattern === "photo" ? "border-[var(--ink)]" : "border-[var(--line)]"}`}
                 >
                   <img src={bgPreview} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                  {bgPattern === "photo" && (
+                  {uploading === "background" ? <UploadingVeil small /> : bgPattern === "photo" && (
                     <span className="absolute top-1 right-1 bg-[var(--ink)] text-white text-[10px] font-bold px-1.5">✓ נבחר</span>
                   )}
                 </button>
                 <div className="flex flex-col justify-center gap-1 min-w-0">
                   <span className="text-[12.5px] font-semibold">התמונה שלי</span>
                   <div className="flex gap-3">
-                    <button onClick={() => bgRef.current?.click()} className="text-[12px] underline text-[var(--muted)] min-h-9">
-                      החלפה
+                    <button onClick={() => bgRef.current?.click()} disabled={uploading !== null} className="text-[12px] underline text-[var(--muted)] min-h-9">
+                      {uploading === "background" ? "מעלים..." : "החלפה"}
                     </button>
-                    <button onClick={removeBackground} className="text-[12px] underline text-[var(--muted)] min-h-9">
+                    <button onClick={removeBackground} disabled={uploading !== null} className="text-[12px] underline text-[var(--muted)] min-h-9">
                       הסרה
                     </button>
                   </div>
@@ -1151,6 +1191,7 @@ export default function SettingsPage() {
             ) : (
               <button
                 onClick={() => bgRef.current?.click()}
+                disabled={uploading !== null}
                 aria-label="העלאת תמונת רקע"
                 className="w-full mt-1.5 min-h-12 border-2 border-dashed border-[var(--line)] bg-white flex items-center justify-center gap-2 text-[13px] font-semibold"
               >
@@ -1188,9 +1229,11 @@ export default function SettingsPage() {
             <div className="flex gap-1.5 flex-wrap" data-testid="cover-picker">
               <button
                 onClick={() => coverRef.current?.click()}
-                className="h-8 px-2.5 border-[1.5px] border-dashed border-[var(--line)] bg-white text-[12px] font-semibold"
+                disabled={uploading !== null}
+                data-testid="cover-upload"
+                className="h-8 px-2.5 border-[1.5px] border-dashed border-[var(--line)] bg-white text-[12px] font-semibold disabled:opacity-60"
               >
-                📷 תמונה שלי
+                {uploading === "cover" ? "מעלים..." : "📷 תמונה שלי"}
               </button>
               {COVERS.map((c) => (
                 <button
@@ -1204,7 +1247,7 @@ export default function SettingsPage() {
                 />
               ))}
               {coverPreview && (
-                <button onClick={removeCover} className="text-[12px] underline text-[var(--muted)] px-2">
+                <button onClick={removeCover} disabled={uploading !== null} className="text-[12px] underline text-[var(--muted)] px-2">
                   הסרת התמונה
                 </button>
               )}
@@ -1775,5 +1818,19 @@ function PayDetailsMissing({
         </button>
       )}
     </div>
+  );
+}
+
+/** שכבה על תמונה שעולה עכשיו: התמונה כבר נראית, וברור שהיא עוד בדרך. */
+function UploadingVeil({ small = false }: { small?: boolean }) {
+  return (
+    <span
+      className="absolute inset-0 flex items-center justify-center bg-black/40 text-white font-semibold"
+      style={{ fontSize: small ? 11 : 13 }}
+      role="status"
+      data-testid="uploading-veil"
+    >
+      מעלים...
+    </span>
   );
 }

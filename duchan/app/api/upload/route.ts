@@ -153,29 +153,18 @@ export async function POST(req: NextRequest) {
 
   /* תקרה פר-חנות כשהמנהלת הגדילה, אחרת הגלובלית */
   /* בלי תקרה לדוכן. מרינה, 11.2026: "אל תגביל מוכרים בכמויות של מוצרים".
-     נשארת רק מגבלת הגודל לקובץ אחד; המונה ממשיך לספור בשביל החמ"ל. */
-  const storeCap = Number.MAX_SAFE_INTEGER;
-  /* תפיסת המקום לפני החתימה, בעדכון מותנה אחד (ראה reserveMedia).
-     המונה רק עולה בהעלאות — החלפת תמונה נספרה פעמיים ומחיקת מוצר לא
-     פינתה כלום, עד ש"נגמר המקום" בחנות שרובה רוח (קרה לים). לכן מעל
-     התקרה סופרים קודם את האמת מהאחסון: רק מדיה של מוצרים חיים והקאבר. */
-  const hold = await reserveMedia(db, {
-    table: "stores",
-    id: store.id,
-    bytes,
-    cap: storeCap,
-    recount: () => recountStoreMedia(db, store.id),
-  });
-  if (hold === "full") return FULL("דוכן");
-  if (hold === "busy") return BUSY();
-
+     התקרה (50MB) נגמרה אחרי כמה מאות תמונות. האחסון ב-R2 זול וה-egress
+     חינם, ונשארת רק מגבלת הגודל לקובץ אחד (maxUploadBytes). המונה
+     media_bytes ממשיך לרוץ, כדי שבחמ"ל יראו כמה כל דוכן תופס. */
+  /* מפתח חדש בכל העלאה, גם לקאבר ולתמונת הדוכן. קודם הם נשמרו בכתובת
+     קבועה (cover.webp), וה-CDN מחזיק עותק 4 שעות: מי שהחליפה קאבר ראתה
+     בדוכן את הישן, וחשבה שההעלאה לא עבדה. מפתחות ישנים נשארים תקינים. */
   const key =
     kind === "cover"
-      ? `${store.id}/cover.${EXT[contentType]}`
+      ? `${store.id}/cover/${randomUUID()}.${EXT[contentType]}`
       : kind === "avatar"
-        ? `${store.id}/avatar.${EXT[contentType]}`
+        ? `${store.id}/avatar/${randomUUID()}.${EXT[contentType]}`
         : kind === "background"
-          // מפתח חדש בכל העלאה: תמונה שהוחלפה לא תוצג מהמטמון של ה-CDN
           ? `${store.id}/bg/${randomUUID()}.${EXT[contentType]}`
           : kind === "category"
             ? `${store.id}/cat/${randomUUID()}.${EXT[contentType]}`
