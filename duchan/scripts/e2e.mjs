@@ -90,6 +90,7 @@ const DUCHAN = [
   "e2e-storeinfo.mjs",
   "e2e-promo.mjs",
   "e2e-looks.mjs",
+  "e2e-covers.mjs",
   "e2e-categories.mjs",
   "e2e-featured.mjs",
   "e2e-coupons.mjs",

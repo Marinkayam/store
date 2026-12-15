@@ -19,6 +19,22 @@ function normalizeType(raw: string): string {
   return base;
 }
 
+/**
+ * בלי תקרת זמן, קליטה שנתקעת באמצע משאירה את ההעלאה "מעלים..." לנצח:
+ * fetch לא מוותר לבד. אחרי התקרה הילדה מקבלת הודעה ויכולה לנסות שוב.
+ */
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  if (typeof AbortController === "undefined") return undefined;
+  const c = new AbortController();
+  setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), ms);
+  return c.signal;
+}
+
+function isTimeout(e: unknown): boolean {
+  const n = (e as { name?: string } | null)?.name;
+  return n === "TimeoutError" || n === "AbortError";
+}
+
 export async function uploadBlob(
   kind: "image" | "video" | "poster" | "cover" | "avatar" | "background" | "category" | "squish" | "squish-video" | "squish-poster",
   blob: Blob,
@@ -35,10 +51,12 @@ export async function uploadBlob(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind, contentType, bytes: body.size, storeId }),
+      signal: timeoutSignal(20_000),
     });
     data = await res.json();
     if (!res.ok) return { error: data.error ?? "ההעלאה נכשלה" };
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) return { error: "האינטרנט איטי מדי כרגע, לנסות שוב" };
     return { error: "אין חיבור לאינטרנט, לנסות שוב" };
   }
   if (!data.url || !data.key) return { error: "ההעלאה נכשלה, לנסות שוב" };
@@ -50,9 +68,12 @@ export async function uploadBlob(
       method: "PUT",
       headers: { "Content-Type": contentType },
       body,
+      // 45 שניות ועוד 8 לכל מגה: תמונה בקליטה חלשה עוברת, סרטון כבד מקבל זמן
+      signal: timeoutSignal(45_000 + Math.ceil(body.size / 1_048_576) * 8_000),
     });
     if (!put.ok) return { error: `ההעלאה נכשלה (${put.status}), לנסות שוב` };
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) return { error: "האינטרנט איטי מדי כרגע, לנסות שוב" };
     return { error: "ההעלאה נחסמה. אם זה חוזר, זו הגדרת האחסון, כדאי לספר למרינה." };
   }
   return { key: data.key };

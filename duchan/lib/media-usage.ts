@@ -48,7 +48,7 @@ async function listSizes(prefix: string): Promise<Map<string, number> | null> {
 /** סופרת מחדש את מדיית החנות. מחזירה את הערך החדש, או null אם אי אפשר לדעת. */
 export async function recountStoreMedia(db: SupabaseClient, storeId: string): Promise<number | null> {
   const [{ data: store }, { data: products }, sizes] = await Promise.all([
-    db.from("stores").select("cover_key, bg_key, category_meta").eq("id", storeId).maybeSingle(),
+    db.from("stores").select("cover_key, avatar_key, bg_key, category_meta").eq("id", storeId).maybeSingle(),
     db.from("products").select("image_key, video_key, poster_key").eq("store_id", storeId).is("deleted_at", null),
     listSizes(`${storeId}/`),
   ]);
@@ -56,6 +56,7 @@ export async function recountStoreMedia(db: SupabaseClient, storeId: string): Pr
 
   const refs = new Set<string>();
   if (store?.cover_key) refs.add(store.cover_key);
+  if (store?.avatar_key) refs.add(store.avatar_key);
   if (store?.bg_key) refs.add(store.bg_key);
   for (const m of Object.values(cleanMeta(store?.category_meta))) if (m.image) refs.add(m.image);
   for (const p of products ?? []) {
@@ -64,7 +65,7 @@ export async function recountStoreMedia(db: SupabaseClient, storeId: string): Pr
 
   let total = 0;
   for (const [key, size] of sizes) {
-    /* קאבר ואווטאר יושבים במפתח קבוע ותמיד חיים; השאר לפי הפניה */
+    /* לפי הפניה. קאבר ואווטאר ישנים (לפני 12.2026) ישבו במפתח קבוע ותמיד חיים */
     if (refs.has(key) || /\/(cover|avatar)\.[a-z0-9]+$/.test(key)) total += size;
   }
   await db.from("stores").update({ media_bytes: total }).eq("id", storeId);
