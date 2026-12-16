@@ -111,8 +111,11 @@ try {
     !pendingText.includes("קיבלנו") && (await parent.textContent("[data-testid=parent-pending]"))?.includes("בודקים שהתשלום הגיע") === true);
   check("ובלי ההסברים שלפני התשלום (מה זה דוכן, על מה הכסף, יזמות)",
     !pendingText.includes("מה זה דוכן?") && (await parent.locator("[data-testid=parent-why]").count()) === 0 && !pendingText.includes("להיות יזמים"));
-  check("הבטיחות נשארת, מקופלת", (await parent.locator("[data-testid=parent-safety-fold]").count()) === 1 &&
-    (await parent.locator("[data-testid=parent-safety-fold]").evaluate((d) => !d.open)));
+  check("הבטיחות גלויה וברורה: שלושה כללים בכרטיס, והשאר בלחיצה",
+    (await parent.locator("[data-testid=parent-safety-card]").isVisible()) &&
+    (await parent.locator("[data-testid=parent-safety-card] ol > li").count()) === 3 &&
+    ["לא נפגשים לבד", "מוסרים רק אחרי שהכסף הגיע", "לא שולחים פרטים אישיים"].every((w) => pendingText.includes(w)) &&
+    (await parent.locator("[data-testid=parent-safety-more]").evaluate((d) => !d.open)));
   const { rows: [claimed] } = await db.query("select * from stores where id=$1", [seed.id]);
   check("'שילמנו' רושם הצהרה + אישור הורים, ולא מפעיל",
     !!claimed.payment_claimed_at && !!claimed.parent_consent_at && claimed.payment_method === "paybox" && claimed.payment_ref === "אבא של תמר" && claimed.activated_at === null);
