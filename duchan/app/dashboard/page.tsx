@@ -368,7 +368,7 @@ export default function OrdersPage() {
               </div>
               <div className="text-[12.5px] opacity-70 leading-relaxed">
                 {store.payment_claimed_at
-                  ? "קיבלנו את הדיווח על התשלום. אחרי שנאשר, הדוכן ייפתח להזמנות."
+                  ? "סימנתם שהתשלום נשלח. אחרי שנבדוק שהגיע, הדוכן ייפתח להזמנות."
                   : "הלינק כבר עובד ואפשר לשלוח אותו. כדי לקבל הזמנות צריך לפרסם את הדוכן →"}
               </div>
             </div>
