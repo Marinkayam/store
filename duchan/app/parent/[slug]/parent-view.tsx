@@ -105,8 +105,10 @@ export default function ParentView(p: {
           </>
         ) : state === "pending" ? (
           <>
-            <h1 className="text-[24px] font-black leading-tight mt-1" data-testid="parent-pending">תודה! קיבלנו</h1>
-            <div className="mt-3 bg-[var(--ok-bg)] border border-[var(--ok-line)] p-4 text-right">
+            {/* בלי "תודה! קיבלנו": ההורה רק סימן ששלח, ואנחנו עוד לא ראינו את
+                הכסף. "קיבלנו" נקרא כאילו התשלום הגיע (מרינה, 12.2026). נשאר רק
+                ההסבר מה קורה עכשיו, בצבע של "בהמתנה" ולא של "הצליח". */}
+            <div className="mt-3 bg-[var(--warn-bg)] border border-[var(--warn-line)] p-4 text-right" data-testid="parent-pending">
               <p className="text-[14px] leading-relaxed">
                 עכשיו אנחנו בודקים שהתשלום הגיע, ואז פותחים את &quot;{p.name}&quot; להזמנות. לרוב זה לוקח כמה שעות.
               </p>

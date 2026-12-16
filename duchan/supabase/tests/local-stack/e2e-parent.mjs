@@ -105,6 +105,10 @@ try {
   await parent.fill("[data-testid=parent-ref]", "אבא של תמר");
   await parent.click("[data-testid=parent-paid]");
   await parent.waitForSelector("[data-testid=parent-pending]", { timeout: 15000 });
+  /* מרינה, 12.2026: "כתוב קיבלנו אבל למעשה לא קיבלנו" — ההורה רק סימן */
+  const pendingText = (await parent.textContent("main")) ?? "";
+  check("אחרי 'שילמנו' לא כתוב 'קיבלנו', רק שבודקים שהתשלום הגיע",
+    !pendingText.includes("קיבלנו") && (await parent.textContent("[data-testid=parent-pending]"))?.includes("בודקים שהתשלום הגיע") === true);
   const { rows: [claimed] } = await db.query("select * from stores where id=$1", [seed.id]);
   check("'שילמנו' רושם הצהרה + אישור הורים, ולא מפעיל",
     !!claimed.payment_claimed_at && !!claimed.parent_consent_at && claimed.payment_method === "paybox" && claimed.payment_ref === "אבא של תמר" && claimed.activated_at === null);
