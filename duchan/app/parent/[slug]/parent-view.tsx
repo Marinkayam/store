@@ -140,50 +140,69 @@ export default function ParentView(p: {
       {/* כל הדף בדקה, בסרטון — למי שמעדיף לשמוע. רק לפני התשלום. */}
       {state === "open" && <ExplainerVideo which="parents" className="mt-6" />}
 
-      {/* ── מה זה ── */}
-      <section className="mt-9">
-        <h2 className="text-[18px] font-black mb-3">מה זה דוכן?</h2>
-        <div className="flex flex-col gap-2">
-          <Row icon="shop" title="חנות אמיתית, קטנה" body="מעלים מוצרים מהטלפון, ושולחים לינק לחברים ולמשפחה." />
-          <Row icon="chat" title="ההזמנות מגיעות בוואטסאפ" body="מי שמזמין כותב ישר לבעלי הדוכן, ומסכמים יחד תשלום ואיסוף." />
-          <Row icon="coins" title="כל הכסף מהמכירות נשאר אצלם" body="אנחנו לא לוקחים עמלה ולא נוגעים בכסף של הקונים." />
-        </div>
-      </section>
-
-      {/* ── על מה הכסף ── */}
-      <section className="mt-9" data-testid="parent-why">
-        <h2 className="text-[18px] font-black mb-3">על מה ה-₪{p.price}?</h2>
-        <div className="bg-white border-[1.5px] border-[var(--ink)] p-4">
-          <div className="flex items-baseline gap-2">
-            <span className="text-[40px] font-black leading-none">₪{p.price}</span>
-            {p.isLaunch && <s className="text-[18px] text-[var(--faint)]">₪{p.fullPrice}</s>}
-            <span className="text-[14px] font-bold">פעם אחת</span>
+      {/* אחרי "שילמנו" (ואחרי שנפתח) ההורה כבר החליט/ה. ההסבר על דוכן, על
+          ה-₪ ועל יזמות היה שם רק כדי לשכנע, ומתחת לבאנר הוא עשה את המסך עמוס
+          (מרינה, 12.2026). נשארים: מה קורה עכשיו, הדוכן, והבטיחות בקיפול. */}
+      {state === "open" && (
+        <>
+        {/* ── מה זה ── */}
+        <section className="mt-9">
+          <h2 className="text-[18px] font-black mb-3">מה זה דוכן?</h2>
+          <div className="flex flex-col gap-2">
+            <Row icon="shop" title="חנות אמיתית, קטנה" body="מעלים מוצרים מהטלפון, ושולחים לינק לחברים ולמשפחה." />
+            <Row icon="chat" title="ההזמנות מגיעות בוואטסאפ" body="מי שמזמין כותב ישר לבעלי הדוכן, ומסכמים יחד תשלום ואיסוף." />
+            <Row icon="coins" title="כל הכסף מהמכירות נשאר אצלם" body="אנחנו לא לוקחים עמלה ולא נוגעים בכסף של הקונים." />
           </div>
-          <ul className="mt-3 flex flex-col gap-2.5">
-            <Check>תשלום אחד. בלי מנוי, בלי חיוב חודשי ובלי הפתעות.</Check>
-            <Check>פותח את הדוכן להזמנות אמיתיות, והוא נשאר פתוח.</Check>
-            {FUND_LINE
-              ? <Check><span data-testid="parent-fund">{FUND_LINE}</span></Check>
-              : <Check>מכסה את האחסון של התמונות, הודעות ה-SMS לכניסה, ובדיקה שלנו של כל דוכן לפני שהוא נפתח.</Check>}
-          </ul>
-        </div>
-      </section>
+        </section>
 
-      {/* ── יזמות ── */}
-      <section className="mt-9">
-        <h2 className="text-[18px] font-black">להיות יזמים</h2>
-        <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1 mb-3">
-          לנהל דוכן זה עסק קטן אמיתי. מה לומדים בדרך:
-        </p>
-        <LearnsTable />
-      </section>
+        {/* ── על מה הכסף ── */}
+        <section className="mt-9" data-testid="parent-why">
+          <h2 className="text-[18px] font-black mb-3">על מה ה-₪{p.price}?</h2>
+          <div className="bg-white border-[1.5px] border-[var(--ink)] p-4">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[40px] font-black leading-none">₪{p.price}</span>
+              {p.isLaunch && <s className="text-[18px] text-[var(--faint)]">₪{p.fullPrice}</s>}
+              <span className="text-[14px] font-bold">פעם אחת</span>
+            </div>
+            <ul className="mt-3 flex flex-col gap-2.5">
+              <Check>תשלום אחד. בלי מנוי, בלי חיוב חודשי ובלי הפתעות.</Check>
+              <Check>פותח את הדוכן להזמנות אמיתיות, והוא נשאר פתוח.</Check>
+              {FUND_LINE
+                ? <Check><span data-testid="parent-fund">{FUND_LINE}</span></Check>
+                : <Check>מכסה את האחסון של התמונות, הודעות ה-SMS לכניסה, ובדיקה שלנו של כל דוכן לפני שהוא נפתח.</Check>}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── יזמות ── */}
+        <section className="mt-9">
+          <h2 className="text-[18px] font-black">להיות יזמים</h2>
+          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1 mb-3">
+            לנהל דוכן זה עסק קטן אמיתי. מה לומדים בדרך:
+          </p>
+          <LearnsTable />
+        </section>
+        </>
+      )}
 
       {/* ── בטיחות ── */}
-      <section className="mt-9">
-        <h2 className="text-[18px] font-black mb-3">בטיחות</h2>
-        <SafetyList />
-        <SafetyTipsForParents />
-      </section>
+      {state === "open" ? (
+        <section className="mt-9">
+          <h2 className="text-[18px] font-black mb-3">בטיחות</h2>
+          <SafetyList />
+          <SafetyTipsForParents />
+        </section>
+      ) : (
+        <details className="mt-6 bg-white border border-[var(--line)]" data-testid="parent-safety-fold">
+          <summary className="min-h-12 px-4 flex items-center text-[14px] font-bold cursor-pointer">
+            בטיחות: מה כדאי לעבור יחד
+          </summary>
+          <div className="px-4 pb-4">
+            <SafetyList />
+            <SafetyTipsForParents />
+          </div>
+        </details>
+      )}
 
       {/* ── איך משלמים ── */}
       {state === "open" && (
@@ -278,7 +297,13 @@ export default function ParentView(p: {
       {/* ── שאלות ── */}
       <section className="mt-9 mb-6 text-center">
         <p className="text-[13.5px] text-[var(--muted)]">יש שאלה? אנחנו כאן</p>
-        <a href={wa(`היי! יש לי שאלה על הדוכן "${p.name}"`)} className="mt-2 inline-block bg-[var(--whatsapp)] text-white px-5 py-3 text-[14px] font-bold">
+        {/* לפני התשלום כפתור בולט; אחרי שהחליטו, קישור שקט שלא מתחרה בבאנר */}
+        <a
+          href={wa(`היי! יש לי שאלה על הדוכן "${p.name}"`)}
+          className={state === "open"
+            ? "mt-2 inline-block bg-[var(--whatsapp)] text-white px-5 py-3 text-[14px] font-bold"
+            : "mt-1 inline-flex min-h-11 items-center text-[14px] font-bold underline"}
+        >
           לכתוב לנו בוואטסאפ
         </a>
         <p className="text-[12.5px] text-[var(--muted)] mt-2" dir="ltr">{phoneLocal}</p>
