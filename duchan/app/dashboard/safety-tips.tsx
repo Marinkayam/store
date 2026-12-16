@@ -103,3 +103,45 @@ export function SafetyTipsForParents() {
     </div>
   );
 }
+
+/**
+ * לדף ההורה אחרי התשלום: כרטיס גלוי וקצר, לא מקופל.
+ *
+ * מרינה, 12.2026: "לא בלי בטיחות, אלא משהו אחר, אבל שכן יהיה שם ברור".
+ * הרשימה המלאה (6 כללים + מה אנחנו עושים) הייתה ארוכה מדי מתחת לבאנר,
+ * וקיפול שלה הסתיר אותה. כאן שלושת הכללים שהכי חשוב לסכם עם הילדים
+ * גלויים תמיד, והשאר בלחיצה.
+ */
+const KEY_TIPS = [0, 1, 3];
+export function ParentSafetyCard({ more }: { more?: React.ReactNode }) {
+  const rest = SAFETY_TIPS.filter((_, i) => !KEY_TIPS.includes(i));
+  return (
+    <section className="bg-white border-[1.5px] border-[var(--ink)] p-4 text-right" data-testid="parent-safety-card">
+      <h2 className="text-[16px] font-black">לפני ההזמנה הראשונה, לסכם עם הילדים</h2>
+      <ol className="mt-3 flex flex-col gap-2.5">
+        {KEY_TIPS.map((i, n) => (
+          <li key={i} className="flex gap-3 items-start">
+            <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[12px] font-bold" aria-hidden>
+              {n + 1}
+            </span>
+            <div className="min-w-0">
+              <div className="text-[14px] font-bold leading-snug">{SAFETY_TIPS[i].title}</div>
+              <div className="text-[12.5px] text-[var(--muted)] leading-relaxed">{SAFETY_TIPS[i].body}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <details className="mt-3" data-testid="parent-safety-more">
+        <summary className="min-h-10 flex items-center text-[13px] underline cursor-pointer">
+          עוד {rest.length} כללים, ומה אנחנו עושים לבטיחות
+        </summary>
+        <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-relaxed list-disc pr-5">
+          {rest.map((t) => (
+            <li key={t.title}>{t.title}</li>
+          ))}
+        </ul>
+        {more && <div className="mt-3">{more}</div>}
+      </details>
+    </section>
+  );
+}

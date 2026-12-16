@@ -1,6 +1,6 @@
 "use client";
 
-import { SafetyTipsForParents } from "@/app/dashboard/safety-tips";
+import { SafetyTipsForParents, ParentSafetyCard } from "@/app/dashboard/safety-tips";
 import { useState } from "react";
 import HomeStall from "@/app/home-stall";
 import Icon, { type IconName } from "@/app/icons";
@@ -193,15 +193,9 @@ export default function ParentView(p: {
           <SafetyTipsForParents />
         </section>
       ) : (
-        <details className="mt-6 bg-white border border-[var(--line)]" data-testid="parent-safety-fold">
-          <summary className="min-h-12 px-4 flex items-center text-[14px] font-bold cursor-pointer">
-            בטיחות: מה כדאי לעבור יחד
-          </summary>
-          <div className="px-4 pb-4">
-            <SafetyList />
-            <SafetyTipsForParents />
-          </div>
-        </details>
+        <div className="mt-6">
+          <ParentSafetyCard more={<SafetyList />} />
+        </div>
       )}
 
       {/* ── איך משלמים ── */}
