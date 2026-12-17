@@ -456,7 +456,7 @@ export default function OrdersPage() {
 
             <div className="px-4 [&:not(:empty)]:pb-3">
             {whoEditId === o.id ? (
-              <div className="border border-[var(--line)] p-2 mt-1.5 flex flex-col gap-1.5">
+              <div className="mt-1.5 flex flex-col gap-1.5">
                 <input
                   value={whoName}
                   onChange={(e) => setWhoName(e.target.value)}
@@ -484,7 +484,7 @@ export default function OrdersPage() {
                   </button>
                   <button
                     onClick={() => setWhoEditId(null)}
-                    className="border border-[var(--line)] px-3 text-[12px]"
+                    className="px-3 text-[12px] underline text-[var(--muted)]"
                   >
                     ביטול
                   </button>
@@ -499,7 +499,7 @@ export default function OrdersPage() {
             ) : !o.buyer_name ? (
               <button
                 onClick={() => openWho(o)}
-                className="text-[12px] text-[var(--warn-ink)] bg-[var(--warn-bg)] border border-[var(--warn-line)] px-2.5 py-1.5 mt-1.5 w-full text-right"
+                className="text-[12px] text-[var(--warn-ink)] bg-[var(--warn-bg)] px-2.5 py-1.5 mt-1.5 w-full text-right"
               >
                 להוסיף את שם הקונה
               </button>
@@ -545,7 +545,7 @@ export default function OrdersPage() {
                     href={wa}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-1.5 bg-white border border-[var(--line)] py-2.5 min-h-11 text-[13px] font-medium text-center"
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-[var(--sub)] py-2.5 min-h-11 text-[13px] font-medium text-center"
                   >
                     <Icon name="chat" size={15} tone="none" />
                     וואטסאפ ל{o.buyer_name ?? "קונה"}
@@ -553,7 +553,7 @@ export default function OrdersPage() {
                 ) : (
                   <button
                     onClick={() => openWho(o)}
-                    className="flex-1 bg-white border border-dashed border-[var(--line)] text-[var(--muted)] py-2.5 min-h-11 text-[13px] text-center"
+                    className="flex-1 bg-[var(--sub)] text-[var(--muted)] py-2.5 min-h-11 text-[13px] text-center"
                   >
                     להוסיף מספר
                   </button>
@@ -564,7 +564,7 @@ export default function OrdersPage() {
                     setCancelAskId(cancelAskId === o.id ? null : o.id);
                   }}
                   aria-expanded={cancelAskId === o.id}
-                  className="bg-white border border-[var(--danger-line)] text-[var(--danger)] py-2.5 min-h-11 px-3.5 text-[13px]"
+                  className="text-[var(--danger)] py-2.5 min-h-11 px-2 text-[13px] underline"
                   data-testid="order-cancel"
                 >
                   ביטול
@@ -572,14 +572,14 @@ export default function OrdersPage() {
               </div>
             )}
             {cancelAskId === o.id && (o.status === "sent" || o.status === "paid") && (
-              <div className="mx-4 mb-4 border border-[var(--line)] bg-[var(--sub)] p-3" data-testid="cancel-reasons">
+              <div className="mx-4 mb-4 bg-[var(--sub)] p-3" data-testid="cancel-reasons">
                 <p className="text-[13px] font-bold mb-2">למה מבטלים?</p>
                 <div className="flex flex-col gap-1.5">
                   {CANCEL_REASONS.filter((r) => r.key !== "changed" || o.status === "sent").map((r) => (
                     <button
                       key={r.key}
                       onClick={() => (r.key === "changed" ? openEdit(o) : cancelOrder(o, r.key))}
-                      className="bg-white border border-[var(--line)] text-right px-3 py-2.5 min-h-11 text-[13px]"
+                      className="bg-white text-right px-3 py-2.5 min-h-11 text-[13px]"
                       data-testid={`cancel-${r.key}`}
                     >
                       {r.label}

@@ -139,7 +139,7 @@ export default function TikTokPage() {
 
       <div className="px-gutter pt-5 pb-10 flex flex-col gap-6">
         {/* ── 1. תמונות ── */}
-        <section className="bg-white border border-[var(--line)] p-4 flex flex-col gap-3" aria-labelledby="slides-title">
+        <section className="border-t border-[var(--line)] pt-4 flex flex-col gap-3" aria-labelledby="slides-title">
           <h2 id="slides-title" className="text-[16px] font-bold">תמונות מוכנות להעלאה</h2>
           <p className="text-[13px] text-[var(--muted)] leading-relaxed -mt-1.5">
             תמונה עם שם הדוכן, ותמונה לכל מוצר עם המחיר והלינק שלו. בלי לצלם את עצמכם.
@@ -212,7 +212,7 @@ export default function TikTokPage() {
 
         {/* ── 2. לינק לכל מוצר ── */}
         {products && products.length > 0 && (
-          <section className="bg-white border border-[var(--line)] p-4" aria-labelledby="links-title" data-testid="product-links">
+          <section className="border-t border-[var(--line)] pt-4" aria-labelledby="links-title" data-testid="product-links">
             <h2 id="links-title" className="text-[16px] font-bold">לינק לכל מוצר</h2>
             <p className="text-[13px] text-[var(--muted)] leading-relaxed mt-0.5">
               סרטון על מוצר אחד? כותבים את הלינק שלו, והקונים מגיעים ישר אליו.
