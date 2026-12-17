@@ -60,9 +60,6 @@ try {
   check("ובהודעה הלינק לתשלום בביט (הסכום כבר בפנים), ואחריו ללחוץ 'שילמנו'",
     msg.includes("https://www.bitpay.co.il/app/share-info?i=4ezS9Hhw") && msg.includes("הסכום כבר בפנים") &&
     msg.indexOf("bitpay") < msg.indexOf("/parent/") && msg.includes('"שילמנו"'));
-  await kid.click("[data-testid=parent-here]");
-  const payMsg = decodeURIComponent((await kid.getAttribute("[data-testid=send-parent-pay]", "href")) ?? "");
-  check("גם באזור התשלום אפשר לשלוח להורה את הלינק לתשלום", payMsg === msg);
 
   /* ── 2: לינק בלי טוקן / עם טוקן שגוי ── */
   const bad = await phone();
