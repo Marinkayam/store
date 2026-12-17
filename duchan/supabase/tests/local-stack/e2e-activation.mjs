@@ -119,37 +119,40 @@ if (promo) {
     shown.length === 1, priceText);
 }
 
-/* מרינה, 10.2026: "המסכים עמוסים" — לילדה מסך קצר, ושלב ההורה נפתח בלחיצה */
-check("שלב ההורה (אישור ותשלום) סגור כברירת מחדל",
-  (await girl.locator("[data-testid=parent-stage]").count()) === 0 && (await girl.locator("[data-testid=declare-paid]").count()) === 0);
-check("לילדה כפתור אחד ראשי: לשלוח להורה", await usable(girl, "[data-testid=send-parent]"));
-check("'מה נפתח לך' ו'תוך כמה מכירות' מקופלים", !(await girl.locator("[data-testid=gets-details]").evaluate((e) => e.open)) &&
-  !(await girl.locator("[data-testid=payback-details]").evaluate((e) => e.open)));
-await girl.click("[data-testid=parent-here]");
-await girl.waitForSelector("[data-testid=parent-stage]");
-check("ההסבר להורה מקופל כברירת מחדל",
-  (await girl.locator("[data-testid=parent-explainer]").count()) === 0);
-await girl.click("button:has-text('או להראות את זה כאן')");
-await girl.waitForSelector("[data-testid=parent-explainer]", { timeout: 10000 });
-check("ולחיצה פותחת אותו", await usable(girl, "[data-testid=parent-explainer]"));
-check("ויש בו גם הסבר על בטיחות",
-  (await girl.textContent("[data-testid=parent-explainer]")).includes("בטיחות"));
+/* מרינה, 17.12.2026: "הדוכן סגור, כמו כיסוי על הדוכן עד שמשלמים", ושני
+   צעדים בסדר שבו הם קורים: ההורים מסכימים, ואז פותחים */
+check("הדוכן מכוסה בשלט 'סגור', וכתוב שהוא סגור",
+  (await girl.locator("[data-testid=closed-stall]").count()) === 1 && ((await girl.textContent("[data-testid=stall-closed]")) ?? "").includes("סגור"));
+check("צעד 1: ההורים מסכימים, עם סימון ועם שליחה להורים",
+  ((await girl.textContent("[data-testid=step-consent]")) ?? "").includes("ההורים מסכימים") && await usable(girl, "[data-testid=send-parent]"));
+check("צעד 2 נעול עד שההורים מסכימים: אין תשלום ואין 'שילמנו'",
+  (await girl.locator("[data-testid=pay-bit]").count()) === 0 && (await girl.locator("[data-testid=declare-paid]").count()) === 0);
+check("בלי עומס: לא 'מה נפתח', לא 'תוך כמה מכירות', לא פרטי המשלחת",
+  (await girl.locator("[data-testid=gets-details]").count()) === 0 && (await girl.locator("[data-testid=payback-details]").count()) === 0 &&
+  !(await girl.evaluate(() => document.body.innerText)).includes("פורטוגל"));
 await girl.screenshot({ path: `${shots}/41-activate.png`, fullPage: true });
 
-/* ── 3: הצהרת תשלום חסומה עד אישור ההורים ── */
-const declare = girl.locator("[data-testid=declare-paid]");
-check("כפתור ההצהרה מושבת לפני אישור ההורים", !(await declare.isEnabled()));
+/* ── 3: התשלום נפתח רק אחרי אישור ההורים ── */
 const consentBody = await girl.textContent("body");
 check("והמסך אומר במפורש שההורים צריכים לאשר",
   consentBody.includes("ההורים שלי יודעים ומאשרים"));
 
-await girl.check("input[aria-label='אישור הורים']");
+/* מרינה, 17.12.2026: "יש בעיה עם 1, שזה גדול ולא ברור" — שני כפתורים */
+check("צעד 1 הוא בחירה בין שני כפתורים: ההורים לידי, או לשלוח להם",
+  (await girl.locator("[data-testid=consent-here]").count()) === 1 && (await girl.locator("[data-testid=step-consent] [data-testid=send-parent]").count()) === 1 &&
+  (await girl.locator("[data-testid=step-consent] input[type=checkbox]").count()) === 0);
+await girl.click("[data-testid=consent-here]");
+check("ואחרי האישור הצעד מצטמצם לשורה אחת עם ✓",
+  await girl.locator("[data-testid=consent-undo]").isVisible().catch(() => false) || (await girl.waitForSelector("[data-testid=consent-undo]", { timeout: 5000 }).then(() => true).catch(() => false)));
 await girl.waitForTimeout(800);
 const { rows: [consented] } = await db.query("select parent_consent_at from stores where id=$1", [seed.id]);
 check("סימון התיבה נחתם בשרת, לא רק במסך", !!consented.parent_consent_at);
-check("ואז ההצהרה נפתחת", await declare.isEnabled());
+const declare = girl.locator("[data-testid=declare-paid]");
+check("ואז צעד 2 נפתח: ביט ו'שילמנו'", (await girl.locator("[data-testid=pay-bit]").count()) === 1 && await declare.isEnabled());
 
-await girl.click("[data-testid=pay-method-paybox]");
+/* פייבוקס: לחיצה על הקישור קובעת איך שילמו (נפתח בכרטיסייה חדשה) */
+const [pop] = await Promise.all([girl.waitForEvent("popup"), girl.click("[data-testid=pay-paybox]")]);
+await pop.close();
 await girl.fill("[data-testid=payment-ref]", "אמא של תמר");
 await declare.click();
 await girl.waitForSelector("[data-testid=payment-pending]", { timeout: 15000 });

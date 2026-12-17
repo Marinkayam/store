@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import { markParentSent } from "@/app/dashboard/parent-nudge";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useStore } from "../dashboard/use-store";
-import { AnchorTable, GetsList, LearnsTable, PaybackCard, SafetyList } from "../price/sections";
 import HelpButton from "../help-button";
 import LegalLinks from "../legal-links";
 import Icon from "../icons";
 import HomeStall from "../home-stall";
 import ExplainerVideo from "../explainer-video";
-import { displayPhone } from "@/lib/phone";
-import { BIT_REQUEST, FUND_LINE, PAY_BIT_FIXED, PAY_PAYBOX_GROUP, TEAM_FUND } from "@/lib/pricing";
+import { BIT_REQUEST, PAY_BIT_FIXED, TEAM_FUND } from "@/lib/pricing";
 import PaymentWait from "./payment-wait";
+import ClosedStall from "./closed-stall";
 
 // הפלואו: בונים בחינם → רוצים לשתף → כאן מסבירים כמה ולמה → משלמים בביט/פייבוקס
 // → מצהירים "שילמנו" → המנהלת מאשרת → החנות באוויר והלינק ניתן לשיתוף.
@@ -39,18 +38,14 @@ const METHODS = [
   { key: "other", label: "דרך אחרת" },
 ];
 
-export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bitUrl, payboxUrl, ownerWhatsapp }: Props) {
+export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }: Props) {
   const { store, setStore, loading, role } = useStore();
-  const [showParent, setShowParent] = useState(false);
   // שלב ההורה (תשלום ואישור) סגור עד שלוחצים — לילדה יש מסך קצר ואחד.
-  const [parentStage, setParentStage] = useState(false);
   const [method, setMethod] = useState<string>("bit");
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
-  const [copiedName, setCopiedName] = useState(false);
   const [consent, setConsent] = useState<boolean | null>(null);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -337,265 +332,137 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
         `אחרי התשלום, לוחצים "שילמנו" כאן, ושם גם כל ההסבר:\n${parentUrl ?? priceUrl}`
       : `כל ההסבר, ואיך משלמים בביט בשלושה צעדים:\n${parentUrl ?? priceUrl}`);
 
+  /* ── הדוכן סגור: איך פותחים ──
+     מרינה, 17.12.2026: "זה עוד יותר לא ברור... לא הגיוני וחסר פלואו. צריך
+     איזור של ההורים מסכימים שיש לי דוכן, ואיך פותחים את הדוכן? כרגע הוא
+     סגור (ולעשות כמו כיסוי על הדוכן סגור בגדול עד שמשלמים)".
+     לכן: הדוכן מכוסה ב"סגור", ומתחתיו שני צעדים בסדר שבו הם קורים.
+     1. ההורים מסכימים: מסמנים כאן, או שולחים להם לינק ומשם הם עושים הכול.
+     2. פותחים את הדוכן: ₪X בביט, ואז "שילמנו". נפתח רק אחרי צעד 1.
+     מה שירד: המחיר הגדול, "מה נפתח לכם", "תוך כמה מכירות זה חוזר", פרטי
+     המשלחת וההערה להעתקה. ההסבר המלא נמצא בלינק להורים. */
   return (
     <Shell>
       <div className="text-center">
-        <HomeStall name={store.display_name} className="w-full max-w-[300px] mx-auto block -mt-4 mb-1" />
-        <h1 className="text-[22px] font-bold leading-tight">
-          {store.display_name} מוכן
-          <br />
-          לצאת לעולם
-        </h1>
-        <p className="text-[14px] text-[var(--muted)] mt-2 leading-relaxed">
-          הלינק כבר עובד בתצוגה מקדימה. כדי לקבל הזמנות אמיתיות, משלמים פעם אחת.
+        <ClosedStall name={store.display_name} className="w-full max-w-[300px] mx-auto -mt-4 mb-2" />
+        <h1 className="text-[26px] font-black leading-tight" data-testid="stall-closed">הדוכן שלכם סגור</h1>
+        <p className="text-[14.5px] text-[var(--muted)] mt-1.5 leading-relaxed">
+          כדי שיוכלו להזמין ממנו, פותחים אותו יחד עם ההורים.
         </p>
-        {isLaunch && (
-          <div className="mt-4 inline-block text-white px-3 py-1 text-[12.5px] font-bold" style={{ background: "var(--wood)" }}>
-            {dealLabel}
-          </div>
-        )}
-        <div data-testid="activation-price" className="mt-3 flex items-baseline justify-center gap-2">
-          <span className="text-5xl font-bold">₪{price}</span>
-          {isLaunch && (
-            <span className="text-2xl text-[var(--faint)] line-through">₪{fullPrice}</span>
-          )}
-          <span className="text-sm text-[var(--muted)]">פעם אחת</span>
-        </div>
-        {/* מרינה, 26.11.2026: "בלי מבצע חד פעמי ולציין שהכסף עובר כתרומה" */}
-        {TEAM_FUND.active && (
-          <p className="text-[13.5px] font-bold mt-1.5" data-testid="activation-donation">כל הכסף עובר כתרומה</p>
-        )}
-        <p className="text-[12.5px] text-[var(--muted)] mt-1">בלי מנוי ובלי עמלה על מכירות</p>
       </div>
 
-      {/* מרינה, 11.2026: "ילדים לא מבינים שצריך לשלם בביט 20 שח כדי שהדוכן
-          ייפתח". הסרטון יושב מיד מתחת למחיר, לפני כל השאר. */}
-      <ExplainerVideo which="open" className="mt-7" />
-
-      {/* מה מקבלים — סגור. מי שרוצה לדעת פותחת; מי שרוצה להתקדם לא נעצרת. */}
-      <details className="mt-2.5 bg-white border border-[var(--line)]" data-testid="gets-details">
-        <summary className="min-h-12 px-4 flex items-center justify-between text-[14px] font-bold cursor-pointer">
-          מה נפתח לכם?
-          <span className="text-[12px] font-normal text-[var(--muted)]">לראות</span>
-        </summary>
-        <div className="px-4 pb-4">
-          <GetsList compact />
-        </div>
-      </details>
-      <details className="mt-2.5 bg-white border border-[var(--line)]" data-testid="payback-details">
-        <summary className="min-h-12 px-4 flex items-center justify-between text-[14px] font-bold cursor-pointer">
-          תוך כמה מכירות זה חוזר?
-          <span className="text-[12px] font-normal text-[var(--muted)]">לחשב</span>
-        </summary>
-        <div className="px-4 pb-4">
-          <PaybackCard />
-        </div>
-      </details>
-
-      {/* הצעד של הילדה: להביא את ההורה. כפתור אחד. */}
-      <div className="mt-7 bg-white border-[1.5px] border-[var(--ink)] p-4">
-        <div className="text-[16px] font-bold">צריך את ההורים</div>
-        <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1">
-          שולחים להם לינק אחד: מה זה הדוכן, על מה התשלום, ואיך משלמים בביט. כשהם משלמים, הם לוחצים שם &quot;שילמנו&quot;, וזהו.
-        </p>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(parentShareText)}`}
-          onClick={() => markParentSent(store.id)}
-          data-testid="send-parent"
-          className="mt-3 block text-center bg-[var(--whatsapp)] text-white py-3.5 text-[15px] font-bold"
-        >
-          שליחת ההסבר להורה בוואטסאפ
-        </a>
-        {!parentStage && (
-          <button
-            onClick={() => setParentStage(true)}
-            data-testid="parent-here"
-            className="mt-2 w-full min-h-11 text-[14px] underline text-[var(--ink)]"
-          >
-            ההורה לידי, להמשיך
+      {/* צעד 1: בחירה אחת מתוך שתיים, בשני כפתורים. מרינה, 17.12.2026: "יש
+          בעיה עם 1, שזה גדול ולא ברור" (תיבת סימון, קו, הסבר וכפתור ירוק,
+          הכול יחד). אחרי שההורים מסכימים הצעד מצטמצם לשורה אחת עם ✓. */}
+      {consentOn ? (
+        <section className="mt-6 bg-white border border-[var(--line)] px-4 py-3 flex items-center justify-between gap-3" data-testid="step-consent">
+          <StepTitle n={1} done>ההורים מסכימים</StepTitle>
+          <button onClick={() => toggleConsent(false)} className="text-[12.5px] underline text-[var(--muted)] min-h-10" data-testid="consent-undo">
+            ביטול
           </button>
-        )}
-      </div>
-
-      {parentStage && (
-        <div data-testid="parent-stage">
-          {/* ההסבר המלא להורה — סגור בתוך שלב ההורה */}
-          <div className="mt-7">
+        </section>
+      ) : (
+        <section className="mt-6 bg-white border-[1.5px] border-[var(--ink)] p-4" data-testid="step-consent">
+          <StepTitle n={1}>ההורים מסכימים שיש לי דוכן</StepTitle>
+          <div className="grid grid-cols-2 gap-2 mt-3">
             <button
-              onClick={() => setShowParent((v) => !v)}
-              className="w-full min-h-11 text-[13px] text-[var(--muted)] underline"
+              onClick={() => toggleConsent(true)}
+              aria-label="אישור הורים"
+              data-testid="consent-here"
+              className="min-h-[76px] border-[1.5px] border-[var(--ink)] bg-white px-2 py-2.5 text-center"
             >
-              {showParent ? "סגירה" : "או להראות את זה כאן"}
+              <span className="block text-[14px] font-bold leading-snug">ההורים לידי</span>
+              <span className="block text-[12px] text-[var(--muted)] mt-0.5 leading-snug">ההורים שלי יודעים ומאשרים ✓</span>
             </button>
-            {showParent && (
-              <div data-testid="parent-explainer" className="mt-3 bg-white border border-[var(--line)] p-4 flex flex-col gap-4">
-                <div>
-                  <div className="text-[13px] font-bold mb-2">מה באמת לומדים מזה</div>
-                  <LearnsTable />
-                </div>
-                <div>
-                  <div className="text-[13px] font-bold mb-2">₪{price} בהשוואה לדברים אחרים</div>
-                  <AnchorTable />
-                </div>
-                <div>
-                  <div className="text-[13px] font-bold mb-2">בטיחות</div>
-                  <SafetyList />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* אישור הורה — הצהרה של הילדה, והחותמת נשמרת בשרת */}
-          <div
-            className={`mt-5 p-4 border-[1.5px] ${
-              consentOn ? "bg-[var(--ok-bg)] border-[var(--ok-line)]" : "bg-white border-[var(--warn-line)]"
-            }`}
-          >
-            <div className="text-[15px] font-bold">אישור הורה</div>
-            <label className="flex items-start gap-2.5 mt-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={consentOn}
-                onChange={(e) => toggleConsent(e.target.checked)}
-                aria-label="אישור הורים"
-                className="mt-0.5 w-5 h-5 shrink-0 accent-[var(--ink)]"
-              />
-              <span className="text-[13.5px] leading-relaxed">
-                ההורים שלי יודעים ומאשרים לי לנהל את הדוכן.
-              </span>
-            </label>
-          </div>
-
-          {/* תשלום */}
-          <h2 className="text-base font-bold mt-7 mb-1">איך משלמים</h2>
-          <p className="text-[12.5px] text-[var(--muted)] mb-3 leading-relaxed">
-            {FUND_LINE
-              ? <span data-testid="fund-line">משלמים פעם אחת. {FUND_LINE} </span>
-              : <>התשלום הוא לנו, פעם אחת. </>}
-            הכסף שקונים משלמים על מוצרים עובר ישירות אליכם, ואנחנו לא לוקחים ממנו כלום.
-          </p>
-          <div className="flex flex-col gap-2.5">
-            <div className={`bg-white p-3.5 ${PAY_BIT_FIXED ? "border border-[var(--line)]" : "border-[1.5px] border-[var(--ink)]"}`} data-testid="pay-paybox-card">
-              <div className="flex items-center gap-2">
-                <span className="text-[15px] font-bold">{PAY_BIT_FIXED ? "או בפייבוקס" : "פייבוקס"}</span>
-                <span className="bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok-ink)] text-[11px] font-bold px-1.5 py-0.5">
-                  השימוש חינם
-                </span>
-              </div>
-              <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-1.5">
-                נכנסים לקבוצת <b>&quot;{PAY_PAYBOX_GROUP}&quot;</b> ומשלמים שם ₪{price}.
-                {TEAM_FUND.active && <> הכסף מגיע ישר למשלחת. בהערה כותבים את שם הדוכן.</>}
-              </p>
-              {payboxUrl && (
-                <a href={payboxUrl} target="_blank" rel="noreferrer" className={`${payBtn} mt-2.5`}>
-                  להצטרפות לקבוצה ולתשלום ←
-                </a>
-              )}
-            </div>
-
-            <div className={`bg-white p-3.5 ${PAY_BIT_FIXED ? "border-[1.5px] border-[var(--ink)]" : "border border-[var(--line)]"}`} data-testid="pay-bit-card" style={PAY_BIT_FIXED ? { order: -1 } : undefined}>
-              <div className="text-[15px] font-bold">{PAY_BIT_FIXED ? "ביט" : "או בביט"}</div>
-              <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-1.5">
-                {bitUrl && PAY_BIT_FIXED
-                  ? <>לוחצים, וביט נפתח עם בקשה של ₪{price} מ{BIT_REQUEST.requester}, שמנהלת את דוכן. הסכום כבר בפנים, רק מאשרים.{TEAM_FUND.active && <> הכסף עובר ממנה למשלחת.</>}</>
-                  : bitUrl
-                    ? <>לוחצים, ביט נפתח, מקלידים ₪{price} וכותבים בהערה את שם הדוכן.{TEAM_FUND.active && <> ביט מגיע אלינו, ואנחנו מעבירים למשלחת.</>}</>
-                    : <>שולחים ₪{price} למספר הזה, וכותבים בהערה את שם הדוכן.</>}
-              </p>
-              {bitUrl ? (
-                <a href={bitUrl} target="_blank" rel="noreferrer" className={`${payBtn} mt-2.5`}>
-                  תשלום ₪{price} בביט ←
-                </a>
-              ) : (
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(ownerWhatsapp.replace(/^972/, "0"));
-                    setCopiedPhone(true);
-                    setTimeout(() => setCopiedPhone(false), 2000);
-                  }}
-                  className="mt-2.5 w-full border-[1.5px] border-[var(--line)] py-3 flex items-center justify-center gap-2"
-                >
-                  <span className="text-[16px] font-bold tracking-wide" dir="ltr">
-                    {displayPhone(ownerWhatsapp)}
-                  </span>
-                  <span className="text-[12px] text-[var(--muted)]">
-                    {copiedPhone ? "הועתק ✓" : "להעתקה"}
-                  </span>
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(store.display_name);
-                  setCopiedName(true);
-                  setTimeout(() => setCopiedName(false), 2000);
-                }}
-                className="mt-1.5 w-full border border-dashed border-[var(--line)] py-2.5 text-[12.5px] text-start px-3"
-              >
-                <span className="text-[var(--muted)]">{PAY_BIT_FIXED ? "אם יש הערה, כותבים: " : "מה לכתוב בהערה: "}</span>
-                <b>{store.display_name}</b>
-                <span className="text-[var(--muted)]">{copiedName ? " · הועתק ✓" : " · להעתקה"}</span>
-              </button>
-            </div>
-            {/* ההורה לא ליד? הלינק לתשלום עובר אליו בוואטסאפ, והוא לוחץ "שילמנו"
-                בדף שלו. ילדים פותחים דוכן לבד ומעבירים להורה לתשלום. */}
             <a
               href={`https://wa.me/?text=${encodeURIComponent(parentShareText)}`}
               onClick={() => markParentSent(store.id)}
-              data-testid="send-parent-pay"
-              className="block text-center border-[1.5px] border-[var(--whatsapp)] text-[var(--ink)] py-3 text-[14px] font-bold"
+              data-testid="send-parent"
+              className="min-h-[76px] bg-[var(--whatsapp)] text-white px-2 py-2.5 text-center flex flex-col justify-center"
             >
-              ההורה לא לידי? לשלוח לו את הלינק לתשלום
+              <span className="block text-[14px] font-bold leading-snug">לשלוח להורים</span>
+              <span className="block text-[12px] opacity-90 mt-0.5 leading-snug">הם מאשרים ומשלמים מהלינק</span>
             </a>
           </div>
-
-          {/* הצהרה */}
-          <div className="mt-6 bg-white border border-[var(--line)] p-4">
-            <div className="text-[15px] font-bold">התשלום נשלח? ספרו לנו</div>
-            <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-1">
-              אנחנו בודקים שהתשלום הגיע, ואז הדוכן נפתח.
-            </p>
-            <div className="flex gap-1.5 mt-3">
-              {METHODS.map((m) => (
-                <button
-                  key={m.key}
-                  data-testid={`pay-method-${m.key}`}
-                  onClick={() => setMethod(m.key)}
-                  aria-pressed={method === m.key}
-                  className={`flex-1 border-[1.5px] min-h-11 text-[13px] font-medium ${
-                    method === m.key ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)]"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            <input
-              value={ref}
-              onChange={(e) => setRef(e.target.value)}
-              data-testid="payment-ref"
-              placeholder="על שם מי התשלום? (לא חובה)"
-              maxLength={60}
-              className="mt-2 w-full border border-[var(--line)] px-3.5 py-3 text-[14px]"
-            />
-            {err && <p className="text-[12px] text-[var(--danger)] mt-2">{err}</p>}
-            <button
-              data-testid="declare-paid"
-              onClick={declarePaid}
-              disabled={busy || !consentOn}
-              className="mt-2 w-full bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold disabled:opacity-40"
-            >
-              {busy ? "רגע…" : consentOn ? "שילמנו, לאישור הדוכן" : "קודם מסמנים שההורים מאשרים"}
-            </button>
-          </div>
-
-          <a
-            href={waOwner(`היי! רוצה להפעיל את הדוכן "${store.display_name}" (${store.slug}). איך משלמים?`)}
-            className="mt-3 block text-center text-[13px] text-[var(--muted)] underline py-2"
-          >
-            יש שאלה? לכתוב לנו בוואטסאפ
-          </a>
-        </div>
+        </section>
       )}
+
+      <section
+        className={`mt-3 bg-white border-[1.5px] p-4 ${consentOn ? "border-[var(--ink)]" : "border-[var(--line)]"}`}
+        data-testid="parent-stage"
+      >
+        <StepTitle n={2} muted={!consentOn}>
+          פותחים את הדוכן: <span data-testid="activation-price">₪{price}</span>, פעם אחת
+        </StepTitle>
+        {TEAM_FUND.active && (
+          <p className="text-[13px] text-[var(--muted)] mt-1" data-testid="activation-donation">כל הכסף הולך לתרומה.</p>
+        )}
+        {!consentOn ? (
+          <p className="text-[13px] text-[var(--muted)] mt-2">אחרי שההורים מסכימים.</p>
+        ) : (
+          <>
+            <a
+              href={bitUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMethod("bit")}
+              className={`${payBtn} mt-3`}
+              data-testid="pay-bit"
+            >
+              ההורים משלמים בביט ←
+            </a>
+            <p className="text-[12.5px] text-[var(--muted)] mt-1.5">
+              {PAY_BIT_FIXED ? "הסכום כבר מוכן בביט, רק מאשרים." : `בביט מקלידים ₪${price}.`}
+              {payboxUrl && (
+                <>
+                  {" "}
+                  <a
+                    href={payboxUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setMethod("paybox")}
+                    className="underline text-[var(--ink)]"
+                    data-testid="pay-paybox"
+                  >
+                    אין ביט? בפייבוקס
+                  </a>
+                </>
+              )}
+            </p>
+
+            <div className="mt-4 pt-3 border-t border-[var(--line)]">
+              <div className="text-[14px] font-bold">שילמו? מספרים לנו, ואנחנו פותחים</div>
+              <input
+                value={ref}
+                onChange={(e) => setRef(e.target.value)}
+                data-testid="payment-ref"
+                placeholder="מי שילם? (לא חובה)"
+                aria-label="מי שילם"
+                maxLength={60}
+                className="mt-2 w-full border border-[var(--line)] px-3.5 py-3 text-[16px]"
+              />
+              {err && <p role="alert" className="text-[12.5px] text-[var(--danger)] mt-2">{err}</p>}
+              <button
+                data-testid="declare-paid"
+                onClick={declarePaid}
+                disabled={busy}
+                className="mt-2 w-full bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold disabled:opacity-40"
+              >
+                {busy ? "רגע…" : "שילמנו ✓"}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      <ExplainerVideo which="open" compact className="mt-5" />
+
+      <a
+        href={waOwner(`היי! רוצה להפעיל את הדוכן "${store.display_name}" (${store.slug}). איך משלמים?`)}
+        className="mt-2 block text-center text-[13px] text-[var(--muted)] underline py-2"
+      >
+        יש שאלה? לכתוב לנו בוואטסאפ
+      </a>
 
       <div className="text-center mt-8 mb-6">
         <a href="/dashboard" className="text-[14px] text-[var(--muted)] underline">
@@ -604,6 +471,20 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
         <p className="text-[12px] text-[var(--faint)] mt-3">כל מה שבניתם נשמר.</p>
       </div>
     </Shell>
+  );
+}
+
+function StepTitle({ n, done = false, muted = false, children }: { n: number; done?: boolean; muted?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span
+        className={`w-7 h-7 shrink-0 flex items-center justify-center text-[13px] font-bold ${done ? "bg-[var(--ok-bg)] text-[var(--ok-ink)]" : muted ? "border border-[var(--line)] text-[var(--faint)]" : "bg-[var(--ink)] text-white"}`}
+        aria-hidden
+      >
+        {done ? "✓" : n}
+      </span>
+      <span className={`text-[16px] font-bold ${muted ? "text-[var(--muted)]" : ""}`}>{children}</span>
+    </div>
   );
 }
 
