@@ -126,6 +126,11 @@ h3 {
    כברירת מחדל, ולכן מאפסים גם אותם. סגנון שהדוכן בחר (.s-look) וגלולות
    של סקוויש קלאב הם כללים עם מחלקה, וגוברים על האיפוס הזה. */
 input, textarea, select, button { border-radius: 0; }
+/* שדות מילוי על רקע לבן, כדי שיהיה ברור איפה כותבים. מרינה, 12.2026: אחרי
+   שירדו המסגרות מסביב (בלי קופסה בתוך קופסה) השדות נבלעו ברקע הבז'.
+   :where = בלי משקל, כך שכל מחלקת bg-* על שדה מסוים גוברת (שדות שקופים
+   בכוונה, כמו עריכת השם בתוך הדוכן, נשארים שקופים). */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), textarea, select) { background-color: #fff; }
 .card {
   background: var(--white);
   border: 1px solid var(--line);
