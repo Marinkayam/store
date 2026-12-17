@@ -1,7 +1,8 @@
 "use client";
 
-import { SafetyTipsForParents, ParentSafetyCard } from "@/app/dashboard/safety-tips";
+import { ParentSafetyCard } from "@/app/dashboard/safety-tips";
 import { useState } from "react";
+import ClosedStall from "@/app/activate/closed-stall";
 import HomeStall from "@/app/home-stall";
 import Icon, { type IconName } from "@/app/icons";
 import { LearnsTable, SafetyList } from "@/app/price/sections";
@@ -95,7 +96,12 @@ export default function ParentView(p: {
     <Shell>
       {/* ── מה נבנה ── */}
       <section className="text-center">
-        <HomeStall name={p.name} celebrate={state === "live"} className="w-full max-w-[320px] mx-auto block" />
+        {/* לפני התשלום הדוכן מכוסה, כמו שהילדים רואים אותו: סגור עד שמשלמים */}
+        {state === "open" ? (
+          <ClosedStall name={p.name} className="w-full max-w-[320px] mx-auto" />
+        ) : (
+          <HomeStall name={p.name} celebrate={state === "live"} className="w-full max-w-[320px] mx-auto block" />
+        )}
         {state === "live" ? (
           <>
             <h1 className="text-[26px] font-black leading-tight mt-1" data-testid="parent-live">הדוכן פתוח!</h1>
@@ -120,8 +126,9 @@ export default function ParentView(p: {
             <p className="text-[13px] font-bold text-[var(--lavender-deep)] mt-1">להורים</p>
             <h1 className="text-[26px] font-black leading-tight">נבנה אצלכם דוכן!</h1>
             <p className="text-[14.5px] text-[var(--muted)] leading-relaxed mt-2">
-              &quot;{p.name}&quot; הוא חנות קטנה באינטרנט, שנבנתה לבד מהטלפון. כדי שהוא יתחיל לקבל הזמנות
-              אמיתיות, חסר רק אישור שלכם ותשלום אחד של ₪{p.price}.
+              &quot;{p.name}&quot; הוא חנות קטנה באינטרנט, שנבנתה לבד מהטלפון.
+              <b className="block text-[var(--ink)] mt-1">הדוכן סגור כרגע.</b>
+              משלמים ₪{p.price} פעם אחת כדי לפתוח אותו להזמנות.
             </p>
           </>
         )}
@@ -148,7 +155,7 @@ export default function ParentView(p: {
         {/* ── מה זה ── */}
         <section className="mt-9">
           <h2 className="text-[18px] font-black mb-3">מה זה דוכן?</h2>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col border-t border-[var(--line)]">
             <Row icon="shop" title="חנות אמיתית, קטנה" body="מעלים מוצרים מהטלפון, ושולחים לינק לחברים ולמשפחה." />
             <Row icon="chat" title="ההזמנות מגיעות בוואטסאפ" body="מי שמזמין כותב ישר לבעלי הדוכן, ומסכמים יחד תשלום ואיסוף." />
             <Row icon="coins" title="כל הכסף מהמכירות נשאר אצלם" body="אנחנו לא לוקחים עמלה ולא נוגעים בכסף של הקונים." />
@@ -174,28 +181,26 @@ export default function ParentView(p: {
           </div>
         </section>
 
-        {/* ── יזמות ── */}
-        <section className="mt-9">
-          <h2 className="text-[18px] font-black">להיות יזמים</h2>
-          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1 mb-3">
-            לנהל דוכן זה עסק קטן אמיתי. מה לומדים בדרך:
-          </p>
-          <LearnsTable />
-        </section>
         </>
       )}
 
       {/* ── בטיחות ── */}
-      {state === "open" ? (
-        <section className="mt-9">
-          <h2 className="text-[18px] font-black mb-3">בטיחות</h2>
-          <SafetyList />
-          <SafetyTipsForParents />
-        </section>
-      ) : (
-        <div className="mt-6">
-          <ParentSafetyCard more={<SafetyList />} />
-        </div>
+      {/* מרינה, 12.2026: הדף לפני התשלום היה ארבעה מסכים של גלילה. הבטיחות
+          היא אותו כרטיס כמו אחרי התשלום (שלושה כללים גלויים, השאר בלחיצה),
+          ו"להיות יזמים" מקופל. */}
+      <div className={state === "open" ? "mt-9" : "mt-6"}>
+        <ParentSafetyCard more={<SafetyList />} />
+      </div>
+      {state === "open" && (
+        <details className="mt-4 border-y border-[var(--line)]" data-testid="parent-learns">
+          <summary className="min-h-12 flex items-center justify-between cursor-pointer text-[15px] font-black list-none">
+            להיות יזמים: מה לומדים בדרך
+            <span className="text-[var(--muted)] text-[13px] font-normal">לפתוח</span>
+          </summary>
+          <div className="pb-4">
+            <LearnsTable />
+          </div>
+        </details>
       )}
 
       {/* ── איך משלמים ── */}
@@ -351,7 +356,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Row({ icon, title, body }: { icon: IconName; title: string; body: string }) {
   return (
-    <div className="flex gap-3 items-start bg-white border border-[var(--line)] p-3">
+    <div className="flex gap-3 items-start py-3 border-b border-[var(--line)] last:border-b-0">
       <span className="w-10 h-10 shrink-0 grid place-items-center bg-[var(--canvas)]">
         <Icon name={icon} size={24} tone="var(--lavender)" />
       </span>

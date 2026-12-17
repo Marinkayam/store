@@ -132,21 +132,6 @@ export default function SafetyTips({ storeId }: { storeId: string }) {
   );
 }
 
-/** לדף ההורה: אותה רשימה, רק הכותרות */
-export function SafetyTipsForParents() {
-  return (
-    <div className="bg-white border border-[var(--line)] p-4 mt-2" data-testid="parent-safety-tips">
-      <div className="text-[14px] font-bold">מה אנחנו אומרים לילדים כשמגיעה הזמנה</div>
-      <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-relaxed list-disc pr-5">
-        {SAFETY_TIPS.map((t) => (
-          <li key={t.title}>{t.title}</li>
-        ))}
-      </ul>
-      <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-2">כדאי לעבור על זה יחד, ולסכם איפה ועם מי מוסרים הזמנות.</p>
-    </div>
-  );
-}
-
 /**
  * לדף ההורה אחרי התשלום: כרטיס גלוי וקצר, לא מקופל.
  *
