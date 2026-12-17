@@ -159,10 +159,16 @@ check("ההצהרה נרשמה עם אמצעי התשלום שנבחר",
 check("והצהרה לבדה לא מפעילה את הדוכן", claimed.activated_at === null);
 // "לא מבינה אם כבר שילמה ומה קורה עכשיו" — המסך אומר את שלושתם
 const steps = (await girl.textContent("[data-testid=payment-steps]")) ?? "";
-check("מסך ההמתנה: 'סימנתם שהתשלום נשלח' עם סכום, איך ומי", steps.includes("סימנתם שהתשלום נשלח") &&
+const pendingBody = (await girl.textContent("main")) ?? "";
+check("מסך ההמתנה: מה סימנו, עם סכום, איך ומי",
   (await girl.textContent("[data-testid=payment-claim-details]")).match(/₪\d+ בפייבוקס/) !== null && steps.includes("אמא של תמר"), steps.slice(0, 120));
-check("ואומר מה קורה עכשיו: אנחנו בודקים, לא צריך לעשות כלום", steps.includes("אנחנו בודקים שהכסף הגיע") && !steps.includes("מרינה") && steps.includes("לא צריך לעשות כלום"));
-check("ומה יקרה אחר כך: הדוכן נפתח להזמנות", steps.includes("הדוכן נפתח להזמנות"));
+check("ואומר מה קורה עכשיו: בודקים שהכסף הגיע, לא צריך לעשות כלום", pendingBody.includes("בודקים שהכסף הגיע") && steps.includes("לא צריך לעשות כלום") && !steps.includes("מרינה"));
+check("ומה יקרה אחר כך: נפתח להזמנות, והמסך מתחלף לבד", pendingBody.includes("נפתח להזמנות") && steps.includes("יתחלף לבד"));
+/* מרינה, 17.12.2026: "loader כיפי בזמן שמחכים שהתשלום יתקבל" */
+const line1 = await girl.textContent("[data-testid=payment-wait-line]");
+await girl.waitForTimeout(2900);
+const line2 = await girl.textContent("[data-testid=payment-wait-line]");
+check("לואדר: קופה עם מטבעות, ומשפט שמתחלף", (await girl.locator("[data-testid=payment-wait] svg").count()) === 1 && !!line1 && line1 !== line2, `${line1} → ${line2}`);
 await girl.click("[data-testid=not-paid-yet] summary");
 check("'עוד לא שילמתם בפועל?' פותח את הדרכים לשלם", (await girl.locator("[data-testid=not-paid-yet] a").count()) >= 1);
 await girl.screenshot({ path: `${shots}/43-pending.png`, fullPage: true });

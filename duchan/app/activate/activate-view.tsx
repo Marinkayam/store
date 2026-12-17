@@ -11,7 +11,8 @@ import Icon from "../icons";
 import HomeStall from "../home-stall";
 import ExplainerVideo from "../explainer-video";
 import { displayPhone } from "@/lib/phone";
-import { FUND_LINE, PAY_PAYBOX_GROUP, TEAM_FUND } from "@/lib/pricing";
+import { BIT_REQUEST, FUND_LINE, PAY_BIT_FIXED, PAY_PAYBOX_GROUP, TEAM_FUND } from "@/lib/pricing";
+import PaymentWait from "./payment-wait";
 
 // הפלואו: בונים בחינם → רוצים לשתף → כאן מסבירים כמה ולמה → משלמים בביט/פייבוקס
 // → מצהירים "שילמנו" → המנהלת מאשרת → החנות באוויר והלינק ניתן לשיתוף.
@@ -77,6 +78,38 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
   }, [store?.id, store?.activated_at]);
 
   /**
+   * מחכים לאישור: בודקים כל 15 שניות אם סימנו ששילמו (גם ההורה, מהדף שלו)
+   * ואם אישרנו. כך המסך מתחלף לבד, בלי לרענן: מ"איך משלמים" ל"התשלום
+   * בבדיקה" כשההורה לוחץ "שילמנו", ומשם ל"הדוכן שלכם באוויר".
+   */
+  useEffect(() => {
+    if (!store?.id || store.activated_at) return;
+    const id = store.id;
+    const check = () => {
+      if (document.hidden) return;
+      supabaseBrowser()
+        .from("stores")
+        .select("payment_claimed_at, payment_method, payment_amount, payment_ref, parent_consent_at, activated_at")
+        .eq("id", id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!data) return;
+          setStore((cur) => {
+            if (!cur || cur.id !== id) return cur;
+            const changed = (Object.keys(data) as (keyof typeof data)[]).some((k) => cur[k] !== data[k]);
+            return changed ? { ...cur, ...data } : cur;
+          });
+        });
+    };
+    const t = setInterval(check, 15_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [store?.id, store?.activated_at, setStore]);
+
+  /**
    * ההצהרה נשמרת בשרת ברגע הסימון, ולא רק כשמצהירים על תשלום.
    *
    * ההורה משלם בביט מחוץ למערכת, ואז הילד/ה מצהיר/ה. אם האישור היה נשמר רק
@@ -116,7 +149,7 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
       setErr("משהו השתבש. אפשר לנסות שוב, או לכתוב לנו בוואטסאפ.");
       return;
     }
-    setStore({ ...store, payment_claimed_at: new Date().toISOString(), payment_method: method });
+    setStore({ ...store, payment_claimed_at: new Date().toISOString(), payment_method: method, payment_ref: ref.trim() || null });
     // לא חוסמים על זה — אם הטלגרם לא מוגדר או נכשל, ההצהרה עצמה כבר הצליחה
     fetch("/api/stores/notify-payment", {
       method: "POST",
@@ -207,46 +240,30 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
     const amount = store.payment_amount ?? price;
     return (
       <Shell>
+        {/* לואדר כיפי במקום שלושה שלבים יבשים (מרינה, 17.12.2026). המסך בודק
+            לבד אם אישרנו ומתחלף ל"הדוכן שלכם באוויר" (ראו הבדיקה התקופתית למעלה). */}
         <div className="text-center">
-          <HomeStall name={store.display_name} className="w-full max-w-[280px] mx-auto block -mt-4 mb-1" />
-          <h1 data-testid="payment-pending" className="text-[21px] font-bold leading-snug">
+          <h1 data-testid="payment-pending" className="text-[22px] font-black leading-snug">
             התשלום בבדיקה
           </h1>
-          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1.5">
-            סימנתם שהתשלום נשלח. אנחנו בודקים שהכסף הגיע, ואז הדוכן נפתח להזמנות.
+          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1">
+            בודקים שהכסף הגיע, ואז {store.display_name} נפתח להזמנות.
           </p>
         </div>
+        <div className="mt-5">
+          <PaymentWait />
+        </div>
 
-        <ol className="mt-6 bg-white border border-[var(--line)]" data-testid="payment-steps">
-          <li className="flex gap-3 p-4 border-b border-[var(--line)]">
-            <span className="w-7 h-7 shrink-0 flex items-center justify-center bg-[var(--ok-bg)] text-[var(--ok-ink)] font-bold" aria-hidden>✓</span>
-            <div className="min-w-0">
-              <div className="text-[14px] font-bold">סימנתם שהתשלום נשלח</div>
-              <div className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-0.5" data-testid="payment-claim-details">
-                ₪{amount} ב{methodLabel} · {when}
-                {store.payment_ref ? <> · שם המשלם: {store.payment_ref}</> : null}
-              </div>
-            </div>
-          </li>
-          <li className="flex gap-3 p-4 border-b border-[var(--line)] bg-[var(--warn-bg)]" aria-current="step">
-            <span className="w-7 h-7 shrink-0 flex items-center justify-center bg-white" aria-hidden><Icon name="hourglass" size={16} tone="var(--ink)" /></span>
-            <div className="min-w-0">
-              <div className="text-[14px] font-bold">עכשיו: אנחנו בודקים שהכסף הגיע</div>
-              <div className="text-[12.5px] text-[var(--ink)] leading-relaxed mt-0.5">
-                לרוב תוך כמה שעות. <b>לא צריך לעשות כלום</b> ולא צריך לשלם שוב.
-              </div>
-            </div>
-          </li>
-          <li className="flex gap-3 p-4">
-            <span className="w-7 h-7 shrink-0 flex items-center justify-center border border-[var(--line)] text-[var(--faint)] text-[13px] font-bold" aria-hidden>3</span>
-            <div className="min-w-0">
-              <div className="text-[14px] font-bold text-[var(--muted)]">הדוכן נפתח להזמנות</div>
-              <div className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-0.5">
-                המסך הזה יתחלף ל&quot;הדוכן שלכם באוויר&quot;, ואפשר יהיה לשתף את הלינק עם כולם.
-              </div>
-            </div>
-          </li>
-        </ol>
+        <div className="mt-6 bg-white border border-[var(--line)] p-4" data-testid="payment-steps">
+          <div className="text-[14px] font-bold">לא צריך לעשות כלום</div>
+          <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-0.5">
+            לרוב זה לוקח כמה שעות. כשנאשר, המסך הזה יתחלף לבד. לא צריך לשלם שוב.
+          </p>
+          <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-2 pt-2 border-t border-[var(--line)]" data-testid="payment-claim-details">
+            סימנתם: ₪{amount} ב{methodLabel} · {when}
+            {store.payment_ref ? <> · שם המשלם: {store.payment_ref}</> : null}
+          </p>
+        </div>
 
         {/* מי שסימן בטעות, או לא בטוח שההורה באמת שלח — הדרכים לשלם נמצאות כאן */}
         <details className="mt-4 bg-white border border-[var(--line)]" data-testid="not-paid-yet">
@@ -313,7 +330,12 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
     `כדי לפתוח אותו צריך תשלום אחד של ₪${price}` +
     (TEAM_FUND.active ? `, וכל הכסף עובר כתרומה ל${TEAM_FUND.short}` : "") +
     `. בלי מנוי ובלי עמלות, והכסף מהמכירות נשאר אצלי.\n\n` +
-    `כל ההסבר, ואיך משלמים בביט בשלושה צעדים:\n${parentUrl ?? priceUrl}`;
+    /* הלינק לביט ישר בהודעה: ההורה משלם בלחיצה, בלי לחפש. ואחר כך "שילמנו"
+       בדף ההורה, שמסמן לנו לבדוק (מרינה, 17.12.2026) */
+    (PAY_BIT_FIXED && bitUrl
+      ? `לתשלום ₪${price} בביט (הסכום כבר בפנים, רק מאשרים. הבקשה היא מ${BIT_REQUEST.requester}, שמנהלת את דוכן):\n${bitUrl}\n\n` +
+        `אחרי התשלום, לוחצים "שילמנו" כאן, ושם גם כל ההסבר:\n${parentUrl ?? priceUrl}`
+      : `כל ההסבר, ואיך משלמים בביט בשלושה צעדים:\n${parentUrl ?? priceUrl}`);
 
   return (
     <Shell>
@@ -453,9 +475,9 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
             הכסף שקונים משלמים על מוצרים עובר ישירות אליכם, ואנחנו לא לוקחים ממנו כלום.
           </p>
           <div className="flex flex-col gap-2.5">
-            <div className="bg-white border-[1.5px] border-[var(--ink)] p-3.5">
+            <div className={`bg-white p-3.5 ${PAY_BIT_FIXED ? "border border-[var(--line)]" : "border-[1.5px] border-[var(--ink)]"}`} data-testid="pay-paybox-card">
               <div className="flex items-center gap-2">
-                <span className="text-[15px] font-bold">פייבוקס</span>
+                <span className="text-[15px] font-bold">{PAY_BIT_FIXED ? "או בפייבוקס" : "פייבוקס"}</span>
                 <span className="bg-[var(--ok-bg)] border border-[var(--ok-line)] text-[var(--ok-ink)] text-[11px] font-bold px-1.5 py-0.5">
                   השימוש חינם
                 </span>
@@ -471,12 +493,14 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
               )}
             </div>
 
-            <div className="bg-white border border-[var(--line)] p-3.5">
-              <div className="text-[15px] font-bold">או בביט</div>
+            <div className={`bg-white p-3.5 ${PAY_BIT_FIXED ? "border-[1.5px] border-[var(--ink)]" : "border border-[var(--line)]"}`} data-testid="pay-bit-card" style={PAY_BIT_FIXED ? { order: -1 } : undefined}>
+              <div className="text-[15px] font-bold">{PAY_BIT_FIXED ? "ביט" : "או בביט"}</div>
               <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-1.5">
-                {bitUrl
-                  ? <>לוחצים, ביט נפתח, מקלידים ₪{price} וכותבים בהערה את שם הדוכן.{TEAM_FUND.active && <> ביט מגיע אלינו, ואנחנו מעבירים למשלחת.</>}</>
-                  : <>שולחים ₪{price} למספר הזה, וכותבים בהערה את שם הדוכן.</>}
+                {bitUrl && PAY_BIT_FIXED
+                  ? <>לוחצים, וביט נפתח עם בקשה של ₪{price} מ{BIT_REQUEST.requester}, שמנהלת את דוכן. הסכום כבר בפנים, רק מאשרים.{TEAM_FUND.active && <> הכסף עובר ממנה למשלחת.</>}</>
+                  : bitUrl
+                    ? <>לוחצים, ביט נפתח, מקלידים ₪{price} וכותבים בהערה את שם הדוכן.{TEAM_FUND.active && <> ביט מגיע אלינו, ואנחנו מעבירים למשלחת.</>}</>
+                    : <>שולחים ₪{price} למספר הזה, וכותבים בהערה את שם הדוכן.</>}
               </p>
               {bitUrl ? (
                 <a href={bitUrl} target="_blank" rel="noreferrer" className={`${payBtn} mt-2.5`}>
@@ -507,11 +531,21 @@ export default function ActivateView({ price, fullPrice, isLaunch, dealLabel, bi
                 }}
                 className="mt-1.5 w-full border border-dashed border-[var(--line)] py-2.5 text-[12.5px] text-start px-3"
               >
-                <span className="text-[var(--muted)]">מה לכתוב בהערה: </span>
+                <span className="text-[var(--muted)]">{PAY_BIT_FIXED ? "אם יש הערה, כותבים: " : "מה לכתוב בהערה: "}</span>
                 <b>{store.display_name}</b>
                 <span className="text-[var(--muted)]">{copiedName ? " · הועתק ✓" : " · להעתקה"}</span>
               </button>
             </div>
+            {/* ההורה לא ליד? הלינק לתשלום עובר אליו בוואטסאפ, והוא לוחץ "שילמנו"
+                בדף שלו. ילדים פותחים דוכן לבד ומעבירים להורה לתשלום. */}
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(parentShareText)}`}
+              onClick={() => markParentSent(store.id)}
+              data-testid="send-parent-pay"
+              className="block text-center border-[1.5px] border-[var(--whatsapp)] text-[var(--ink)] py-3 text-[14px] font-bold"
+            >
+              ההורה לא לידי? לשלוח לו את הלינק לתשלום
+            </a>
           </div>
 
           {/* הצהרה */}
