@@ -355,14 +355,14 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
           בעיה עם 1, שזה גדול ולא ברור" (תיבת סימון, קו, הסבר וכפתור ירוק,
           הכול יחד). אחרי שההורים מסכימים הצעד מצטמצם לשורה אחת עם ✓. */}
       {consentOn ? (
-        <section className="mt-6 bg-white border border-[var(--line)] px-4 py-3 flex items-center justify-between gap-3" data-testid="step-consent">
+        <section className="mt-6 pt-3 pb-3 border-y border-[var(--line)] flex items-center justify-between gap-3" data-testid="step-consent">
           <StepTitle n={1} done>ההורים מסכימים</StepTitle>
           <button onClick={() => toggleConsent(false)} className="text-[12.5px] underline text-[var(--muted)] min-h-10" data-testid="consent-undo">
             ביטול
           </button>
         </section>
       ) : (
-        <section className="mt-6 bg-white border-[1.5px] border-[var(--ink)] p-4" data-testid="step-consent">
+        <section className="mt-6 pt-4 pb-5 border-t border-[var(--line)]" data-testid="step-consent">
           <StepTitle n={1}>ההורים מסכימים שיש לי דוכן</StepTitle>
           <div className="grid grid-cols-2 gap-2 mt-3">
             <button
@@ -388,7 +388,7 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
       )}
 
       <section
-        className={`mt-3 bg-white border-[1.5px] p-4 ${consentOn ? "border-[var(--ink)]" : "border-[var(--line)]"}`}
+        className="pt-4 pb-2 border-t border-[var(--line)]"
         data-testid="parent-stage"
       >
         <StepTitle n={2} muted={!consentOn}>

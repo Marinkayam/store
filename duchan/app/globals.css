@@ -888,3 +888,6 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
 .safety-bob { animation: safety-bob 2.6s ease-in-out infinite; }
 @keyframes safety-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @media (prefers-reduced-motion: reduce) { .safety-bob { animation: none; } }
+.what-spark { animation: what-spark .9s ease-out both; }
+@keyframes what-spark { 0% { opacity: 0; scale: .2; rotate: -40deg; } 40% { opacity: 1; scale: 1.25; } 100% { opacity: 0; scale: .9; rotate: 20deg; } }
+@media (prefers-reduced-motion: reduce) { .what-spark { animation: none; opacity: 0; } }

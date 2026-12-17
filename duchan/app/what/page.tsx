@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import HomeStall from "../home-stall";
 import { ACTIVATION_PRICE, TEAM_FUND } from "@/lib/pricing";
+import { THEMES, type ThemeKey } from "@/lib/themes";
+import { patternCss, type PatternKey } from "@/lib/looks";
 
 /**
  * "מה זה דוכן?" בחמישה כרטיסים, כמו סטורי.
@@ -32,9 +34,11 @@ export default function WhatIsPage() {
   const slides: Slide[] = [
     {
       bg: "#EDE4F5",
-      title: "בונים דוכן מהטלפון",
-      line: "שם, צבעים ומוצרים. כמה דקות, לבד.",
-      art: <HomeStall name="הדוכן שלכם" className="w-full max-w-[270px]" />,
+      /* מרינה, 17.12.2026: "מעצבים את הדוכן איך שבא לכם, ולעשות אנימציה של
+         כל מיני דברים נחמדים שיש בעיצוב" */
+      title: "מעצבים את הדוכן איך שבא לכם",
+      line: "צבעים, רקעים, סגנונות ותמונה משלכם. ומוסיפים מוצרים מהטלפון, בכמה דקות.",
+      art: <DesignShow />,
     },
     {
       bg: "#E3F1E4",
@@ -45,7 +49,10 @@ export default function WhatIsPage() {
     {
       bg: "#FFF1D6",
       title: "דינג! הזמנה חדשה",
-      line: "מי שרוצה משהו לוחץ \"להזמין\", וההזמנה מגיעה אליכם.",
+      /* איך זה עובד באמת (מרינה: "לציין שההזמנה מגיעה לוואטסאפ? איך בעצם
+         זה עובד צריך לכתוב"): ההזמנה מגיעה ללשונית "הזמנות" באפליקציה, ומשם
+         מדברים עם הקונה בוואטסאפ */
+      line: "הקונה בוחר מוצרים ולוחץ \"שליחת ההזמנה\". ההזמנה מגיעה אליכם ללשונית \"הזמנות\", ומשם כותבים לקונה בוואטסאפ ומסכמים תשלום ומסירה.",
       art: <OrderPing />,
     },
     {
@@ -56,21 +63,24 @@ export default function WhatIsPage() {
     },
     {
       bg: "#F6F0E8",
-      title: "הכסף שלכם",
-      /* מרינה, 17.12.2026: שני חלקים נפרדים, כדי שיהיה ברור מה משלמים ומה
-         נשאר אצלכם */
+      /* מרינה, 17.12.2026: "המסך הסופי לא ברור מה זה 'הכסף שלכם', צריך להיות
+         אז מה צריך לעשות, סוג של סיכום" */
+      title: "אז מה עושים?",
       line: (
-        <>
-          <span className="block">
-            <b>לפתוח את הדוכן:</b> משלמים רק ₪{ACTIVATION_PRICE}
-            {TEAM_FUND.active ? ", והכסף הזה מועבר כתמיכה בנבחרת האקרובטיקה." : ", פעם אחת."}
-          </span>
-          <span className="block mt-2">
-            <b>מה שהרווחתם ממכירות נשאר שלכם.</b> אנחנו לא לוקחים שום דבר מהרווח שלכם.
-          </span>
-        </>
+        <ol className="text-right inline-flex flex-col gap-2 mt-1" data-testid="what-summary">
+          {[
+            <>בונים דוכן ומוסיפים מוצרים. <b>בחינם.</b></>,
+            <>ההורים מאשרים ומשלמים <b>₪{ACTIVATION_PRICE} פעם אחת</b>{TEAM_FUND.active ? ", כתמיכה בנבחרת האקרובטיקה" : ""}.</>,
+            <>שולחים את הלינק לחברים, ומוכרים. <b>כל הרווח שלכם</b>, אנחנו לא לוקחים ממנו כלום.</>,
+          ].map((t, i) => (
+            <li key={i} className="flex items-start gap-2.5">
+              <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[12px] font-bold mt-0.5">{i + 1}</span>
+              <span className="text-[15px] leading-snug">{t}</span>
+            </li>
+          ))}
+        </ol>
       ),
-      art: <CoinsJar />,
+      art: <CoinsJar small />,
     },
   ];
   const last = i === slides.length - 1;
@@ -153,7 +163,7 @@ export default function WhatIsPage() {
       >
         <div key={i} className="what-in w-full flex justify-center h-[210px] items-end [&>*]:max-h-[210px]">{s.art}</div>
         <h1 key={`t${i}`} className="what-in text-[30px] font-black leading-tight mt-6">{s.title}</h1>
-        <p className="text-[16px] leading-relaxed mt-2 max-w-[20rem] text-[var(--ink)]">{s.line}</p>
+        <div className="text-[16px] leading-relaxed mt-2 max-w-[20rem] text-[var(--ink)]">{s.line}</div>
         <span className="text-[12.5px] text-[var(--muted)] mt-3">{i + 1} מתוך {slides.length}</span>
       </button>
 
@@ -183,6 +193,62 @@ export default function WhatIsPage() {
 }
 
 /* ── הציורים. פשוטים, בצבעי האפליקציה, ובלי פנים של ילדים ── */
+
+/* דוכן קטן שמחליף עיצוב כל שנייה וחצי: צבעים, רקע, צורת כרטיסים וקאבר */
+const LOOKS_SHOW: { theme: ThemeKey; pattern: PatternKey; radius: number; cover: string }[] = [
+  { theme: "berry", pattern: "hearts", radius: 14, cover: "linear-gradient(90deg,#F7B6D2,#C9B6F2)" },
+  { theme: "mint", pattern: "stars", radius: 22, cover: "linear-gradient(90deg,#A8E6CF,#DCEDC1)" },
+  { theme: "galaxy", pattern: "dots", radius: 0, cover: "linear-gradient(90deg,#2B2D6E,#7B4FB8)" },
+  { theme: "lemon", pattern: "flowers", radius: 10, cover: "linear-gradient(90deg,#FFE29A,#FFB37E)" },
+  { theme: "melon", pattern: "confetti", radius: 22, cover: "linear-gradient(90deg,#FF9A9E,#FECFEF)" },
+];
+
+function DesignShow() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setN((x) => (x + 1) % LOOKS_SHOW.length), 1500);
+    return () => clearInterval(t);
+  }, []);
+  const l = LOOKS_SHOW[n];
+  const th = THEMES[l.theme];
+  const r = `${l.radius}px`;
+  return (
+    <div className="relative" aria-hidden data-testid="design-show">
+      {/* ניצוצות שקופצים בכל החלפה */}
+      <span key={`s${n}`} className="what-spark absolute -top-3 -right-3 z-10">
+        <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 1 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" fill="#E3C26F" stroke="#3B3A36" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+      </span>
+      <span key={`t${n}`} className="what-spark absolute bottom-6 -left-4 z-10" style={{ animationDelay: ".15s" }}>
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 1 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" fill="#B39BD0" stroke="#3B3A36" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+      </span>
+      <div className="w-[200px] bg-[var(--ink)] p-1.5 pb-3" style={{ borderRadius: 24 }}>
+        <div className="overflow-hidden h-[196px] transition-[background] duration-500" style={{ borderRadius: 18, background: patternCss(l.pattern, th) }}>
+          <div className="h-[38px] transition-[background] duration-500" style={{ background: l.cover }} />
+          <div className="flex flex-col items-center -mt-4">
+            <span className="w-8 h-8 flex items-center justify-center transition-all duration-500" style={{ background: th.primary, borderRadius: l.radius ? 999 : 0, border: `2px solid ${th.surface}` }}>
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3 l2.6 5.6 l6 .7 l-4.5 4.1 l1.2 6 l-5.3 -3 l-5.3 3 l1.2 -6 l-4.5 -4.1 l6 -.7 z" fill={th.onPrimary} /></svg>
+            </span>
+            <span className="text-[11px] font-bold mt-0.5 px-1.5 transition-colors duration-500" style={{ color: th.ink, background: th.surface, fontFamily: th.font }}>הדוכן שלכם</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 px-2 mt-2">
+            {["#F2A7B8", "#A8D8EA"].map((c, i) => (
+              <div key={i} className="p-1.5 transition-all duration-500" style={{ background: th.surface, borderRadius: r, border: th.border }}>
+                <div className="h-[46px] flex items-center justify-center" style={{ background: th.thumb, borderRadius: l.radius ? l.radius - 4 : 0 }}>
+                  <span className="w-7 h-7 block" style={{ background: c, borderRadius: i ? 6 : 999, border: "1.5px solid #3B3A36" }} />
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-[9.5px] font-bold" style={{ color: th.ink }}>₪{i ? 12 : 15}</span>
+                  <span className="text-[8.5px] font-bold px-1.5 py-0.5 transition-colors duration-500" style={{ background: th.primary, color: th.onPrimary, borderRadius: l.radius ? 999 : 0 }}>לסל</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function PhoneChat() {
   return (
@@ -218,6 +284,11 @@ function OrderPing() {
         <div className="text-[15px] font-bold mt-0.5">סקוויש תות × 2</div>
         <div className="text-[13px] mt-0.5">סה&quot;כ ₪30</div>
       </div>
+      {/* ומשם לוואטסאפ */}
+      <div className="what-pop self-end w-[200px] bg-[#DCF8C6] px-2.5 py-1.5 text-[12px] text-right leading-snug" style={{ animationDelay: "1.2s" }}>
+        <span className="block text-[10.5px] text-[#2c7a3f] font-bold">וואטסאפ לקונה</span>
+        היי! קיבלתי את ההזמנה. איך נוח לך לשלם?
+      </div>
     </div>
   );
 }
@@ -246,9 +317,9 @@ function Handoff() {
   );
 }
 
-function CoinsJar() {
+function CoinsJar({ small = false }: { small?: boolean }) {
   return (
-    <svg viewBox="0 0 160 200" width="160" height="200" aria-hidden>
+    <svg viewBox="0 0 160 200" width={small ? 112 : 160} height={small ? 140 : 200} aria-hidden>
       {[0, 1, 2, 3].map((n) => (
         <g key={n} className="pw-coin" style={{ animationDelay: `${n * 0.6}s` }} transform={`translate(${58 + (n % 2) * 44} 0)`}>
           <circle cx="0" cy="18" r="11" fill="#F2C94C" stroke="#3B3A36" strokeWidth="2" />

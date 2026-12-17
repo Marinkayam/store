@@ -43,12 +43,14 @@ for (let n = 0; n < 5; n++) {
     await page.waitForTimeout(350);
   }
 }
+check("כרטיס ראשון: מעצבים איך שבא לכם, עם דוכן שמחליף עיצוב", titles[0]?.includes("מעצבים") === true);
 check("חמישה כרטיסים, כל אחד עם כותרת אחרת", new Set(titles).size === 5, titles.join(" | "));
 check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "4");
 {
   const t = (await page.textContent("[data-testid=what-slide]")) ?? "";
-  check("בכרטיס 'הכסף שלכם': משלמים רק ₪20 כתמיכה בנבחרת, והרווח נשאר שלכם",
-    t.includes("משלמים רק ₪") && t.includes("תמיכה בנבחרת האקרובטיקה") && t.includes("לא לוקחים שום דבר מהרווח שלכם"), t.slice(0, 160));
+  check("הכרטיס האחרון הוא סיכום 'אז מה עושים?': שלושה צעדים, ₪20 כתמיכה בנבחרת, והרווח שלכם",
+    t.includes("אז מה עושים?") && (await page.locator("[data-testid=what-summary] li").count()) === 3 &&
+    t.includes("פעם אחת") && t.includes("תמיכה בנבחרת האקרובטיקה") && t.includes("כל הרווח שלכם"), t.slice(0, 160));
 }
 check("בכרטיס האחרון: 'לפתוח דוכן', וקישור להורים לסיפור המלא",
   await page.locator("[data-testid=what-start]").isVisible() && (await page.getAttribute("[data-testid=what-parents]", "href")) === "/story");
