@@ -48,8 +48,8 @@ const SECTIONS = {
   products: { icon: "star", title: "המוצרים בדוכן", intro: "מה מופיע בראש הדוכן, ומה קורה כשמשהו נגמר." },
   promo: { icon: "megaphone", title: "הודעה לקונים", intro: "מבצע, מתנה או עדכון. מופיע בדוכן מתחת לשם." },
   coupons: { icon: "gift", title: "קופונים", intro: "יוצרים כאן קוד הנחה, ושולחים אותו לחברים." },
-  payment: { icon: "coins", title: "איך משלמים לי", intro: "ביט, פייבוקס או מזומן — ולאן מעבירים." },
-  shipping: { icon: "box", title: "משלוחים", intro: "רק מסירה ביד, או גם משלוח — ובכמה." },
+  payment: { icon: "coins", title: "איך משלמים לי", intro: "ביט, פייבוקס או מזומן, ולאן מעבירים." },
+  shipping: { icon: "box", title: "משלוחים", intro: "רק מסירה ביד, או גם משלוח, ובכמה." },
   order: { icon: "chat", title: "איך מגיעה הזמנה", intro: "ככה נראית הזמנה שמגיעה אליכם בוואטסאפ. אין כאן מה למלא." },
   app: { icon: "bell", title: "אפליקציה בטלפון", intro: "הדוכן כאייקון במסך הבית, עם הוראות שמתאימות לטלפון שלכם." },
   details: { icon: "phone", title: "הפרטים שלי", intro: "הטלפון שקונים כותבים אליו, וקצת עליכם. בלי כתובת מגורים." },
@@ -76,6 +76,23 @@ export default function SettingsPage() {
   const [tagline, setTagline] = useState("");
   const [emoji, setEmoji] = useState("🦄");
   const [theme, setTheme] = useState<ThemeKey>("cloud");
+  /* אילו קבוצות עיצוב פתוחות (1 צבעים, 2 סגנון, 3 רקע, 4 קטגוריות). סגורות
+     כברירת מחדל; מה שנפתח נשאר פתוח גם בפעם הבאה (כמו "עוד אפשרויות" במוצר) */
+  const [openGroups, setOpenGroups] = useState<string>("");
+  useEffect(() => {
+    try {
+      setOpenGroups(localStorage.getItem("duchan-design-open") ?? "");
+    } catch {}
+  }, []);
+  const toggleGroup = (n: number) =>
+    setOpenGroups((g) => {
+      const next = g.includes(String(n)) ? g.replace(String(n), "") : g + n;
+      try {
+        localStorage.setItem("duchan-design-open", next);
+      } catch {}
+      return next;
+    });
+  const isOpen = (n: number) => openGroups.includes(String(n));
   /* סגנון ורקע (0050). null = בסיס. התמונה עצמה נשמרת מיד בהעלאה,
      הבחירה ביניהם עוברת דרך "שמירת שינויים" כמו הערכה. */
   const [look, setLook] = useState<LookKey | null>(null);
@@ -356,7 +373,7 @@ export default function SettingsPage() {
       console.error("[settings] saved without missing columns:", dropped.join(", "), lastError);
       showToast(`נשמר, חוץ מ-${dropped.length} שדות שעוד אי אפשר לשמור. לנסות שוב מאוחר יותר`);
     } else {
-      showToast("נשמר ✨");
+      showToast("נשמר");
     }
     kupaCheck(); // פרטי תשלום / תיאור לדוכן נותנים אותות
     return true;
@@ -667,7 +684,7 @@ export default function SettingsPage() {
     ) : (
       store.status === "paused" ? (
         /* הפסקה ישנה (status = paused): הדוכן סגור לגמרי. כפתור אחד לפתוח. */
-        <div className=" bg-white border border-[var(--line)] p-3.5 flex flex-col gap-2.5">
+        <div className="pt-4 border-t border-[var(--line)] flex flex-col gap-2.5">
           <div className="text-[14px] font-bold">הדוכן בהפסקה</div>
           <div className="text-[12px] text-[var(--muted)] leading-snug">מי שנכנס ללינק רואה &apos;הדוכן סגור כרגע&apos;. הכל נשמר.</div>
           <button onClick={() => togglePause()} className="bg-[var(--ink)] text-white min-h-11 text-[13.5px] font-bold" data-testid="store-reopen">
@@ -675,7 +692,7 @@ export default function SettingsPage() {
           </button>
         </div>
       ) : (
-      <div className=" bg-white border border-[var(--line)] p-3.5 flex flex-col gap-2.5" data-testid="away-card">
+      <div className="pt-4 border-t border-[var(--line)] flex flex-col gap-2.5" data-testid="away-card">
         <div className="flex items-center gap-3">
         <span className="w-10 h-10 shrink-0 flex items-center justify-center text-[19px] bg-[var(--sand)]" aria-hidden>
           <Icon name={store.away ? "hourglass" : "shop"} size={20} tone="var(--ink)" />
@@ -1045,7 +1062,7 @@ export default function SettingsPage() {
           </div>
 
           {/* תמונת פרופיל — מתחת לדוכן. הקאבר עבר לשלב "רקע", ליד רקע הדוכן */}
-          <div className="bg-white border border-[var(--line)] p-3 mt-2.5" data-testid="avatar-picker">
+          <div className="mt-4" data-testid="avatar-picker">
             <div className="text-[12px] font-semibold mb-1.5">תמונת הדוכן</div>
             <div className="flex gap-1.5 flex-wrap">
               <button
@@ -1053,7 +1070,7 @@ export default function SettingsPage() {
                 disabled={uploading !== null}
                 className="h-9 px-2.5 border-[1.5px] border-dashed border-[var(--line)] bg-white text-[12px] font-semibold disabled:opacity-60"
               >
-                {uploading === "avatar" ? "מעלים..." : "📷 תמונה שלי"}
+                {uploading === "avatar" ? "מעלים..." : "תמונה שלי"}
               </button>
               {EMOJIS.map((e) => (
                 <button key={e} onClick={() => { setEmoji(e); setDirty(true); }}
@@ -1092,8 +1109,12 @@ export default function SettingsPage() {
             )}
           </div>
 
-          <div>
-            <span className="text-[12px] font-semibold">1. צבעים</span>
+          {/* ארבע קבוצות העיצוב, כל אחת שורה שנפתחת בלחיצה, עם מה שנבחר עכשיו.
+              קודם כל הארבע היו פתוחות יחד: כחמישה מסכים של גלילה (מרינה, 12.2026:
+              "תעבור על מסך הדוכן שלי") */}
+          <div className="border-y border-[var(--line)]">
+            <GroupHead n={1} title="צבעים" value={t.label} open={isOpen(1)} onToggle={() => toggleGroup(1)} />
+            <div hidden={!isOpen(1)} data-testid="design-group-1" className="pb-3">
             <div className="grid grid-cols-3 gap-1.5 mt-1.5">
               {(Object.entries(THEMES) as [ThemeKey, (typeof THEMES)[ThemeKey]][]).map(([k, th]) => (
                 /* כל ערכה היא כרטיס מוצר קטן ולא ריבועי צבע מופשטים: ככה רואים
@@ -1120,11 +1141,13 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
+            </div>
           </div>
 
-          <div>
-            <span className="text-[12px] font-semibold">2. סגנון</span>
-            <span className="text-[12px] text-[var(--faint)]"> · הצורה של הכרטיסים, הכפתורים והכתב</span>
+          <div className="border-b border-[var(--line)]">
+            <GroupHead n={2} title="סגנון" value={lookOrBase(look).label} open={isOpen(2)} onToggle={() => toggleGroup(2)} />
+            <div hidden={!isOpen(2)} data-testid="design-group-2" className="pb-3">
+            <span className="block text-[12px] text-[var(--faint)] mb-1">הצורה של הכרטיסים, הכפתורים והכתב</span>
             <div className="grid grid-cols-3 gap-1.5 mt-1.5" data-testid="look-picker">
               {([null, ...LOOK_KEYS] as (LookKey | null)[]).map((k) => {
                 const l = lookOrBase(k);
@@ -1153,11 +1176,13 @@ export default function SettingsPage() {
                 );
               })}
             </div>
+            </div>
           </div>
 
-          <div>
-            <span className="text-[12px] font-semibold">3. רקע</span>
-            <span className="text-[12px] text-[var(--faint)]"> · מה שמאחורי המוצרים</span>
+          <div className="border-b border-[var(--line)]">
+            <GroupHead n={3} title="רקע וקאבר" value={bgLabel} open={isOpen(3)} onToggle={() => toggleGroup(3)} />
+            <div hidden={!isOpen(3)} data-testid="design-group-3" className="pb-3">
+            <span className="block text-[12px] text-[var(--faint)] mb-1">מה שמאחורי המוצרים, והפס בראש הדוכן</span>
             <input ref={bgRef} type="file" accept="image/*" hidden data-testid="bg-upload-input"
               onChange={(e) => { if (e.target.files?.[0]) onBackground(e.target.files[0]); e.target.value = ""; }} />
 
@@ -1195,7 +1220,7 @@ export default function SettingsPage() {
                 aria-label="העלאת תמונת רקע"
                 className="w-full mt-1.5 min-h-12 border-2 border-dashed border-[var(--line)] bg-white flex items-center justify-center gap-2 text-[13px] font-semibold"
               >
-                <span aria-hidden>📷</span> להעלות רקע משלכם
+                <Icon name="camera" size={16} tone="none" /> להעלות רקע משלכם
               </button>
             )}
 
@@ -1233,7 +1258,7 @@ export default function SettingsPage() {
                 data-testid="cover-upload"
                 className="h-8 px-2.5 border-[1.5px] border-dashed border-[var(--line)] bg-white text-[12px] font-semibold disabled:opacity-60"
               >
-                {uploading === "cover" ? "מעלים..." : "📷 תמונה שלי"}
+                {uploading === "cover" ? "מעלים..." : "תמונה שלי"}
               </button>
               {COVERS.map((c) => (
                 <button
@@ -1252,13 +1277,15 @@ export default function SettingsPage() {
                 </button>
               )}
             </div>
+            </div>
           </div>
 
           {/* 4. קטגוריות — אותו עורך שיש בדף המוצרים. כאן כי זה המקום שבו
               מחפשים "עיצוב"; שם כי שם מגדירים את הקטגוריות עצמן. */}
-          <div data-testid="settings-categories">
-            <span className="text-[12px] font-semibold">4. קטגוריות</span>
-            <span className="text-[12px] text-[var(--faint)]"> · איך נראית שורת הקטגוריות בדוכן</span>
+          <div data-testid="settings-categories" className="border-b border-[var(--line)]">
+            <GroupHead n={4} title="קטגוריות" value={(store.categories?.length ?? 0) > 0 ? `${store.categories!.length} קטגוריות` : "עוד אין"} open={isOpen(4)} onToggle={() => toggleGroup(4)} />
+            <div hidden={!isOpen(4)} data-testid="design-group-4" className="pb-3">
+            <span className="block text-[12px] text-[var(--faint)] mb-1">איך נראית שורת הקטגוריות בדוכן</span>
             {(store.categories?.length ?? 0) > 0 ? (
               <>
                 <div
@@ -1298,6 +1325,7 @@ export default function SettingsPage() {
                 </a>
               </div>
             )}
+            </div>
           </div>
         </div>
 
@@ -1305,7 +1333,7 @@ export default function SettingsPage() {
           )}
           {section === "products" && (
             <>
-        <div id="products-display" className="scroll-mt-14 bg-white border border-[var(--line)] p-4 flex flex-col gap-4" data-testid="products-display">
+        <div id="products-display" className="scroll-mt-14 flex flex-col gap-4" data-testid="products-display">
           <div>
             <label htmlFor="featured-title" className="block text-[12px] text-[var(--muted)] mb-1.5">
               כותרת לחלק המומלצים
@@ -1352,7 +1380,7 @@ export default function SettingsPage() {
             המקום היחיד לכתוב "בקנייה מעל ₪50 מקבלים מתנה" היה עד היום
             התיאור, והוא מיועד לספר מה יש בדוכן — לא להכריז על מבצע
             שנגמר בסוף החודש. */}
-        <div id="promo" className="scroll-mt-14 bg-white border border-[var(--line)] p-3">
+        <div id="promo" className="scroll-mt-14">
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-[13px] font-bold">ההודעה בדוכן</div>
@@ -1445,29 +1473,29 @@ export default function SettingsPage() {
           )}
           {section === "app" && <OrderAlerts storeId={store.id} />}
           {section === "coupons" && (
-            <div className="bg-white border border-[var(--line)] p-3" id="coupons" data-testid="seller-coupons">
+            <div id="coupons" data-testid="seller-coupons">
               <SellerCoupons store={store} />
             </div>
           )}
           {section === "payment" && !isPartner && (
             <>
         {/* איך משלמים לי — הכסף של הילדה. לא קשור לתשלום ההקמה לדוכן. */}
-        <div id="payment" className="scroll-mt-14 bg-white border border-[var(--line)] p-3">
+        <div id="payment" className="scroll-mt-14">
           <div className="text-[13px] font-bold">איך אפשר לשלם לכם?</div>
           <p className="text-[12px] text-[var(--muted)] leading-relaxed mt-0.5">
             מה שמסומן מופיע לקונים לפני ההזמנה וגם בהודעה. הכסף עובר ישירות
-            אליכם — דוכן לא נוגע בו ולא לוקח עמלה.
+            אליכם. דוכן לא נוגע בו ולא לוקח עמלה.
           </p>
           {/* כל אמצעי בשורה משלו. מסמנים ✓ — ומתחתיו נפתח "לאן מעבירים?".
               מה שלא סומן לא מציג שדות (מרינה: "אם לוחצים על הצ'ק בוקס אז
               נפתחת התיבה"). מזומן לא צריך פרטים. */}
-          <div className="flex flex-col gap-1.5 mt-2.5">
+          <div className="flex flex-col mt-2.5 border-t border-[var(--line)]">
             {([
               ["payout_bit", "ביט", "מספר או לינק"],
               ["payout_paybox", "פייבוקס", "מספר או לינק"],
               ["payout_cash", "מזומן", "במסירה, פנים אל פנים"],
             ] as const).map(([key, label, hint]) => (
-              <div key={key} className={`border-[1.5px] ${payout[key] ? "border-[var(--ink)] bg-[var(--canvas)]" : "border-[var(--line)]"}`}>
+              <div key={key} className="border-b border-[var(--line)]">
               <button
                 onClick={() => { setPayout({ ...payout, [key]: !payout[key] }); setDirty(true); }}
                 aria-pressed={payout[key]}
@@ -1519,7 +1547,7 @@ export default function SettingsPage() {
                     onUseMine={(v) => { setPayout({ ...payout, payout_bit_phone: v }); setDirty(true); }}
                   />
                   <p className="text-[11.5px] text-[var(--muted)] mt-1.5 leading-relaxed">
-                    מספיק מספר. לינק מ&quot;בקשת תשלום&quot; פותח את האפליקציה ישר — אם יש, עדיף.
+                    מספיק מספר. לינק מ&quot;בקשת תשלום&quot; פותח את האפליקציה ישר. אם יש, עדיף.
                   </p>
                 </div>
               )}
@@ -1561,7 +1589,7 @@ export default function SettingsPage() {
                     onUseMine={(v) => { setPayout({ ...payout, payout_paybox_phone: v }); setDirty(true); }}
                   />
                   <p className="text-[11.5px] text-[var(--muted)] mt-1.5 leading-relaxed">
-                    מספיק מספר. לינק מ&quot;בקשת תשלום&quot; פותח את האפליקציה ישר — אם יש, עדיף.
+                    מספיק מספר. לינק מ&quot;בקשת תשלום&quot; פותח את האפליקציה ישר. אם יש, עדיף.
                   </p>
                 </div>
               )}
@@ -1582,7 +1610,7 @@ export default function SettingsPage() {
               payout.payout_whatsapp ? "bg-[var(--ink)] border-[var(--ink)] text-white" : "border-[var(--line)]"
             }`} aria-hidden>{payout.payout_whatsapp ? "✓" : ""}</span>
             <span className="flex-1">
-              <span className="block text-[13px] font-medium">💬 לסגור תשלום בוואטסאפ</span>
+              <span className="block text-[13px] font-medium">לסגור תשלום בוואטסאפ</span>
               <span className="block text-[12px] text-[var(--muted)] mt-0.5">
                 הקונים יקבלו כפתור שפותח איתכם שיחה, ותסכמו ביחד איך משלמים.
               </span>
@@ -1604,7 +1632,7 @@ export default function SettingsPage() {
           {section === "shipping" && (
             <>
         {/* משלוחים */}
-        <div className="bg-white border border-[var(--line)] p-3">
+        <div>
           <div className="text-[13px] font-bold">איך המוצרים מגיעים לקונים?</div>
           <div className="text-[12px] text-[var(--muted)] mb-2.5">
             {info.ships ? "המשלוח מופיע בדוכן ובהודעת ההזמנה." : "בדוכן כתוב שמוסרים ביד, ואת המסירה מתאמים בוואטסאפ."}
@@ -1651,7 +1679,7 @@ export default function SettingsPage() {
           {section === "order" && (
             <>
         {/* איך ההזמנה מגיעה אליך */}
-        <div id="order-msg" className="scroll-mt-14 bg-white border border-[var(--line)] p-3">
+        <div id="order-msg" className="scroll-mt-14">
           <ol className="text-[12.5px] text-[var(--muted)] leading-relaxed flex flex-col gap-1">
             <li>1. הקונים בוחרים מוצרים בדוכן ולוחצים "שליחת ההזמנה".</li>
             <li>2. ההזמנה מופיעה אצלכם בלשונית "הזמנות".</li>
@@ -1687,7 +1715,7 @@ export default function SettingsPage() {
             הטלפון ישב קודם לבדו באמצע המסך עם רווחים גדולים סביבו ובלי
             להסביר למה הוא שם. העיר מופיעה כאן וגם על הדוכן למעלה, ושתי
             התיבות קשורות לאותו ערך — מה שמקלידים בזו מתעדכן בזו. */}
-        <div id="about" className="scroll-mt-14 bg-white border border-[var(--line)] p-3">
+        <div id="about" className="scroll-mt-14">
           <label className="block text-[12px] text-[var(--muted)] mb-1">
             הטלפון שלכם בוואטסאפ, לשם קונים כותבים על הזמנות
           </label>
@@ -1750,7 +1778,7 @@ export default function SettingsPage() {
           onSaved={(patch) => {
             setStore({ ...store, ...patch });
             setCatDesignOpen(false);
-            showToast("עיצוב הקטגוריות נשמר ✨");
+            showToast("עיצוב הקטגוריות נשמר");
           }}
         />
       )}
@@ -1832,5 +1860,25 @@ function UploadingVeil({ small = false }: { small?: boolean }) {
     >
       מעלים...
     </span>
+  );
+}
+
+/** שורת קבוצה בעיצוב הדוכן: מספר, שם, מה נבחר עכשיו, ולחיצה פותחת */
+function GroupHead({ n, title, value, open, onToggle }: { n: number; title: string; value: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      data-testid={`design-group-head-${n}`}
+      className="w-full min-h-14 flex items-center gap-3 text-right"
+    >
+      <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[12px] font-bold">{n}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[14px] font-bold">{title}</span>
+        <span className="block text-[12px] text-[var(--muted)] truncate">{value}</span>
+      </span>
+      <span className="text-[12px] text-[var(--muted)] shrink-0">{open ? "סגירה" : "לשנות"}</span>
+    </button>
   );
 }

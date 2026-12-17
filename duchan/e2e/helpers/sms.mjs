@@ -41,6 +41,7 @@ export async function verifyPhone(page, local) {
     // "עוד אפשרויות" בעורך המוצר פתוח — הבדיקות של צבעים, דרופים וקטגוריות
     // לוחצות שם. e2e-firststeps בודק את העורך הפשוט ומוחק את הסימון.
     try { localStorage.setItem("duchan-editor-more", "1"); } catch {}
+    try { localStorage.setItem("duchan-design-open", "1234"); } catch {}
   }).catch(() => {});
 }
 

@@ -1884,7 +1884,7 @@ export default function ProductsPage() {
                 <span className="block text-[13px] font-bold">מומלץ</span>
                 <span className="block text-[11.5px] text-[var(--muted)] leading-snug">יופיע בחלק &quot;המומלצים&quot; בראש הדוכן</span>
               </span>
-              <span className={`text-[11px] font-bold px-2 py-1 ${edit.featured ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] text-[var(--muted)]"}`}>
+              <span className={`text-[11px] font-bold px-2 py-1 ${edit.featured ? "bg-[var(--ink)] text-white" : "text-[var(--muted)]"}`}>
                 {edit.featured ? "כן" : "לא"}
               </span>
             </button>
@@ -1909,13 +1909,13 @@ export default function ProductsPage() {
                     : "הקונים לא יודעים מה בפנים, וזה כל הכיף"}
                 </span>
               </span>
-              <span className={`text-[11px] font-bold px-2 py-1 ${edit.isMystery ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] text-[var(--muted)]"}`}>
+              <span className={`text-[11px] font-bold px-2 py-1 ${edit.isMystery ? "bg-[var(--ink)] text-white" : "text-[var(--muted)]"}`}>
                 {edit.isMystery ? "כן" : "לא"}
               </span>
             </button>
 
             {/* 🔥 דרופ — נפתח להזמנה בזמן קבוע, עם ספירה לאחור בדוכן */}
-            <div id="editor-drop" className="border border-[var(--line)] px-4 py-4 mb-5 scroll-mt-24">
+            <div id="editor-drop" className="pt-4 mb-5 border-t border-[var(--line)] scroll-mt-24">
               <div className="text-[13px] font-semibold mb-3">מתי אפשר להזמין?</div>
               <Choice
                 value={!edit.dropOn}
@@ -1957,7 +1957,7 @@ export default function ProductsPage() {
             </div>
 
             {/* רואים אותו? — עם הסבר מה זה "מוסתר", כדי שיהיה ברור שזה לא מחיקה */}
-            <div className="border border-[var(--line)] px-4 py-4 mb-5">
+            <div className="pt-4 mb-5 border-t border-[var(--line)]">
               <div className="text-[13px] font-semibold mb-3">הקונים רואים אותו בדוכן?</div>
               <Choice
                 value={edit.isVisible}
@@ -1975,7 +1975,7 @@ export default function ProductsPage() {
             </div>
 
             {/* לספור או לא — הכמות עצמה למעלה, ליד המחיר */}
-            <div className="border border-[var(--line)] px-4 py-4 mb-5">
+            <div className="pt-4 mb-5 border-t border-[var(--line)]">
               <div className="text-[13px] font-semibold mb-3">לספור כמה נשארו?</div>
               <Choice
                 value={edit.trackStock}
