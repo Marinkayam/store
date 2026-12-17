@@ -1602,12 +1602,10 @@ export default function SettingsPage() {
             onClick={() => { setPayout({ ...payout, payout_whatsapp: !payout.payout_whatsapp }); setDirty(true); }}
             aria-pressed={payout.payout_whatsapp}
             aria-label="לסגור תשלום בוואטסאפ"
-            className={`mt-2 w-full flex items-center gap-2.5 border-[1.5px] px-3 py-3 text-right ${
-              payout.payout_whatsapp ? "border-[var(--ink)]" : "border-[var(--line)]"
-            }`}
+            className="w-full flex items-center gap-2.5 border-b border-[var(--line)] px-3 py-3 text-right"
           >
             <span className={`w-5 h-5 shrink-0 border-[1.5px] flex items-center justify-center text-[12px] ${
-              payout.payout_whatsapp ? "bg-[var(--ink)] border-[var(--ink)] text-white" : "border-[var(--line)]"
+              payout.payout_whatsapp ? "bg-[var(--ink)] border-[var(--ink)] text-white" : "border-[#C9C2B6] bg-white"
             }`} aria-hidden>{payout.payout_whatsapp ? "✓" : ""}</span>
             <span className="flex-1">
               <span className="block text-[13px] font-medium">לסגור תשלום בוואטסאפ</span>
