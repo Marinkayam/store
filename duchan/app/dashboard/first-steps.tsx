@@ -113,7 +113,7 @@ export default function FirstSteps({
         }
       : {
           title: <span data-testid="store-state-banner">הדוכן מוכן! פותחים אותו</span>,
-          line: `הדוכן סגור כרגע. ההורים משלמים ₪${ACTIVATION_PRICE}, ואז משתפים.`,
+          line: `משלמים ₪${ACTIVATION_PRICE} פעם אחת כדי לפתוח את הדוכן להזמנות.`,
           body: <ParentNudge store={store} products={products ?? 1} />,
         },
     share: {

@@ -32,4 +32,4 @@ export function WhenOpenSteps({ title = "כשהדוכן פתוח:", className = 
 }
 
 /** המשפט שמסביר איך הדוכן נפתח. אחד, כדי שלא יהיו שני נוסחים. */
-export const HOW_IT_OPENS = `ההורים משלמים ₪${ACTIVATION_PRICE} פעם אחת. כשהכסף מגיע, הדוכן נפתח ואפשר לשתף אותו.`;
+export const HOW_IT_OPENS = `משלמים ₪${ACTIVATION_PRICE} פעם אחת כדי לפתוח את הדוכן להזמנות. כשהכסף מגיע, אפשר לשתף אותו.`;
