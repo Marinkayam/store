@@ -106,7 +106,7 @@ export default function ParentView(p: {
           <>
             <h1 className="text-[26px] font-black leading-tight mt-1" data-testid="parent-live">הדוכן פתוח!</h1>
             <p className="text-[14px] text-[var(--muted)] leading-relaxed mt-2">
-              &quot;{p.name}&quot; כבר מקבל הזמנות. תודה שאתם איתם בזה.
+              הדוכן &quot;{p.name}&quot; מקבל עכשיו הזמנות. תודה שאתם שם בשבילם.
             </p>
           </>
         ) : state === "pending" ? (
@@ -116,7 +116,7 @@ export default function ParentView(p: {
                 ההסבר מה קורה עכשיו, בצבע של "בהמתנה" ולא של "הצליח". */}
             <div className="mt-3 bg-[var(--warn-bg)] border border-[var(--warn-line)] p-4 text-right" data-testid="parent-pending">
               <p className="text-[14px] leading-relaxed">
-                עכשיו אנחנו בודקים שהתשלום הגיע, ואז פותחים את &quot;{p.name}&quot; להזמנות. לרוב זה לוקח כמה שעות.
+                עכשיו אנחנו בודקים שהתשלום הגיע, ואז פותחים את הדוכן להזמנות. לרוב זה לוקח כמה שעות.
               </p>
               <p className="text-[13px] text-[var(--muted)] mt-1.5">לא צריך לשלם שוב ולא צריך לעשות שום דבר נוסף.</p>
             </div>
@@ -126,9 +126,8 @@ export default function ParentView(p: {
             <p className="text-[13px] font-bold text-[var(--lavender-deep)] mt-1">להורים</p>
             <h1 className="text-[26px] font-black leading-tight">נבנה אצלכם דוכן!</h1>
             <p className="text-[14.5px] text-[var(--muted)] leading-relaxed mt-2">
-              &quot;{p.name}&quot; הוא חנות קטנה באינטרנט, שנבנתה לבד מהטלפון.
-              <b className="block text-[var(--ink)] mt-1">הדוכן סגור כרגע.</b>
-              משלמים ₪{p.price} פעם אחת כדי לפתוח אותו להזמנות.
+              הדוכן &quot;{p.name}&quot; סגור כרגע.
+              <b className="block text-[var(--ink)] mt-1">משלמים ₪{p.price} פעם אחת כדי לפתוח אותו להזמנות.</b>
             </p>
           </>
         )}
@@ -156,9 +155,9 @@ export default function ParentView(p: {
         <section className="mt-9">
           <h2 className="text-[18px] font-black mb-3">מה זה דוכן?</h2>
           <div className="flex flex-col border-t border-[var(--line)]">
-            <Row icon="shop" title="חנות אמיתית, קטנה" body="מעלים מוצרים מהטלפון, ושולחים לינק לחברים ולמשפחה." />
-            <Row icon="chat" title="ההזמנות מגיעות בוואטסאפ" body="מי שמזמין כותב ישר לבעלי הדוכן, ומסכמים יחד תשלום ואיסוף." />
-            <Row icon="coins" title="כל הכסף מהמכירות נשאר אצלם" body="אנחנו לא לוקחים עמלה ולא נוגעים בכסף של הקונים." />
+            <Row icon="shop" title="חנות קטנה באינטרנט" body="מעלים מוצרים מהטלפון ושולחים לינק." />
+            <Row icon="chat" title="ההזמנות מגיעות בוואטסאפ" body="הקונים כותבים לילדים, ומסכמים תשלום ואיסוף." />
+            <Row icon="coins" title="כל הרווח נשאר אצלם" body="אנחנו לא לוקחים עמלה." />
           </div>
         </section>
 
@@ -172,8 +171,8 @@ export default function ParentView(p: {
               <span className="text-[14px] font-bold">פעם אחת</span>
             </div>
             <ul className="mt-3 flex flex-col gap-2.5">
-              <Check>תשלום אחד. בלי מנוי, בלי חיוב חודשי ובלי הפתעות.</Check>
-              <Check>פותח את הדוכן להזמנות אמיתיות, והוא נשאר פתוח.</Check>
+              <Check>בלי מנוי ובלי חיוב חודשי.</Check>
+              <Check>הדוכן נפתח להזמנות ונשאר פתוח.</Check>
               {FUND_LINE
                 ? <Check><span data-testid="parent-fund">{FUND_LINE}</span></Check>
                 : <Check>מכסה את האחסון של התמונות, הודעות ה-SMS לכניסה, ובדיקה שלנו של כל דוכן לפני שהוא נפתח.</Check>}
