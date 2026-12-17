@@ -45,15 +45,18 @@ check("שכפול ומחיקה כקישורים בסוף הטופס",
 /* מרינה, 12.2026: "כמה זה עולה — אם מסמנים 0 זה שואל אם בחינם" */
 check("אין כפתור 'בחינם' נפרד", (await page.locator("[data-testid=price-free]").count()) === 0);
 await page.fill("input[aria-label='מחיר']", "0");
-check("מחיר 0: שואלים 'בחינם?'", await page.locator("[data-testid=price-free-ask]").isVisible());
+await page.locator("input[aria-label='שם המוצר']").focus(); // יוצאים משדה המחיר
+const ask = page.locator("[data-testid=price-free-ask]");
+check("מחיר 0: חלון 'בחינם?' באמצע המסך", await ask.isVisible() && (await ask.getAttribute("role")) === "dialog");
+await page.click("[data-testid=price-free-no]");
+check("'לא, לתקן' מנקה את המחיר וסוגר את החלון", (await page.inputValue("input[aria-label='מחיר']")) === "" && !(await ask.isVisible()));
+await page.fill("input[aria-label='מחיר']", "0");
 await page.click("button:text-is('שמירה')");
 await page.waitForTimeout(800);
-check("ובלי תשובה לא שומרים בשקט כבחינם", Number((await db.query("select price from products where id=$1", [prod.id])).rows[0].price) === 7);
-await page.click("[data-testid=price-free-no]");
-check("'לא, לתקן' מנקה את המחיר", (await page.inputValue("input[aria-label='מחיר']")) === "");
-await page.fill("input[aria-label='מחיר']", "0");
+check("שמירה עם 0 בלי תשובה פותחת את החלון ולא שומרת", await ask.isVisible() &&
+  Number((await db.query("select price from products where id=$1", [prod.id])).rows[0].price) === 7);
 await page.click("[data-testid=price-free-yes]");
-check("'כן, בחינם' מאשר", await page.locator("[data-testid=price-free-ok]").isVisible());
+check("'כן, בחינם' מאשר וסוגר את החלון", await page.locator("[data-testid=price-free-ok]").isVisible() && !(await ask.isVisible()));
 await page.click("button:text-is('שמירה')");
 await page.waitForTimeout(1500);
 check("ונשמר כבחינם (מחיר 0)", Number((await db.query("select price from products where id=$1", [prod.id])).rows[0].price) === 0);
