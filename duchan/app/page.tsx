@@ -103,7 +103,11 @@ export default function Landing() {
         {/* "דוכן" כבר כתוב על השלט באיור. הכותרת נשארת לקוראי מסך. */}
         <h1 className="sr-only">דוכן</h1>
         <p className="text-[17px] leading-relaxed max-w-[19rem] text-[var(--ink)]">
+          {/* מרינה, 17.12.2026: "מוצרים מקוריים?" — שיבינו שאפשר למכור כמעט הכול,
+              לא רק דברים ישנים */}
           יש לכם דברים שכבר לא צריך?
+          <br />
+          מוצרים מקוריים?
           <br />
           <span className="font-medium">פותחים דוכן ומוכרים לחברים.</span>
         </p>
@@ -116,7 +120,11 @@ export default function Landing() {
         {/* מרינה, 11.2026: "חשוב להוסיף מה זה דוכן? ואז כפתור לדף הבית
             המרקטינגי". הסיפור המלא (/story) — להורים ולמי שעוד מתלבט/ת. משם
             יש דרך חזרה לכאן, בכותרת ובסוף הסיפור. */}
-        <a href="/story" className="btn btn-secondary w-full text-center" data-testid="home-what-is">
+        {/* מרינה, 17.12.2026: "מה זה דוכן אמור לקחת אותי למשהו ויזואלי וכיפי
+            שמסביר, לא האתר הארוך בגלילה". חמישה כרטיסים (/what); הסיפור
+            הארוך (/story) נשאר משם כקישור להורים. וגם: "צריך להיות לא בכפתור
+            אלא בטקסט" — כפתור אחד בדף, "לפתוח דוכן". */}
+        <a href={ref ? `/what?ref=${ref}` : "/what"} className="text-center t-small underline text-[var(--ink)] min-h-11 inline-flex items-center justify-center" data-testid="home-what-is">
           מה זה דוכן?
         </a>
       </form>

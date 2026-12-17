@@ -149,6 +149,8 @@ const { rows: [consented] } = await db.query("select parent_consent_at from stor
 check("סימון התיבה נחתם בשרת, לא רק במסך", !!consented.parent_consent_at);
 const declare = girl.locator("[data-testid=declare-paid]");
 check("ואז צעד 2 נפתח: ביט ו'שילמנו'", (await girl.locator("[data-testid=pay-bit]").count()) === 1 && await declare.isEnabled());
+check("וכתוב שהדוכן נפתח רק אחרי שהכסף מגיע",
+  ((await girl.textContent("[data-testid=opens-after-money]")) ?? "").includes("רק אחרי שהכסף מגיע"));
 
 /* פייבוקס: לחיצה על הקישור קובעת איך שילמו (נפתח בכרטיסייה חדשה) */
 const [pop] = await Promise.all([girl.waitForEvent("popup"), girl.click("[data-testid=pay-paybox]")]);

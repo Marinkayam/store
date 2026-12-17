@@ -431,7 +431,13 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
             </p>
 
             <div className="mt-4 pt-3 border-t border-[var(--line)]">
-              <div className="text-[14px] font-bold">שילמו? מספרים לנו, ואנחנו פותחים</div>
+              {/* מרינה, 17.12.2026: "צריך להסביר שאחרי התשלום בביט/פייבוקס הדוכן
+                  נפתח רק אחרי קבלת הכסף". "שילמנו" לא פותח את הדוכן: הוא אומר
+                  לנו לבדוק, ואנחנו פותחים כשהכסף הגיע. */}
+              <div className="text-[14px] font-bold">שילמו? לוחצים &quot;שילמנו&quot;</div>
+              <p className="text-[13px] text-[var(--muted)] leading-relaxed mt-0.5" data-testid="opens-after-money">
+                הדוכן נפתח רק אחרי שהכסף מגיע אלינו. אנחנו בודקים, לרוב תוך כמה שעות.
+              </p>
               <input
                 value={ref}
                 onChange={(e) => setRef(e.target.value)}

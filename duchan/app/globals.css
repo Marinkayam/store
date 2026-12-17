@@ -844,3 +844,18 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
   .pw-coin, .pw-box, .pw-bar span { animation: none; }
   .pw-coin { opacity: 1; }
 }
+
+/* ── "מה זה דוכן?" בכרטיסים (app/what/page.tsx) ── */
+.what-in { animation: what-in .35s ease-out both; }
+@keyframes what-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+.what-pop { animation: what-pop .4s ease-out both; }
+@keyframes what-pop { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
+.what-ring { animation: what-ring 1.6s ease-in-out infinite; }
+@keyframes what-ring { 0%, 60%, 100% { rotate: 0deg; } 10%, 30% { rotate: -12deg; } 20%, 40% { rotate: 12deg; } }
+.what-swing { transform-box: view-box; animation: what-swing 2.4s ease-in-out infinite; }
+@keyframes what-swing { 0%, 100% { translate: -50px 0; } 50% { translate: 50px 0; } }
+.what-coin { animation: what-bob 1.2s ease-in-out infinite; }
+@keyframes what-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@media (prefers-reduced-motion: reduce) {
+  .what-in, .what-pop, .what-ring, .what-swing, .what-coin { animation: none; }
+}
