@@ -103,7 +103,10 @@ try {
     ((await parent.textContent("[data-testid=parent-other-way] summary")) ?? "").includes("אין ביט"));
   check("יזמות ובטיחות", body.includes("להיות יזמים") && (await parent.locator("[data-testid=learns]").count()) === 1 && (await parent.locator("[data-testid=safety]").count()) === 1);
   check("ומה אומרים לילדים כשמגיעה הזמנה: לא נפגשים לבד, רק אחרי שהכסף הגיע",
-    ["לא נפגשים לבד", "רק אחרי שהכסף הגיע"].every((w) => (body ?? "").includes(w)) && (await parent.locator("[data-testid=parent-safety-tips] li").count()) === 6);
+    ["לא נפגשים לבד", "רק אחרי שהכסף הגיע"].every((w) => (body ?? "").includes(w)) && (await parent.locator("[data-testid=parent-safety-card] ol > li").count()) === 3);
+  check("לפני התשלום הדף אומר שהדוכן סגור, והדוכן מצויר מכוסה",
+    body.includes("הדוכן סגור כרגע") && (await parent.locator("[data-testid=closed-stall]").count()) === 1);
+  check("'להיות יזמים' מקופל", (await parent.locator("[data-testid=parent-learns]").evaluate((d) => !d.open)));
   check("שלושה צעדים לתשלום, עם שם הדוכן להעתקה", (await parent.locator("[data-testid=parent-pay] ol > li").count()) === 3 &&
     (await parent.locator("[data-testid=parent-copy-name]").count()) === 1);
 
