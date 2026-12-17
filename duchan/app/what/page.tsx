@@ -76,6 +76,33 @@ export default function WhatIsPage() {
   const last = i === slides.length - 1;
   const s = slides[i];
 
+  /* קונפטי על כל המסך כשמגיעים לכרטיס האחרון (מרינה, 17.12.2026) */
+  useEffect(() => {
+    if (!last) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const cols = ["#B89AC8", "#E3C26F", "#A8A46D", "#F2A7B8", "#9B6D3E", "#7CA9F5"];
+    const bits: HTMLElement[] = [];
+    for (let n = 0; n < 70; n++) {
+      const b = document.createElement("span");
+      b.className = "what-confetti";
+      b.setAttribute("aria-hidden", "true");
+      b.style.left = `${Math.random() * 100}vw`;
+      b.style.background = cols[n % cols.length];
+      b.style.animationDelay = `${Math.random() * 0.6}s`;
+      b.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
+      b.style.setProperty("--drift", `${Math.random() * 80 - 40}px`);
+      b.style.setProperty("--spin", `${360 + Math.random() * 720}deg`);
+      if (n % 3 === 0) b.style.borderRadius = "999px";
+      document.body.appendChild(b);
+      bits.push(b);
+    }
+    const t = setTimeout(() => bits.forEach((b) => b.remove()), 4400);
+    return () => {
+      clearTimeout(t);
+      bits.forEach((b) => b.remove());
+    };
+  }, [last]);
+
   const next = () => setI((n) => Math.min(n + 1, slides.length - 1));
   const prev = () => setI((n) => Math.max(n - 1, 0));
 
