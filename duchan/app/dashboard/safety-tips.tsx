@@ -21,6 +21,39 @@ export const SAFETY_TIPS: { title: string; body: string }[] = [
   { title: "משהו מרגיש מוזר? עוצרים ומספרים להורים", body: "מישהו לוחץ, מציע יותר כסף, מבקש להחזיר לו כסף או מבקש תמונה. מותר לבטל הזמנה." },
 ];
 
+/**
+ * איור לטיפים: מגן עם ✓, שקית הזמנה, לב וניצוצות, בצבעי האפליקציה.
+ * מרינה, 12.2026: "תוסיף שם איור יפה שיהיה מושך". בלי פנים של ילדים.
+ */
+export function SafetyArt({ size = 120, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg viewBox="0 0 160 120" width={size} height={size * 0.75} className={className} aria-hidden data-testid="safety-art">
+      <ellipse cx="80" cy="110" rx="62" ry="5" fill="#EFE6DA" />
+      {/* שקית ההזמנה, מאחור משמאל */}
+      <g className="safety-bob" style={{ animationDelay: ".4s" }}>
+        <rect x="18" y="52" width="40" height="48" rx="5" fill="#F2C94C" stroke="#3B3A36" strokeWidth="2.2" />
+        <path d="M28 52 q10 -18 20 0" fill="none" stroke="#3B3A36" strokeWidth="2.2" />
+        <circle cx="38" cy="76" r="7" fill="#fff" stroke="#3B3A36" strokeWidth="1.8" />
+        <path d="M34.5 76 l2.5 2.5 l4.5 -5" fill="none" stroke="#3B3A36" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {/* המגן */}
+      <g className="safety-bob">
+        <path d="M80 14 L112 26 V54 C112 78 98 94 80 102 C62 94 48 78 48 54 V26 Z" fill="#B39BD0" stroke="#3B3A36" strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M80 22 L104 31 V54 C104 72 94 85 80 92 Z" fill="#C9B6DE" />
+        <path d="M66 56 l10 10 l19 -21" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M66 56 l10 10 l19 -21" fill="none" stroke="#3B3A36" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {/* לב */}
+      <g className="safety-bob" style={{ animationDelay: ".8s" }}>
+        <path d="M128 58 c-6 -8 -18 -2 -12 8 l12 12 l12 -12 c6 -10 -6 -16 -12 -8 z" fill="#F2A7B8" stroke="#3B3A36" strokeWidth="2.2" strokeLinejoin="round" />
+      </g>
+      {/* ניצוצות */}
+      <path d="M128 22 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5 z" fill="#E3C26F" stroke="#3B3A36" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M36 26 l1.8 4 l4 1.8 l-4 1.8 l-1.8 4 l-1.8 -4 l-4 -1.8 l4 -1.8 z" fill="#A8A46D" />
+    </svg>
+  );
+}
+
 function TipList({ from = 0, to = SAFETY_TIPS.length }: { from?: number; to?: number }) {
   return (
     <ol className="flex flex-col gap-3 mt-3" start={from + 1}>
@@ -57,7 +90,11 @@ export default function SafetyTips({ storeId }: { storeId: string }) {
   if (!seen)
     return (
       <section className="bg-white border border-[var(--line)] p-4" data-testid="safety-tips" aria-labelledby="safety-title">
-        <h2 id="safety-title" className="text-[15px] font-bold">לפני שמוסרים הזמנה</h2>
+        <div className="flex flex-col items-center text-center">
+          <SafetyArt size={150} />
+          <h2 id="safety-title" className="text-[17px] font-black mt-1">לפני שמוסרים הזמנה</h2>
+          <p className="text-[12.5px] text-[var(--muted)]">שלושה דברים ששומרים עליכם</p>
+        </div>
         {/* שלושת החשובים גלויים, השאר בלחיצה: פחות טקסט בבת אחת */}
         <TipList to={3} />
         <details className="mt-3" data-testid="safety-more">
@@ -81,7 +118,13 @@ export default function SafetyTips({ storeId }: { storeId: string }) {
 
   return (
     <details className="bg-white border border-[var(--line)] -mb-1" data-testid="safety-tips-line">
-      <summary className="min-h-11 px-4 flex items-center text-[13px] cursor-pointer">לפני שמוסרים הזמנה: טיפים לבטיחות</summary>
+      <summary className="min-h-14 px-3 flex items-center gap-2.5 text-[13.5px] cursor-pointer">
+        <SafetyArt size={56} className="shrink-0" />
+        <span className="flex-1">
+          <b className="block">לפני שמוסרים הזמנה</b>
+          <span className="text-[12px] text-[var(--muted)]">טיפים לבטיחות</span>
+        </span>
+      </summary>
       <div className="px-4 pb-4">
         <TipList />
       </div>

@@ -82,6 +82,7 @@ try {
     await me.reload({ waitUntil: "networkidle" });
     await me.locator("[data-testid=safety-tips-line]").waitFor({ timeout: 15000 }).catch(() => {});
     check("אחרי 'הבנו': רק שורה אחת שאפשר לפתוח", (await me.locator("[data-testid=safety-tips]").count()) === 0 && (await me.locator("[data-testid=safety-tips-line]").count()) === 1);
+    check("עם איור (מגן, שקית ולב) גם בשורה", (await me.locator("[data-testid=safety-tips-line] [data-testid=safety-art]").count()) === 1);
   }
 
   /* ── 2. חדש אצלי בדוכן ── */
