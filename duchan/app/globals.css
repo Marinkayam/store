@@ -883,3 +883,8 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
   .what-confetti { display: none; }
 }
 
+
+/* ── איור הבטיחות (app/dashboard/safety-tips.tsx): ריחוף עדין ── */
+.safety-bob { animation: safety-bob 2.6s ease-in-out infinite; }
+@keyframes safety-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) { .safety-bob { animation: none; } }
