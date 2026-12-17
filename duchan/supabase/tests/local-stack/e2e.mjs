@@ -165,7 +165,7 @@ await page.goto(`${BASE}/dashboard`);
 await page.waitForSelector("h1:has-text('הזמנות')");
 check("dashboard opens on the orders screen, with a clear title", true);
 await page.waitForSelector("[data-testid=orders-subtitle]:has-text('מחכ')");
-await page.click("button:has-text('שולם')");
+await page.click("[data-testid=order-paid]");
 await page.waitForTimeout(1500);
 const stockAfterPaid = (await db.query("select stock from products where id=$1", [prodRow.id])).rows[0].stock;
 check("mark paid deducts stock atomically (4 - 2 = 2)", stockAfterPaid === 2, `stock=${stockAfterPaid}`);
