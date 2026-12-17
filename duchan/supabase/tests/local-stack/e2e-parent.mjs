@@ -56,6 +56,13 @@ try {
   check("ההודעה להורה כוללת את הלינק האישי עם הטוקן", msg.includes(`/parent/${seed.slug}?t=${t}`), msg.slice(-80));
   check("ואומרת: פעם אחת, בלי מנוי, והכסף מהמכירות נשאר אצלם", msg.includes("תשלום אחד") && msg.includes("בלי מנוי") && msg.includes("נשאר אצלי"));
   check("ושם הדוכן בהודעה", msg.includes(seed.display_name));
+  /* מרינה, 17.12.2026: הלינק לביט ישר בהודעה, ואחריו "שילמנו" בדף ההורה */
+  check("ובהודעה הלינק לתשלום בביט (הסכום כבר בפנים), ואחריו ללחוץ 'שילמנו'",
+    msg.includes("https://www.bitpay.co.il/app/share-info?i=4ezS9Hhw") && msg.includes("הסכום כבר בפנים") &&
+    msg.indexOf("bitpay") < msg.indexOf("/parent/") && msg.includes('"שילמנו"'));
+  await kid.click("[data-testid=parent-here]");
+  const payMsg = decodeURIComponent((await kid.getAttribute("[data-testid=send-parent-pay]", "href")) ?? "");
+  check("גם באזור התשלום אפשר לשלוח להורה את הלינק לתשלום", payMsg === msg);
 
   /* ── 2: לינק בלי טוקן / עם טוקן שגוי ── */
   const bad = await phone();
@@ -90,11 +97,13 @@ try {
   check("כתוב לאן הכסף הולך: כל הסכום, תרומה למשלחת של הנבחרת, לתחרות בפורטוגל",
     fund.includes("כל ה-₪") && fund.includes("תרומה למשלחת") && fund.includes("הפועל עירוני יבנה") && fund.includes("אדרנלין") && fund.includes("פורטוגל"), fund);
   check("לא כתוב שהכסף מכסה אחסון", !body.includes("מכסה את האחסון"));
-  check("הכפתור הראשי מוביל לקבוצת הפייבוקס של המשלחת",
-    (await parent.getAttribute("[data-testid=parent-paybox]", "href")) === "https://links.payboxapp.com/1UMNyxiuX7b" &&
-    ((await parent.textContent("[data-testid=parent-pay]")) ?? "").includes("מגיע אליה ישר"));
-  check("ביט נשאר כדרך שנייה, ואומר ביושר שהכסף עובר דרכנו",
-    ((await parent.textContent("[data-testid=parent-pay] details")) ?? "").includes("אנחנו מעבירים למשלחת"));
+  const payOl = (await parent.textContent("[data-testid=parent-pay] ol")) ?? "";
+  check("הכפתור הראשי: בקשת התשלום בביט, ואומר של מי הבקשה ושהכסף עובר למשלחת",
+    (await parent.getAttribute("[data-testid=parent-bit]", "href")) === "https://www.bitpay.co.il/app/share-info?i=4ezS9Hhw&j=true" &&
+    ["מרינה רודינסקי", "תמיכה בספורט", "עובר ממנה למשלחת"].every((w) => payOl.includes(w)));
+  check("פייבוקס נשאר כדרך שנייה, לקבוצה של המשלחת",
+    (await parent.getAttribute("[data-testid=parent-other-way] [data-testid=parent-paybox]", "href")) === "https://links.payboxapp.com/1UMNyxiuX7b" &&
+    ((await parent.textContent("[data-testid=parent-other-way] summary")) ?? "").includes("אין ביט"));
   check("יזמות ובטיחות", body.includes("להיות יזמים") && (await parent.locator("[data-testid=learns]").count()) === 1 && (await parent.locator("[data-testid=safety]").count()) === 1);
   check("ומה אומרים לילדים כשמגיעה הזמנה: לא נפגשים לבד, רק אחרי שהכסף הגיע",
     ["לא נפגשים לבד", "רק אחרי שהכסף הגיע"].every((w) => (body ?? "").includes(w)) && (await parent.locator("[data-testid=parent-safety-tips] li").count()) === 6);
@@ -118,18 +127,21 @@ try {
     (await parent.locator("[data-testid=parent-safety-more]").evaluate((d) => !d.open)));
   const { rows: [claimed] } = await db.query("select * from stores where id=$1", [seed.id]);
   check("'שילמנו' רושם הצהרה + אישור הורים, ולא מפעיל",
-    !!claimed.payment_claimed_at && !!claimed.parent_consent_at && claimed.payment_method === "paybox" && claimed.payment_ref === "אבא של תמר" && claimed.activated_at === null);
+    !!claimed.payment_claimed_at && !!claimed.parent_consent_at && claimed.payment_method === "bit" && claimed.payment_ref === "אבא של תמר" && claimed.activated_at === null);
   await parent.waitForTimeout(800);
   const { rows: alerts } = await db.query(
     "select title from admin_alerts where kind='payment_claimed' and ref = $1 and body like '%הורה סימן%'",
     [`${seed.id}:${new Date(claimed.payment_claimed_at).toISOString()}`]
   );
   check("ומגיעה התראה לחמ\"ל: 'הורה סימן ששילם'", alerts.length === 1, alerts.map((a) => a.title).join(" | "));
-  await kid.goto(`${BASE}/activate`);
-  check("והילד/ה רואה 'התשלום בבדיקה'", (await kid.waitForSelector("[data-testid=payment-pending]", { timeout: 15000 }).then(() => true).catch(() => false)));
+  /* בלי לרענן: המסך של הילד/ה בודק לבד כל 15 שניות */
+  check("והמסך של הילד/ה מתחלף לבד ל'התשלום בבדיקה', בלי רענון",
+    (await kid.waitForSelector("[data-testid=payment-pending]", { timeout: 25000 }).then(() => true).catch(() => false)));
 
   /* ── 5: דוכן שכבר פתוח ── */
   await db.query("update stores set activated_at=now() where id=$1", [seed.id]);
+  check("וכשמאשרים, המסך של הילד/ה מתחלף לבד ל'הדוכן שלכם באוויר'",
+    (await kid.waitForSelector("[data-testid=store-live]", { timeout: 25000 }).then(() => true).catch(() => false)));
   await parent.goto(`${BASE}/parent/${seed.slug}?t=${t}`);
   check("דוכן פתוח: 'הדוכן פתוח!' ובלי כפתור תשלום",
     (await parent.locator("[data-testid=parent-live]").count()) === 1 && (await parent.locator("[data-testid=parent-paid]").count()) === 0);

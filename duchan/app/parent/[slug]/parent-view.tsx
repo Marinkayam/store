@@ -6,7 +6,7 @@ import HomeStall from "@/app/home-stall";
 import Icon, { type IconName } from "@/app/icons";
 import { LearnsTable, SafetyList } from "@/app/price/sections";
 import { displayPhone } from "@/lib/phone";
-import { FUND_LINE, PAY_PAYBOX_GROUP, TEAM_FUND } from "@/lib/pricing";
+import { BIT_REQUEST, FUND_LINE, PAY_BIT_FIXED, PAY_PAYBOX_GROUP, TEAM_FUND } from "@/lib/pricing";
 import ExplainerVideo from "@/app/explainer-video";
 
 /**
@@ -38,7 +38,7 @@ export default function ParentView(p: {
   ownerWhatsapp: string;
 }) {
   const [state, setState] = useState<State>(p.state);
-  const [method, setMethod] = useState<"bit" | "paybox">("paybox");
+  const [method, setMethod] = useState<"bit" | "paybox">(PAY_BIT_FIXED ? "bit" : "paybox");
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -203,44 +203,79 @@ export default function ParentView(p: {
         <section id="pay" className="mt-10 scroll-mt-4" data-testid="parent-pay">
           <h2 className="text-[20px] font-black">איך משלמים</h2>
           <p className="text-[13.5px] text-[var(--muted)] mt-1">שלושה צעדים, פחות מדקה.</p>
-          <ol className="mt-3 bg-white border border-[var(--line)]">
-            <Step n={1} title={`לוחצים על הכפתור ונכנסים לקבוצה ״${PAY_PAYBOX_GROUP}״ בפייבוקס`}>
-              {p.payboxUrl && (
-                <a href={p.payboxUrl} target="_blank" rel="noreferrer" className="mt-2 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold" data-testid="parent-paybox">
-                  לקבוצה בפייבוקס ←
+          {/* מרינה, 17.12.2026: התשלום עובר קודם בביט, בבקשת תשלום שהסכום כבר
+              בתוכה. פייבוקס נשאר כדרך שנייה, למי שאין ביט. */}
+          {PAY_BIT_FIXED && p.bitUrl ? (
+            <ol className="mt-3 bg-white border border-[var(--line)]">
+              <Step n={1} title={`לוחצים, וביט נפתח עם בקשה של ₪${p.price}`}>
+                <a href={p.bitUrl} target="_blank" rel="noreferrer" className="mt-2 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold" data-testid="parent-bit">
+                  לתשלום ₪{p.price} בביט ←
                 </a>
-              )}
-              <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-2">
-                {TEAM_FUND.active ? "זו הקבוצה של המשלחת, והכסף מגיע אליה ישר. " : ""}השימוש בפייבוקס בחינם.
-              </p>
-            </Step>
-            <Step n={2} title={`סכום: ₪${p.price}. בהערה כותבים את שם הדוכן`}>
-              <CopyBox label={p.name} done={copied === "name"} onCopy={() => copy("name", p.name)} testid="parent-copy-name" />
-            </Step>
-            <Step n={3} title="משלמים, וחוזרים לכאן ללחוץ ״שילמנו״" last />
-          </ol>
+                <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-2">
+                  הבקשה היא מ{BIT_REQUEST.requester}, שמנהלת את דוכן, בשם &quot;תמיכה בספורט&quot;.
+                  {TEAM_FUND.active && " הכסף עובר ממנה למשלחת."}
+                </p>
+              </Step>
+              <Step n={2} title={`הסכום כבר בפנים. מאשרים את התשלום`}>
+                <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-1">אם יש מקום להערה, כותבים את שם הדוכן:</p>
+                <CopyBox label={p.name} done={copied === "name"} onCopy={() => copy("name", p.name)} testid="parent-copy-name" />
+              </Step>
+              <Step n={3} title="חוזרים לכאן ולוחצים ״שילמנו״" last />
+            </ol>
+          ) : (
+            <ol className="mt-3 bg-white border border-[var(--line)]">
+              <Step n={1} title={`לוחצים על הכפתור ונכנסים לקבוצה ״${PAY_PAYBOX_GROUP}״ בפייבוקס`}>
+                {p.payboxUrl && (
+                  <a href={p.payboxUrl} target="_blank" rel="noreferrer" className="mt-2 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold" data-testid="parent-paybox">
+                    לקבוצה בפייבוקס ←
+                  </a>
+                )}
+                <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-2">
+                  {TEAM_FUND.active ? "זו הקבוצה של המשלחת, והכסף מגיע אליה ישר. " : ""}השימוש בפייבוקס בחינם.
+                </p>
+              </Step>
+              <Step n={2} title={`סכום: ₪${p.price}. בהערה כותבים את שם הדוכן`}>
+                <CopyBox label={p.name} done={copied === "name"} onCopy={() => copy("name", p.name)} testid="parent-copy-name" />
+              </Step>
+              <Step n={3} title="משלמים, וחוזרים לכאן ללחוץ ״שילמנו״" last />
+            </ol>
+          )}
 
-          <details className="mt-2 bg-white border border-[var(--line)]">
+          <details className="mt-2 bg-white border border-[var(--line)]" data-testid="parent-other-way">
             <summary className="min-h-12 px-4 flex items-center text-[13.5px] font-bold cursor-pointer">
-              אין פייבוקס? אפשר בביט
+              {PAY_BIT_FIXED ? "אין ביט? אפשר בפייבוקס" : "אין פייבוקס? אפשר בביט"}
             </summary>
             <div className="px-4 pb-4 text-[13px] text-[var(--muted)] leading-relaxed">
-              {p.bitUrl
-                ? <>לוחצים, ביט נפתח, מקלידים ₪{p.price} וכותבים בהערה את שם הדוכן.</>
-                : <>פותחים את ביט, לוחצים ״העברה״, מקלידים את המספר ו-₪{p.price}, וכותבים בהערה את שם הדוכן.</>}
-              {TEAM_FUND.active && <> ביט מגיע אלינו, ואנחנו מעבירים למשלחת.</>}
-              {p.bitUrl ? (
-                <a href={p.bitUrl} target="_blank" rel="noreferrer" className="mt-2.5 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold">
-                  לתשלום בביט ←
-                </a>
+              {PAY_BIT_FIXED ? (
+                <>
+                  נכנסים לקבוצה ״{PAY_PAYBOX_GROUP}״ בפייבוקס, משלמים ₪{p.price} וכותבים בהערה את שם הדוכן.
+                  {TEAM_FUND.active && " הכסף מגיע ישר למשלחת."}
+                  {p.payboxUrl && (
+                    <a href={p.payboxUrl} target="_blank" rel="noreferrer" className="mt-2.5 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold" data-testid="parent-paybox">
+                      לקבוצה בפייבוקס ←
+                    </a>
+                  )}
+                </>
               ) : (
-                <CopyBox
-                  label={phoneLocal}
-                  ltr
-                  done={copied === "phone"}
-                  onCopy={() => copy("phone", phoneLocal.replace(/\D/g, ""))}
-                  testid="parent-copy-phone"
-                />
+                <>
+                  {p.bitUrl
+                    ? <>לוחצים, ביט נפתח, מקלידים ₪{p.price} וכותבים בהערה את שם הדוכן.</>
+                    : <>פותחים את ביט, לוחצים ״העברה״, מקלידים את המספר ו-₪{p.price}, וכותבים בהערה את שם הדוכן.</>}
+                  {TEAM_FUND.active && <> ביט מגיע אלינו, ואנחנו מעבירים למשלחת.</>}
+                  {p.bitUrl ? (
+                    <a href={p.bitUrl} target="_blank" rel="noreferrer" className="mt-2.5 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold">
+                      לתשלום בביט ←
+                    </a>
+                  ) : (
+                    <CopyBox
+                      label={phoneLocal}
+                      ltr
+                      done={copied === "phone"}
+                      onCopy={() => copy("phone", phoneLocal.replace(/\D/g, ""))}
+                      testid="parent-copy-phone"
+                    />
+                  )}
+                </>
               )}
             </div>
           </details>
@@ -252,7 +287,7 @@ export default function ParentView(p: {
               לוחצים כאן, ואנחנו בודקים שהכסף הגיע ופותחים את הדוכן.
             </p>
             <div className="flex gap-1.5 mt-3" role="radiogroup" aria-label="איך שילמתם">
-              {(["paybox", "bit"] as const).map((m) => (
+              {(PAY_BIT_FIXED ? (["bit", "paybox"] as const) : (["paybox", "bit"] as const)).map((m) => (
                 <button
                   key={m}
                   role="radio"

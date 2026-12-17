@@ -79,8 +79,29 @@ export const DEAL_LABEL = PROMO_ACTIVE ? "מבצע חד-פעמי" : `מחיר ה
  * סכום: ביט נפתח על העברה למרינה, ומקלידים את הסכום. אם המשתנה ריק — מציגים
  * את המספר לביט ידני.
  */
-export const PAY_BIT_URL =
+const PAY_BIT_ME_URL =
   process.env.NEXT_PUBLIC_PAY_BIT_URL || "https://www.bitpay.co.il/app/me/DBBB417F-9257-B2BF-4E31-4F9C93FDF7ECAB91";
+
+/**
+ * בקשת תשלום בביט עם סכום קבוע: "תמיכה בספורט", ₪20, בתוקף עד 16.12.2027
+ * (מרינה, 17.12.2026). עדיפה על "ביט מי": ביט נפתח כשהסכום כבר בפנים, וההורה
+ * רק מאשר. בלי הקלדת סכום, אין "שילמתי 2 במקום 20".
+ *
+ * קבועה בקוד ולא במשתנה סביבה, מאותה סיבה כמו TEAM_FUND: משתנה ישן ב-Vercel
+ * לא יכול לדרוס אותה בשקט. אחרי התאריך, או אם המחיר כבר לא ₪20, חוזרים
+ * לביט מי (מקלידים סכום). ביט מציג למשלם את השם "מרינה רודינסקי" ומזהיר
+ * "לוודא שאתם מכירים את מי ששלח", ולכן המסכים אומרים מראש של מי הבקשה.
+ */
+export const BIT_REQUEST = {
+  url: "https://www.bitpay.co.il/app/share-info?i=4ezS9Hhw&j=true",
+  amount: 20,
+  until: "2027-12-16T23:59:59+02:00",
+  requester: "מרינה רודינסקי",
+} as const;
+/** האם הלינק לביט כבר כולל את הסכום (בקשת תשלום בתוקף, במחיר הנכון) */
+export const PAY_BIT_FIXED =
+  ACTIVATION_PRICE === BIT_REQUEST.amount && Date.now() < new Date(BIT_REQUEST.until).getTime();
+export const PAY_BIT_URL = PAY_BIT_FIXED ? BIT_REQUEST.url : PAY_BIT_ME_URL;
 /**
  * קבוצת התשלום בפייבוקס. השימוש בפייבוקס חינם, ולכן זו הדרך המומלצת —
  * נכנסים לקבוצה "הקמת דוכן" ומשלמים שם.

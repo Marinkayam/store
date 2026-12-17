@@ -817,3 +817,30 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
   .code-caret { animation: none; }
   .code-shake { animation: none; }
 }
+
+/* ── מחכים לאישור התשלום (app/activate/payment-wait.tsx) ──
+   מטבע נופל לקופה, הקופה קופצת כשהוא נוחת, ופס שזז.
+   במטבע רק translate ולא transform: transform היה דורס את המיקום האופקי
+   שיושב על ה-g ב-SVG. */
+.pw-coin { animation: pw-drop 2.4s ease-in infinite; opacity: 0; }
+@keyframes pw-drop {
+  0% { opacity: 0; translate: 0 -10px; }
+  10% { opacity: 1; }
+  45% { opacity: 1; translate: 0 44px; }
+  55%, 100% { opacity: 0; translate: 0 48px; }
+}
+.pw-box { transform-origin: 60px 100px; animation: pw-bounce 0.8s ease-out infinite; }
+@keyframes pw-bounce {
+  0%, 40%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.04, 0.95); }
+  60% { transform: scale(0.98, 1.02); }
+}
+.pw-bar span { display: block; width: 40%; height: 100%; background: var(--ink); animation: pw-slide 1.6s ease-in-out infinite; }
+@keyframes pw-slide {
+  0% { transform: translateX(160%); }
+  100% { transform: translateX(-260%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-coin, .pw-box, .pw-bar span { animation: none; }
+  .pw-coin { opacity: 1; }
+}
