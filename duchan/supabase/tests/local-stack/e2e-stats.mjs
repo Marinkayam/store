@@ -153,7 +153,7 @@ try {
   check("ובו 'מי מסתכל על הדוכן' ו'התראה על כל הזמנה'",
     (await owner.getAttribute("[data-testid=whatsnew-stats]", "href")) === "/dashboard/stats" &&
     (await owner.getAttribute("[data-testid=whatsnew-push]", "href")) === "/dashboard/settings#app");
-  check("שורת 'מי מסתכל' בראש ההזמנות", await owner.locator("[data-testid=stats-peek]").isVisible());
+  check("שורת 'מי מסתכל' ב'עוד בדוכן', מתחת להזמנות", await owner.locator("[data-testid=orders-more] [data-testid=stats-peek]").isVisible());
   await owner.waitForFunction(() => /היום/.test(document.querySelector("[data-testid=stats-peek-text]")?.textContent ?? ""));
   check("…עם המספר של היום", ((await owner.textContent("[data-testid=stats-peek-text]")) ?? "").includes("נכנסו 4"));
   if (process.env.SHOTS) await owner.screenshot({ path: `${process.env.SHOTS}/whatsnew.png` });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { displayPhone, normalizePhone } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 import { useStore, confettiBurst } from "./use-store";
 import WhatsNew from "./whats-new";
 import InstallCard from "../install-card";
@@ -28,8 +28,8 @@ import StatsPeek from "./stats-peek";
 // "שולם" מנכה מלאי (בפונקציית DB אטומית). "נמסר" מקבל קונפטי — המיקרו-אינטראקציה היחידה.
 
 const PILL: Record<string, { label: string; cls: string }> = {
-  sent: { label: "חדש", cls: "bg-[var(--warn-bg)] text-[var(--warn-ink)]" },
-  paid: { label: "שולם", cls: "bg-[#E4F3E9] text-[var(--ok-ink)]" },
+  sent: { label: "מחכה לכסף", cls: "bg-[var(--warn-bg)] text-[var(--warn-ink)]" },
+  paid: { label: "שולם · למסור", cls: "bg-[#E4F3E9] text-[var(--ok-ink)]" },
   delivered: { label: "נמסר", cls: "bg-[var(--sub)] text-[var(--muted)]" },
   cancelled: { label: "בוטל", cls: "bg-[var(--danger-bg)] text-[var(--danger)]" },
 };
@@ -70,8 +70,8 @@ type Filter = "all" | "sent" | "paid" | "delivered" | "cancelled";
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "הכל" },
-  { key: "sent", label: "חדשות" },
-  { key: "paid", label: "שולמו" },
+  { key: "sent", label: "מחכות לכסף" },
+  { key: "paid", label: "למסור" },
   { key: "delivered", label: "נמסרו" },
   { key: "cancelled", label: "בוטלו" },
 ];
@@ -289,6 +289,15 @@ export default function OrdersPage() {
           .includes(q)
       );
 
+  /* מה צריך לעשות קודם: מחכות לכסף, אחר כך למסור. מה שהסתיים (נמסר/בוטל)
+     יורד לקבוצה מקופלת בסוף. מרינה, 12.2026, "תעבור על מסך ההזמנות":
+     הזמנה שנמסרה לפני שבוע ישבה בין שתי הזמנות שמחכות, באותו גודל. */
+  const RANK: Record<string, number> = { sent: 0, paid: 1, delivered: 2, cancelled: 3 };
+  const grouped = filter === "all" && !q;
+  const ordered = [...filtered].sort((a, b) => RANK[a.status] - RANK[b.status] || b.created_at.localeCompare(a.created_at));
+  const active = grouped ? ordered.filter((o) => o.status === "sent" || o.status === "paid") : ordered;
+  const closed = grouped ? ordered.filter((o) => o.status === "delivered" || o.status === "cancelled") : [];
+
   // "הקופה שלי" — בתוך גבולות האפיון: ספירת הזמנות וסכומים, לא אנליטיקס
   const sold = orders.filter((o) => o.status === "paid" || o.status === "delivered");
   const revenue = sumPrices(sold.map((o) => o.total));
@@ -327,145 +336,8 @@ export default function OrdersPage() {
   const link = typeof window !== "undefined" ? `${window.location.origin}${storePath(store.slug)}` : storePath(store.slug);
   const shareText = `פתחתי דוכן! 🛍️ בואו לראות מה יש אצלי:\n${link}`;
 
-  return (
-    <div>
-      <header className="bg-[var(--canvas)] px-gutter pt-6 pb-4 border-b border-[var(--line)] flex items-start justify-between">
-        <div>
-          <h1 className="text-[20px] font-bold">הזמנות</h1>
-          {/* דוכן בלי הזמנות: בלי שורת משנה, כדי שיישאר רק הצעד הבא (מרינה: "המון רעש") */}
-          {orders.length > 0 && (
-          <p className="text-[13px] text-[var(--muted)] mt-0.5" data-testid="orders-subtitle">
-            {newCount
-              ? newCount === 1
-                ? "הזמנה חדשה אחת מחכה לטיפול"
-                : `${newCount} הזמנות חדשות מחכות לטיפול`
-              : orders.length
-                ? "אין הזמנות חדשות שמחכות לטיפול"
-                : "כאן יופיעו ההזמנות שמגיעות מהדוכן"}
-          </p>
-          )}
-        </div>
-        <WhatsNew />
-      </header>
-
-      {/* מה חדש בדוכן — לדוכנים ותיקים, עד שסוגרים */}
-      <WhatsNewBanner createdAt={store.created_at} />
-      {/* מי מסתכל — מהרגע שהדוכן פתוח לקונים */}
-      {/* רק כשכבר יש הזמנות: לפני זה "היום נכנסו 0" הוא רעש, והצעדים הראשונים הם העבודה */}
-      {store.activated_at && orders.length > 0 && <StatsPeek storeId={store.id} />}
-
-      {/* החנות עוד לא פורסמה. כשאין הזמנות זה צעד במסלול "ככה הדוכן מתחיל
-          לעבוד" למטה, ולכן הבאנר מופיע רק כשכבר יש הזמנות (למשל אחרי ביטול פרסום) */}
-      {!store.activated_at && orders.length > 0 && (
-        <a
-          href="/activate"
-          className="block mx-gutter mt-3 bg-[var(--ink)] text-white p-3.5"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <div className="text-[13.5px] font-bold">
-                <span data-testid="store-state-banner">{store.payment_claimed_at ? "התשלום בבדיקה" : "הדוכן שלכם בתצוגה מקדימה"}</span>
-              </div>
-              <div className="text-[12.5px] opacity-70 leading-relaxed">
-                {store.payment_claimed_at
-                  ? "סימנתם שהתשלום נשלח. אחרי שנבדוק שהגיע, הדוכן ייפתח להזמנות."
-                  : "הלינק כבר עובד ואפשר לשלוח אותו. כדי לקבל הזמנות צריך לפרסם את הדוכן →"}
-              </div>
-            </div>
-          </div>
-        </a>
-      )}
-
-      {/* הקופה שלי — שני מספרים גדולים, ומה הכי נמכר מתחתם */}
-      {revenue > 0 && (
-        <section className="mx-gutter mt-5 bg-white border border-[var(--line)]" data-testid="orders-summary">
-          <div className="grid grid-cols-2">
-            <div className="px-4 py-4">
-              <div className="text-[22px] font-bold leading-tight">{money(revenue)}</div>
-              <div className="text-[12px] text-[var(--muted)] mt-0.5">נכנסו ממכירות</div>
-            </div>
-            <div className="px-4 py-4 border-r border-[var(--line)]">
-              <div className="text-[22px] font-bold leading-tight">{sold.length}</div>
-              <div className="text-[12px] text-[var(--muted)] mt-0.5">{sold.length === 1 ? "הזמנה ששולמה" : "הזמנות ששולמו"}</div>
-            </div>
-          </div>
-          {/* "הכי נמכר" מופיע ב"החודש בדוכן" למטה. כאן רק שני מספרים. */}
-        </section>
-      )}
-
-      {/* התראה על כל הזמנה, למי שעוד אין לו (alerts-nudge.tsx) */}
-      {store.activated_at && orders.length > 0 && <AlertsNudge storeId={store.id} />}
-      {/* חיפוש — מופיע רק כשיש מספיק הזמנות בשביל שיהיה בו טעם */}
-      {orders.length >= 5 && (
-        <div className="px-gutter pt-5">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="חיפוש לפי שם, מספר הזמנה או מוצר"
-            aria-label="חיפוש בהזמנות"
-            className="w-full border border-[var(--line)] bg-white px-3.5 py-3 text-[13.5px]"
-          />
-        </div>
-      )}
-
-      {/* סינון */}
-      {orders.length > 0 && (
-        <div className="flex gap-2.5 px-gutter pt-5 overflow-x-auto">
-          {FILTERS.map((f) => {
-            const count =
-              f.key === "all" ? orders.length : orders.filter((o) => o.status === f.key).length;
-            if (f.key !== "all" && count === 0) return null;
-            return (
-              <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
-                className={`px-3.5 py-2 text-[12.5px] font-medium whitespace-nowrap border ${
-                  filter === f.key
-                    ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                    : "bg-white text-[var(--muted)] border-[var(--line)]"
-                }`}
-              >
-                {f.label} · {count}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="px-gutter pt-5 pb-8 flex flex-col gap-5">
-        {/* "להוסיף למסך הבית" יושב כאן ולא בהגדרות: זה המסך שהיא פותחת
-            הכי הרבה, וזה הרגע שבו כדאי לה שיהיה לזה קיצור. הכרטיס נעלם
-            לבד כשהאפליקציה כבר במסך הבית, או כשסוגרים אותו. */}
-
-        {/* אין הזמנות: מסלול ברור, צעד אחרי צעד, במקום מסך ריק */}
-        {orders.length === 0 && (
-          <FirstSteps store={store} link={link} shareText={shareText} onCopied={() => showToast("הלינק הועתק")} />
-        )}
-        {/* "ואם יש זמן" רק אחרי הפרסום. לפני זה יש משימה אחת — הצעדים שלמעלה. */}
-        {/* "ואם יש זמן: לשפר את הדוכן" הוסר מהמסך הזה: מרינה, 11.2026: "המון הנעות לפעולה,
-            לא ברור לילדים". יש כאן רק צעד אחד. מה שחסר מופיע למטה, אחרי שיש הזמנות. */}
-        {/* בלי הזמנות, ההוספה למסך הבית וההתראות יושבות בצעד 5 של FirstSteps */}
-
-        {filtered.length === 0 && orders.length > 0 && (
-          <p className="text-center py-8 text-sm text-[var(--muted)]">אין הזמנות בסינון הזה.</p>
-        )}
-
-        {/* הזמנות שמחכות כבר כמה ימים: "קיבלתם כסף?" בלחיצה אחת */}
-        {filter === "all" && !q && (
-          <StaleOrders
-            orders={orders.filter((o) => isStale(o))}
-            onPaid={(o) => markPaid(o)}
-            onUnpaid={(o) => cancelOrder(o, "unpaid")}
-          />
-        )}
-
-        {/* תזכורת אחת לכל הרשימה, לא בכל כרטיס. ההחלטה "לארוז או לא" נשארת
-            אצלה, אבל לא צריך לקרוא את אותו משפט עשר פעמים. */}
-        {orders.some((o) => o.status === "sent") && (
-          <SafetyTips storeId={store.id} />
-        )}
-
-        {filtered.map((o) => {
+  /** כרטיס הזמנה אחד. קבוצת "מה לעשות" למעלה, ו"הסתיימו" מקופלת למטה */
+  const renderCard = (o: Order) => {
           const done = o.status === "delivered" || o.status === "cancelled";
           // הודעת וואטסאפ אחת, עם ההזמנה והסכום — לא "היי" ריק
           const wa = o.buyer_phone
@@ -570,32 +442,16 @@ export default function OrdersPage() {
             )}
 
             {/* איך זה מגיע אליה ואיך משלמים — שורה לכל דבר, עם תווית */}
-            {(o.buyer_phone || o.wants_shipping != null || o.pay_method) && (
-              <dl className="border-t border-[var(--line)] px-4 py-3.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[13px]" data-testid="order-details">
-                {o.buyer_phone && (
-                  <>
-                    <dt className="text-[var(--muted)]">טלפון</dt>
-                    <dd>
-                      {/* המספר שמור מנורמל (972...), בדיוק מה ש-wa.me צריך */}
-                      <a dir="ltr" className="underline" href={`https://wa.me/${o.buyer_phone}`}>{displayPhone(o.buyer_phone)}</a>
-                    </dd>
-                  </>
-                )}
+            {/* איך מגיע ואיך משלמים, בשורה אחת. הטלפון ירד: כפתור הוואטסאפ למטה
+                הוא אותו מספר */}
+            {(o.wants_shipping != null || o.pay_method) && (
+              <p className="border-t border-[var(--line)] px-4 py-3 text-[13px]" data-testid="order-details">
                 {o.wants_shipping != null && (
-                  <>
-                    <dt className="text-[var(--muted)]">{o.wants_shipping ? "משלוח" : "מסירה"}</dt>
-                    <dd className="min-w-0">
-                      {o.wants_shipping ? (o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "משלוח") : "איסוף מהדוכן"}
-                    </dd>
-                  </>
+                  <span>{o.wants_shipping ? `משלוח: ${o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "בלי כתובת"}` : "איסוף מהדוכן"}</span>
                 )}
-                {o.pay_method && (
-                  <>
-                    <dt className="text-[var(--muted)]">תשלום</dt>
-                    <dd>{PAY_LABEL[o.pay_method] ?? o.pay_method}</dd>
-                  </>
-                )}
-              </dl>
+                {o.wants_shipping != null && o.pay_method && <span className="text-[var(--faint)]"> · </span>}
+                {o.pay_method && <span>תשלום ב{PAY_LABEL[o.pay_method] ?? o.pay_method}</span>}
+              </p>
             )}
 
             <div className="px-4 [&:not(:empty)]:pb-3">
@@ -667,12 +523,22 @@ export default function OrdersPage() {
 
             {/* פעולות: אחת ראשית, וואטסאפ אחד (עם ההודעה), וביטול קטן בצד */}
             {(o.status === "sent" || o.status === "paid") && (
+              /* מה הצעד הבא, במילים. "שולם"/"נמסר" על הכפתור נקראו כמו מצב
+                 ולא כמו פעולה (מרינה, 12.2026: "תעבור על מסך ההזמנות") */
+              <p className="px-4 pb-2 text-[12.5px] text-[var(--muted)]" data-testid="order-next">
+                {o.status === "sent"
+                  ? "הבא: בודקים בביט או בפייבוקס שהכסף הגיע."
+                  : "הבא: מוסרים את ההזמנה, עם הורה או חבר."}
+              </p>
+            )}
+            {(o.status === "sent" || o.status === "paid") && (
               <div className="flex gap-2.5 px-4 pb-4">
                 <button
                   onClick={(e) => (o.status === "sent" ? markPaid(o) : markDelivered(o, e))}
                   className="flex-1 bg-[var(--ink)] text-white py-2.5 min-h-11 text-[13px] font-bold"
+                  data-testid={o.status === "sent" ? "order-paid" : "order-delivered"}
                 >
-                  {o.status === "sent" ? "שולם" : "נמסר"}
+                  {o.status === "sent" ? "קיבלתי את הכסף ✓" : "מסרתי ✓"}
                 </button>
                 {wa ? (
                   <a
@@ -789,7 +655,147 @@ export default function OrdersPage() {
             </div>
           </article>
           );
-        })}
+  };
+
+  return (
+    <div>
+      <header className="bg-[var(--canvas)] px-gutter pt-6 pb-4 border-b border-[var(--line)] flex items-start justify-between">
+        <div>
+          <h1 className="text-[20px] font-bold">הזמנות</h1>
+          {/* דוכן בלי הזמנות: בלי שורת משנה, כדי שיישאר רק הצעד הבא (מרינה: "המון רעש") */}
+          {orders.length > 0 && (
+          <p className="text-[13px] text-[var(--muted)] mt-0.5" data-testid="orders-subtitle">
+            {newCount
+              ? newCount === 1
+                ? "הזמנה חדשה אחת מחכה לטיפול"
+                : `${newCount} הזמנות חדשות מחכות לטיפול`
+              : orders.length
+                ? "אין הזמנות חדשות שמחכות לטיפול"
+                : "כאן יופיעו ההזמנות שמגיעות מהדוכן"}
+          </p>
+          )}
+        </div>
+        <WhatsNew />
+      </header>
+
+      {/* מה חדש בדוכן — לדוכנים ותיקים, עד שסוגרים */}
+      <WhatsNewBanner createdAt={store.created_at} />
+      {/* "מי מסתכל" עבר ל"עוד בדוכן", מתחת לרשימה: ההזמנות קודם */}
+
+      {/* החנות עוד לא פורסמה. כשאין הזמנות זה צעד במסלול "ככה הדוכן מתחיל
+          לעבוד" למטה, ולכן הבאנר מופיע רק כשכבר יש הזמנות (למשל אחרי ביטול פרסום) */}
+      {!store.activated_at && orders.length > 0 && (
+        <a
+          href="/activate"
+          className="block mx-gutter mt-3 bg-[var(--ink)] text-white p-3.5"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <div className="text-[13.5px] font-bold">
+                <span data-testid="store-state-banner">{store.payment_claimed_at ? "התשלום בבדיקה" : "הדוכן שלכם בתצוגה מקדימה"}</span>
+              </div>
+              <div className="text-[12.5px] opacity-70 leading-relaxed">
+                {store.payment_claimed_at
+                  ? "סימנתם שהתשלום נשלח. אחרי שנבדוק שהגיע, הדוכן ייפתח להזמנות."
+                  : "הלינק כבר עובד ואפשר לשלוח אותו. כדי לקבל הזמנות צריך לפרסם את הדוכן →"}
+              </div>
+            </div>
+          </div>
+        </a>
+      )}
+
+      {/* הקופה שלי — שורה אחת. היו כאן שני ריבועים גדולים לפני ההזמנה הראשונה;
+          הפירוט המלא ב"החודש בדוכן" למטה */}
+      {revenue > 0 && (
+        <p className="mx-gutter mt-4 text-[13.5px]" data-testid="orders-summary">
+          <b className="text-[16px]">{money(revenue)}</b> נכנסו ממכירות
+          <span className="text-[var(--muted)]"> · {sold.length === 1 ? "הזמנה אחת שולמה" : `${sold.length} הזמנות שולמו`}</span>
+        </p>
+      )}
+
+      {/* התראה על כל הזמנה, למי שעוד אין לו (alerts-nudge.tsx) */}
+      {store.activated_at && orders.length > 0 && <AlertsNudge storeId={store.id} />}
+      {/* חיפוש — מופיע רק כשיש מספיק הזמנות בשביל שיהיה בו טעם */}
+      {orders.length >= 5 && (
+        <div className="px-gutter pt-5">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="חיפוש לפי שם, מספר הזמנה או מוצר"
+            aria-label="חיפוש בהזמנות"
+            className="w-full border border-[var(--line)] bg-white px-3.5 py-3 text-[13.5px]"
+          />
+        </div>
+      )}
+
+      {/* סינון */}
+      {orders.length > 0 && (
+        <div className="flex gap-2.5 px-gutter pt-5 overflow-x-auto">
+          {FILTERS.map((f) => {
+            const count =
+              f.key === "all" ? orders.length : orders.filter((o) => o.status === f.key).length;
+            if (f.key !== "all" && count === 0) return null;
+            return (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className={`px-3.5 py-2 text-[12.5px] font-medium whitespace-nowrap border ${
+                  filter === f.key
+                    ? "bg-[var(--ink)] text-white border-[var(--ink)]"
+                    : "bg-white text-[var(--muted)] border-[var(--line)]"
+                }`}
+              >
+                {f.label} · {count}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="px-gutter pt-5 pb-8 flex flex-col gap-5">
+        {/* "להוסיף למסך הבית" יושב כאן ולא בהגדרות: זה המסך שהיא פותחת
+            הכי הרבה, וזה הרגע שבו כדאי לה שיהיה לזה קיצור. הכרטיס נעלם
+            לבד כשהאפליקציה כבר במסך הבית, או כשסוגרים אותו. */}
+
+        {/* אין הזמנות: מסלול ברור, צעד אחרי צעד, במקום מסך ריק */}
+        {orders.length === 0 && (
+          <FirstSteps store={store} link={link} shareText={shareText} onCopied={() => showToast("הלינק הועתק")} />
+        )}
+        {/* "ואם יש זמן" רק אחרי הפרסום. לפני זה יש משימה אחת — הצעדים שלמעלה. */}
+        {/* "ואם יש זמן: לשפר את הדוכן" הוסר מהמסך הזה: מרינה, 11.2026: "המון הנעות לפעולה,
+            לא ברור לילדים". יש כאן רק צעד אחד. מה שחסר מופיע למטה, אחרי שיש הזמנות. */}
+        {/* בלי הזמנות, ההוספה למסך הבית וההתראות יושבות בצעד 5 של FirstSteps */}
+
+        {filtered.length === 0 && orders.length > 0 && (
+          <p className="text-center py-8 text-sm text-[var(--muted)]">אין הזמנות בסינון הזה.</p>
+        )}
+
+        {/* הזמנות שמחכות כבר כמה ימים: "קיבלתם כסף?" בלחיצה אחת */}
+        {filter === "all" && !q && (
+          <StaleOrders
+            orders={orders.filter((o) => isStale(o))}
+            onPaid={(o) => markPaid(o)}
+            onUnpaid={(o) => cancelOrder(o, "unpaid")}
+          />
+        )}
+
+        {/* תזכורת אחת לכל הרשימה, לא בכל כרטיס. ההחלטה "לארוז או לא" נשארת
+            אצלה, אבל לא צריך לקרוא את אותו משפט עשר פעמים. */}
+        {orders.some((o) => o.status === "sent") && (
+          <SafetyTips storeId={store.id} />
+        )}
+
+        {active.map(renderCard)}
+
+        {closed.length > 0 && (
+          <details className="border border-[var(--line)] bg-white" data-testid="orders-done">
+            <summary className="min-h-12 px-4 flex items-center justify-between text-[14px] font-bold cursor-pointer">
+              <span>הסתיימו · {closed.length}</span>
+              <span className="text-[12px] font-normal text-[var(--muted)]">נמסרו או בוטלו</span>
+            </summary>
+            <div className="flex flex-col gap-4 p-3 pt-0">{closed.map(renderCard)}</div>
+          </details>
+        )}
       </div>
 
       {/* מרינה, 11.2026: "כל המסכים האלו מאוד עמוסים ומורכבים לילדה". ההזמנות
@@ -799,6 +805,8 @@ export default function OrdersPage() {
         <div className="pb-6" data-testid="orders-more">
           <h2 className="px-gutter text-[14px] font-bold text-[var(--muted)] mt-2">עוד בדוכן</h2>
           {/* החודש בדוכן: סיכום קטן, ולשלוח להורים */}
+          {/* מי מסתכל — מהרגע שהדוכן פתוח לקונים */}
+          {store.activated_at && <StatsPeek storeId={store.id} />}
           <MonthReport orders={orders} storeName={store.display_name} />
           {/* השוק של העיר (0077, market-entry.tsx) */}
           {store.activated_at && <MarketEntry storeId={store.id} />}

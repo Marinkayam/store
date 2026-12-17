@@ -164,7 +164,7 @@ const ordRes = await fetch(`${BASE}/api/orders`, {
 const ord = await ordRes.json();
 check("הזמנה בדוכן המשותף עוברת", ordRes.status === 200, JSON.stringify(ord).slice(0, 80));
 await p1.page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
-await p1.page.locator(`div:has-text('#${ord.orderNumber}') >> button:has-text('שולם')`).first().click();
+await p1.page.locator("[data-testid=order-card]", { hasText: `#${ord.orderNumber}` }).locator("[data-testid=order-paid]").first().click();
 await p1.page.waitForTimeout(1200);
 check("השותף/ה מסמן/ת 'שולם'", (await db.query("select status from orders where store_id=$1 and order_number=$2", [store.id, ord.orderNumber])).rows[0].status === "paid");
 
