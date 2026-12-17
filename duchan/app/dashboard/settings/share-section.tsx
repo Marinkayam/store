@@ -58,7 +58,7 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
           <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-[20rem]">
             {store.payment_claimed_at
               ? "התשלום בבדיקה. ברגע שהכסף מגיע, הדוכן נפתח ואפשר לשתף אותו."
-              : `אי אפשר לשתף עדיין. ${HOW_IT_OPENS}`}
+              : HOW_IT_OPENS}
           </p>
         </div>
         <a
