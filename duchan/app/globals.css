@@ -845,17 +845,41 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
   .pw-coin { opacity: 1; }
 }
 
-/* ── "מה זה דוכן?" בכרטיסים (app/what/page.tsx) ── */
-.what-in { animation: what-in .35s ease-out both; }
-@keyframes what-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
-.what-pop { animation: what-pop .4s ease-out both; }
-@keyframes what-pop { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
-.what-ring { animation: what-ring 1.6s ease-in-out infinite; }
-@keyframes what-ring { 0%, 60%, 100% { rotate: 0deg; } 10%, 30% { rotate: -12deg; } 20%, 40% { rotate: 12deg; } }
-.what-swing { transform-box: view-box; animation: what-swing 2.4s ease-in-out infinite; }
-@keyframes what-swing { 0%, 100% { translate: -50px 0; } 50% { translate: 50px 0; } }
-.what-coin { animation: what-bob 1.2s ease-in-out infinite; }
-@keyframes what-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+/* ── "מה זה דוכן?" בכרטיסים (app/what/page.tsx) ──
+   מרינה, 17.12.2026: "תגדיל את האנימציות ותוסיף קונפטי בסוף" */
+.what-in { animation: what-in .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes what-in { from { opacity: 0; translate: 0 36px; scale: .82; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.what-pop { animation: what-pop .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes what-pop { from { opacity: 0; scale: .4; translate: 0 18px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+.what-ring { transform-origin: 50% 10%; animation: what-ring 1.4s ease-in-out infinite; }
+@keyframes what-ring {
+  0%, 55%, 100% { rotate: 0deg; scale: 1; }
+  8% { rotate: -24deg; scale: 1.15; }
+  18% { rotate: 22deg; scale: 1.15; }
+  28% { rotate: -16deg; scale: 1.1; }
+  38% { rotate: 12deg; scale: 1.05; }
+  46% { rotate: -6deg; }
+}
+.what-swing { transform-box: view-box; transform-origin: 120px 140px; animation: what-swing 2s ease-in-out infinite; }
+@keyframes what-swing {
+  0%, 100% { translate: -70px 0; rotate: -10deg; }
+  25% { translate: 0 -18px; rotate: 0deg; }
+  50% { translate: 70px 0; rotate: 10deg; }
+  75% { translate: 0 -18px; rotate: 0deg; }
+}
+.what-coin { transform-box: fill-box; transform-origin: center; animation: what-bob .9s ease-in-out infinite; }
+@keyframes what-bob { 0%, 100% { translate: 0 0; scale: 1; } 50% { translate: 0 -22px; scale: 1.15; } }
+.what-confetti {
+  position: fixed; top: -14px; width: 9px; height: 14px; z-index: 60; pointer-events: none;
+  animation-name: what-fall; animation-timing-function: cubic-bezier(.3, .6, .6, 1); animation-fill-mode: both;
+}
+@keyframes what-fall {
+  from { translate: 0 0; rotate: 0deg; opacity: 1; }
+  80% { opacity: 1; }
+  to { translate: var(--drift, 0) 105vh; rotate: var(--spin, 540deg); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .what-in, .what-pop, .what-ring, .what-swing, .what-coin { animation: none; }
+  .what-confetti { display: none; }
 }
+
