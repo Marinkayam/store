@@ -2053,7 +2053,8 @@ export default function StoreView({
               </button>
               <p className="text-[12px] opacity-75 mt-2 leading-relaxed">
                 פותחים את {payTarget.method === "bit" ? "ביט" : "פייבוקס"} → העברה →
-                מדביקים את המספר → ₪{formatPrice(confirmed.total)}
+                מדביקים את המספר → ₪{formatPrice(confirmed.total)}.
+                {" "}השם שיופיע יכול להיות של ההורה של בעלי הדוכן.
               </p>
             </div>
           ) : null}
