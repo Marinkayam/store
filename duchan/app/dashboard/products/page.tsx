@@ -175,6 +175,12 @@ export default function ProductsPage() {
   const [catSorting, setCatSorting] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
   const [edit, setEdit] = useState<EditState | null>(null);
+  /* אישור "בחינם" כשהמחיר 0. מוצר שכבר שמור בחינם נחשב מאושר */
+  const [freeOk, setFreeOk] = useState(false);
+  useEffect(() => {
+    setFreeOk(!!edit?.id && Number(edit?.price) === 0 && edit?.price !== "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edit ? edit.id ?? "new" : null]);
   /* "עוד אפשרויות" בעורך — סגור כברירת מחדל. מי שפתחה פעם אחת (מוכרת
      ותיקה שמשתמשת בדרופים, צבעים, קטגוריות) תמצא אותו פתוח גם בפעם הבאה. */
   const [moreOpen, setMoreOpen] = useState(false);
@@ -682,6 +688,12 @@ export default function ProductsPage() {
   /* ---------- שמירה ---------- */
   async function save() {
     if (!edit || !store || busy || videoPrep) return;
+    // 0 בטעות לא נשמר כ"בחינם" בשקט: קודם עונים על "בחינם?"
+    if (edit.price !== "" && Number(edit.price) === 0 && !freeOk) {
+      showToast("המחיר 0. זה בחינם? לבחור כן, או לתקן את המחיר");
+      document.getElementById("ed-price")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     // דרופ: בודקים את הזמן לפני שמעלים מדיה — זמן שעבר היה פותח את המוצר מיד
     if (edit.dropOn) {
       const problem = dropProblem(edit.dropInput);
@@ -1062,7 +1074,15 @@ export default function ProductsPage() {
               className={`bg-white border border-[var(--line)] p-4 flex gap-4 items-center text-right max-[340px]:p-3 max-[340px]:gap-2.5 cursor-pointer ${out || hidden ? "opacity-60" : ""}`}
             >
               <div className="w-[72px] h-[72px] max-[340px]:w-12 max-[340px]:h-12 shrink-0 bg-[var(--canvas)] flex items-center justify-center text-3xl overflow-hidden relative">
-                {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : <Icon name="bag" size={20} />}
+                {img ? (
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  /* בלי תמונה: ריבוע ריק לא אמר כלום. מוצר עם תמונה נמכר הרבה יותר */
+                  <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 border-[1.5px] border-dashed border-[var(--warn-line)] bg-[var(--warn-bg)] text-[var(--warn-ink)]" data-testid="row-no-photo">
+                    <Icon name="camera" size={20} tone="none" />
+                    <span className="text-[10.5px] font-bold leading-none">להוסיף תמונה</span>
+                  </span>
+                )}
                 {p.video_key && (
                   <span className="absolute bottom-0.5 left-1 text-[9px] bg-black/60 text-white px-1">וידאו</span>
                 )}
@@ -1404,16 +1424,27 @@ export default function ProductsPage() {
                     className="w-full border border-[var(--line)] px-3 py-3 pl-8 text-[15px]" />
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-[var(--muted)]" aria-hidden>₪</span>
                 </div>
-                {/* בחינם = מחיר 0. בדוכן כתוב "בחינם" במקום ₪0 */}
-                <button
-                  type="button"
-                  onClick={() => setEdit((s) => s && { ...s, price: s.price === "0" ? "" : "0" })}
-                  aria-pressed={edit.price === "0"}
-                  data-testid="price-free"
-                  className={`mt-2 min-h-11 px-3 text-[13px] font-medium border ${edit.price === "0" ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)]"}`}
-                >
-                  {edit.price === "0" ? "בחינם ✓" : "בחינם"}
-                </button>
+                {/* בחינם = מחיר 0, ובדוכן כתוב "בחינם" במקום ₪0. מרינה, 12.2026:
+                    "אם מסמנים 0 זה שואל אם בחינם" — בלי כפתור נפרד, שאלה כשמקלידים 0 */}
+                {edit.price !== "" && Number(edit.price) === 0 && (
+                  freeOk ? (
+                    <p className="mt-2 text-[12.5px] font-bold text-[var(--ok-ink)]" data-testid="price-free-ok">
+                      ✓ בחינם. בדוכן יופיע &quot;בחינם&quot;.
+                    </p>
+                  ) : (
+                    <div className="mt-2 border border-[var(--warn-line)] bg-[var(--warn-bg)] p-2.5" data-testid="price-free-ask">
+                      <div className="text-[13px] font-bold">בחינם?</div>
+                      <div className="flex gap-2 mt-1.5">
+                        <button type="button" onClick={() => setFreeOk(true)} className="min-h-10 px-3 bg-[var(--ink)] text-white text-[13px] font-bold" data-testid="price-free-yes">
+                          כן, בחינם
+                        </button>
+                        <button type="button" onClick={() => setEdit((s) => s && { ...s, price: "" })} className="min-h-10 px-3 border border-[var(--line)] bg-white text-[13px]" data-testid="price-free-no">
+                          לא, לתקן
+                        </button>
+                      </div>
+                    </div>
+                  )
+                )}
               </div>
               <div className="shrink-0">
                 <div className="block text-[13px] font-medium mb-1.5">כמה יש לכם?</div>
@@ -1941,6 +1972,19 @@ export default function ProductsPage() {
             </div>
             </div>
 
+            {/* שכפול ומחיקה: קישורים בסוף הטופס ולא עוד שני כפתורים קבועים בתחתית.
+                שלושה כפתורים קבועים תפסו רבע מסך, והשאירו מעט מקום לטופס
+                (מרינה, 12.2026: "תעבור על מסך המוצרים") */}
+            {edit.id && (
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] mt-2 pt-2 pb-1 text-[13px]" data-testid="editor-extra-actions">
+                <button onClick={duplicateProduct} className="underline min-h-11 inline-flex items-center" data-testid="product-duplicate">
+                  שכפול המוצר
+                </button>
+                <button onClick={softDelete} className="underline text-[var(--danger)] min-h-11 inline-flex items-center" data-testid="product-delete">
+                  מחיקת המוצר
+                </button>
+              </div>
+            )}
           </div>
 
           {/* קבועה בתחתית ולא בתוך הגלילה — כדי שהצעד הבא לא ייעלם מתחת למסך.
@@ -1951,18 +1995,6 @@ export default function ProductsPage() {
               className="w-full bg-[var(--ink)] text-white py-3 text-sm font-bold disabled:opacity-50">
               {busy ? "שומרים…" : videoPrep ? "מכינים את הסרטון…" : "שמירה"}
             </button>
-            {edit.id && (
-              <>
-                <button onClick={duplicateProduct}
-                  className="w-full mt-2 border border-[var(--line)] py-2.5 text-sm">
-                  שכפול המוצר
-                </button>
-                <button onClick={softDelete}
-                  className="w-full mt-2 border border-[var(--danger-line)] text-[var(--danger)] py-2.5 text-sm">
-                  מחיקת המוצר
-                </button>
-              </>
-            )}
           </div>
           </div>
         </>
@@ -1986,7 +2018,15 @@ export default function ProductsPage() {
               return (
                 <div key={p.id} className="flex gap-3 items-center py-2 border-b border-[var(--line)] last:border-0">
                   <div className="w-10 h-10 bg-[var(--canvas)] flex items-center justify-center text-lg overflow-hidden">
-                    {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : <Icon name="bag" size={20} />}
+                    {img ? (
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  /* בלי תמונה: ריבוע ריק לא אמר כלום. מוצר עם תמונה נמכר הרבה יותר */
+                  <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 border-[1.5px] border-dashed border-[var(--warn-line)] bg-[var(--warn-bg)] text-[var(--warn-ink)]" data-testid="row-no-photo">
+                    <Icon name="camera" size={20} tone="none" />
+                    <span className="text-[10.5px] font-bold leading-none">להוסיף תמונה</span>
+                  </span>
+                )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium truncate">{p.name}</div>
