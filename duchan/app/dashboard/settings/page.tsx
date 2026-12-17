@@ -48,11 +48,11 @@ const SECTIONS = {
   products: { icon: "star", title: "המוצרים בדוכן", intro: "מה מופיע בראש הדוכן, ומה קורה כשמשהו נגמר." },
   promo: { icon: "megaphone", title: "הודעה לקונים", intro: "מבצע, מתנה או עדכון. מופיע בדוכן מתחת לשם." },
   coupons: { icon: "gift", title: "קופונים", intro: "יוצרים כאן קוד הנחה, ושולחים אותו לחברים." },
-  payment: { icon: "coins", title: "איך משלמים לי", intro: "ביט, פייבוקס או מזומן, ולאן מעבירים." },
+  payment: { icon: "coins", title: "איך משלמים לי", intro: "מסמנים איך אפשר לשלם לכם." },
   shipping: { icon: "box", title: "משלוחים", intro: "רק מסירה ביד, או גם משלוח, ובכמה." },
   order: { icon: "chat", title: "איך מגיעה הזמנה", intro: "ככה נראית הזמנה שמגיעה אליכם בוואטסאפ. אין כאן מה למלא." },
   app: { icon: "bell", title: "אפליקציה בטלפון", intro: "הדוכן כאייקון במסך הבית, עם הוראות שמתאימות לטלפון שלכם." },
-  details: { icon: "phone", title: "הפרטים שלי", intro: "הטלפון שקונים כותבים אליו, וקצת עליכם. בלי כתובת מגורים." },
+  details: { icon: "phone", title: "הפרטים שלי", intro: "" },
   team: { icon: "heart", title: "לנהל ביחד", intro: "לא חובה. אפשר לנהל יחד עם חברים, אח או אחות, וכל אחד נכנס עם הטלפון שלו." },
 } as const;
 type SectionKey = keyof typeof SECTIONS;
@@ -1481,41 +1481,37 @@ export default function SettingsPage() {
             <>
         {/* איך משלמים לי — הכסף של הילדה. לא קשור לתשלום ההקמה לדוכן. */}
         <div id="payment" className="scroll-mt-14">
-          <div className="text-[13px] font-bold">איך אפשר לשלם לכם?</div>
-          <p className="text-[12px] text-[var(--muted)] leading-relaxed mt-0.5">
-            מה שמסומן מופיע לקונים לפני ההזמנה וגם בהודעה. הכסף עובר ישירות
-            אליכם. דוכן לא נוגע בו ולא לוקח עמלה.
-          </p>
+          <p className="text-[13px] font-semibold" data-testid="pay-no-fee">הכסף מגיע ישר אליכם. דוכן לא לוקח עמלה.</p>
           {/* כל אמצעי בשורה משלו. מסמנים ✓ — ומתחתיו נפתח "לאן מעבירים?".
               מה שלא סומן לא מציג שדות (מרינה: "אם לוחצים על הצ'ק בוקס אז
               נפתחת התיבה"). מזומן לא צריך פרטים. */}
           <div className="flex flex-col mt-2.5 border-t border-[var(--line)]">
             {([
-              ["payout_bit", "ביט", "מספר או לינק"],
-              ["payout_paybox", "פייבוקס", "מספר או לינק"],
-              ["payout_cash", "מזומן", "במסירה, פנים אל פנים"],
+              ["payout_bit", "ביט", ""],
+              ["payout_paybox", "פייבוקס", ""],
+              ["payout_cash", "מזומן", "ביד, במסירה"],
             ] as const).map(([key, label, hint]) => (
               <div key={key} className="border-b border-[var(--line)]">
               <button
                 onClick={() => { setPayout({ ...payout, [key]: !payout[key] }); setDirty(true); }}
                 aria-pressed={payout[key]}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-right min-h-11"
+                className="w-full flex items-center gap-3 px-1 py-3 text-right min-h-12"
               >
                 <span className={`w-5 h-5 shrink-0 flex items-center justify-center text-[12px] ${
                   payout[key] ? "bg-[var(--ink)] text-white" : "border-[1.5px] border-[#C9C2B6] bg-white"
                 }`}>
                   {payout[key] ? "✓" : ""}
                 </span>
-                <span className="text-[13px] font-medium flex-1">{label}</span>
+                <span className="text-[14px] font-medium flex-1">{label}</span>
                 <span className="text-[12px] text-[var(--muted)]">{hint}</span>
               </button>
               {key === "payout_bit" && payout.payout_bit && (
-                <div className="px-3 pb-3" data-testid="bit-details">
-                  <div className="text-[12px] font-bold mb-1.5">לאן מעבירים בביט?</div>
+                <div className="px-1 pb-3" data-testid="bit-details">
+                  <label className="block text-[12px] text-[var(--muted)] mb-1">המספר שלכם בביט</label>
                   <input
                     value={payout.payout_bit_phone ?? ""}
                     onChange={(e) => { setPayout({ ...payout, payout_bit_phone: e.target.value }); setDirty(true); }}
-                    placeholder="מספר הביט, למשל 050-1234567"
+                    placeholder="050-1234567"
                     aria-label="מספר ביט"
                     inputMode="tel"
                     dir="ltr"
@@ -1528,7 +1524,7 @@ export default function SettingsPage() {
                   <input
                     value={payout.payout_bit_link ?? ""}
                     onChange={(e) => { setPayout({ ...payout, payout_bit_link: e.target.value }); setDirty(true); }}
-                    placeholder="או לינק מאפליקציית ביט (אם יש)"
+                    placeholder="לינק מביט (לא חובה)"
                     aria-label="לינק ביט"
                     dir="ltr"
                     maxLength={200}
@@ -1546,18 +1542,15 @@ export default function SettingsPage() {
                     myPhone={localPhone(phone)}
                     onUseMine={(v) => { setPayout({ ...payout, payout_bit_phone: v }); setDirty(true); }}
                   />
-                  <p className="text-[11.5px] text-[var(--muted)] mt-1.5 leading-relaxed">
-                    מספיק מספר. לינק מ&quot;בקשת תשלום&quot; פותח את האפליקציה ישר. אם יש, עדיף.
-                  </p>
                 </div>
               )}
               {key === "payout_paybox" && payout.payout_paybox && (
-                <div className="px-3 pb-3" data-testid="paybox-details">
-                  <div className="text-[12px] font-bold mb-1.5">לאן מעבירים בפייבוקס?</div>
+                <div className="px-1 pb-3" data-testid="paybox-details">
+                  <label className="block text-[12px] text-[var(--muted)] mb-1">המספר שלכם בפייבוקס</label>
                   <input
                     value={payout.payout_paybox_phone ?? ""}
                     onChange={(e) => { setPayout({ ...payout, payout_paybox_phone: e.target.value }); setDirty(true); }}
-                    placeholder="מספר הפייבוקס, למשל 052-7654321"
+                    placeholder="052-7654321"
                     aria-label="מספר פייבוקס"
                     inputMode="tel"
                     dir="ltr"
@@ -1570,7 +1563,7 @@ export default function SettingsPage() {
                   <input
                     value={payout.payout_paybox_link ?? ""}
                     onChange={(e) => { setPayout({ ...payout, payout_paybox_link: e.target.value }); setDirty(true); }}
-                    placeholder="או לינק מאפליקציית פייבוקס (אם יש)"
+                    placeholder="לינק מפייבוקס (לא חובה)"
                     aria-label="לינק פייבוקס"
                     dir="ltr"
                     maxLength={200}
@@ -1588,9 +1581,6 @@ export default function SettingsPage() {
                     myPhone={localPhone(phone)}
                     onUseMine={(v) => { setPayout({ ...payout, payout_paybox_phone: v }); setDirty(true); }}
                   />
-                  <p className="text-[11.5px] text-[var(--muted)] mt-1.5 leading-relaxed">
-                    מספיק מספר. לינק מ&quot;בקשת תשלום&quot; פותח את האפליקציה ישר. אם יש, עדיף.
-                  </p>
                 </div>
               )}
               </div>
@@ -1602,16 +1592,14 @@ export default function SettingsPage() {
             onClick={() => { setPayout({ ...payout, payout_whatsapp: !payout.payout_whatsapp }); setDirty(true); }}
             aria-pressed={payout.payout_whatsapp}
             aria-label="לסגור תשלום בוואטסאפ"
-            className="w-full flex items-center gap-2.5 border-b border-[var(--line)] px-3 py-3 text-right"
+            className="w-full flex items-center gap-3 border-b border-[var(--line)] px-1 py-3 text-right min-h-12"
           >
             <span className={`w-5 h-5 shrink-0 border-[1.5px] flex items-center justify-center text-[12px] ${
               payout.payout_whatsapp ? "bg-[var(--ink)] border-[var(--ink)] text-white" : "border-[#C9C2B6] bg-white"
             }`} aria-hidden>{payout.payout_whatsapp ? "✓" : ""}</span>
             <span className="flex-1">
-              <span className="block text-[13px] font-medium">לסגור תשלום בוואטסאפ</span>
-              <span className="block text-[12px] text-[var(--muted)] mt-0.5">
-                הקונים יקבלו כפתור שפותח איתכם שיחה, ותסכמו ביחד איך משלמים.
-              </span>
+              <span className="block text-[14px] font-medium">מסכמים בוואטסאפ</span>
+              <span className="block text-[12px] text-[var(--muted)] mt-0.5">מדברים עם הקונה ומחליטים יחד</span>
             </span>
           </button>
 
@@ -1620,7 +1608,7 @@ export default function SettingsPage() {
               בדיוק מה שאסור שיישב בהודעה. */}
           {!payout.payout_bit && !payout.payout_paybox && !payout.payout_cash && (
             <p className="text-[12px] text-[var(--warn-ink)] mt-1.5">
-              לא סומן כלום, הקונים יצטרכו לשאול אתכם בוואטסאפ איך לשלם.
+              עוד לא סימנתם. הקונים ישאלו אתכם בוואטסאפ איך לשלם.
             </p>
           )}
         </div>
@@ -1713,54 +1701,55 @@ export default function SettingsPage() {
             הטלפון ישב קודם לבדו באמצע המסך עם רווחים גדולים סביבו ובלי
             להסביר למה הוא שם. העיר מופיעה כאן וגם על הדוכן למעלה, ושתי
             התיבות קשורות לאותו ערך — מה שמקלידים בזו מתעדכן בזו. */}
-        <div id="about" className="scroll-mt-14">
-          <label className="block text-[12px] text-[var(--muted)] mb-1">
-            הטלפון שלכם בוואטסאפ, לשם קונים כותבים על הזמנות
-          </label>
-          <input
-            value={phone}
-            inputMode="tel"
-            dir="ltr"
-            aria-label="טלפון וואטסאפ"
-            onChange={(e) => { setPhone(e.target.value); setDirty(true); }}
-            className="w-full border border-[var(--line)] bg-white px-3 py-2.5 text-[13px] text-right text-[var(--ink)]"
-          />
-          {normalizePhone(phone) && (
-            <a
-              href={`https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent("בדיקה מהדוכן 🙂")}`}
-              target="_blank"
-              rel="noreferrer"
-              className="block text-[12px] text-[var(--ok-ink)] underline mt-1"
-            >
-              בדיקה: פתיחת וואטסאפ למספר {displayPhone(normalizePhone(phone)!)}
-            </a>
-          )}
-
-          <div className="flex gap-2 mt-3">
-            <div className="w-24">
-              <label className="block text-[12px] text-[var(--muted)] mb-1">גיל</label>
-              <input
-                value={info.age}
-                onChange={(e) => { setInfo({ ...info, age: e.target.value.replace(/\D/g, "").slice(0, 2) }); setDirty(true); }}
-                placeholder="11"
-                inputMode="numeric"
-                maxLength={2}
-                aria-label="גיל"
-                className="w-full border border-[var(--line)] px-3 py-2.5 text-[13px]"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <CityPicker
-                value={info.cityId}
-                onChange={(id) => { setInfo((cur) => ({ ...cur, cityId: id })); setDirty(true); }}
-              />
-            </div>
+        <div id="about" className="scroll-mt-14 flex flex-col gap-5">
+          <div>
+            <label className="block text-[13px] font-semibold mb-1">הוואטסאפ שלכם</label>
+            <input
+              value={phone}
+              inputMode="tel"
+              dir="ltr"
+              aria-label="טלפון וואטסאפ"
+              onChange={(e) => { setPhone(e.target.value); setDirty(true); }}
+              className="w-full border border-[var(--line)] bg-white px-3 py-2.5 text-[14px] text-right text-[var(--ink)]"
+            />
+            <p className="text-[12px] text-[var(--muted)] mt-1">
+              לכאן מגיעות ההזמנות.{" "}
+              {normalizePhone(phone) && (
+                <a
+                  href={`https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent("בדיקה מהדוכן")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--ok-ink)] underline"
+                >
+                  לבדוק שזה המספר הנכון
+                </a>
+              )}
+            </p>
           </div>
-          <p className="text-[12px] text-[var(--muted)] leading-relaxed mt-1.5">
-            הגיל לא מופיע בדוכן, והקונים לא רואים אותו. העיר כן מופיעה, למעלה
-            מתחת לשם, כדי שהקונים ידעו אם המסירה הגיונית. בוחרים אותה מהרשימה.
-            כתובת לא מבקשים אף פעם.
-          </p>
+
+          <div>
+            <CityPicker
+              label="העיר שלכם"
+              labelClassName="block text-[13px] font-semibold mb-1"
+              value={info.cityId}
+              onChange={(id) => { setInfo((cur) => ({ ...cur, cityId: id })); setDirty(true); }}
+            />
+            <p className="text-[12px] text-[var(--muted)] mt-1">מופיעה בדוכן. כתובת לא צריך.</p>
+          </div>
+
+          <div>
+            <label className="block text-[13px] font-semibold mb-1">גיל</label>
+            <input
+              value={info.age}
+              onChange={(e) => { setInfo({ ...info, age: e.target.value.replace(/\D/g, "").slice(0, 2) }); setDirty(true); }}
+              placeholder="11"
+              inputMode="numeric"
+              maxLength={2}
+              aria-label="גיל"
+              className="w-24 border border-[var(--line)] px-3 py-2.5 text-[14px]"
+            />
+            <p className="text-[12px] text-[var(--muted)] mt-1">רק אנחנו רואים. לא מופיע בדוכן.</p>
+          </div>
         </div>
 
             </>
@@ -1828,19 +1817,17 @@ function PayDetailsMissing({
 }) {
   if (!show) return null;
   return (
-    <div className="mt-2 border-[1.5px] border-[var(--warn-line)] bg-[var(--warn-bg)] text-[var(--warn-ink)] px-3 py-2.5" data-testid={testid}>
-      <p className="text-[12.5px] font-bold leading-snug">⚠️ עוד לא כתבתם לאן מעבירים</p>
-      <p className="text-[12px] mt-1 leading-relaxed">
-        בלי מספר או לינק, קונים שבוחרים {method} לא יוכלו לשלם ישר, ויצטרכו לשאול אתכם בוואטסאפ.
-      </p>
+    <div className="mt-2 bg-[var(--warn-bg)] text-[var(--warn-ink)] px-3 py-2.5" data-testid={testid}>
+      <p className="text-[12.5px] font-bold leading-snug">חסר המספר ב{method}</p>
+      <p className="text-[12px] mt-0.5 leading-relaxed">בלי מספר, הקונים לא יוכלו לשלם ישר.</p>
       {myPhone && (
         <button
           type="button"
           onClick={() => onUseMine(myPhone)}
           data-testid={`${testid}-use-mine`}
-          className="mt-2 w-full bg-white border border-[var(--ink)] text-[var(--ink)] px-3 py-2 text-[12.5px] font-bold"
+          className="mt-1 text-[12.5px] font-bold underline"
         >
-          ה{method} שלי על המספר <bdi dir="ltr">{myPhone.slice(0, 3)}-{myPhone.slice(3)}</bdi>
+          להשתמש במספר שלי, <bdi dir="ltr">{myPhone.slice(0, 3)}-{myPhone.slice(3)}</bdi>
         </button>
       )}
     </div>

@@ -61,7 +61,7 @@ function TipList({ from = 0, to = SAFETY_TIPS.length }: { from?: number; to?: nu
         const i = from + j;
         return (
         <li key={t.title} className="flex gap-3">
-          <span className="w-6 h-6 shrink-0 flex items-center justify-center border border-[var(--line)] text-[12px]" aria-hidden>
+          <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--sub)] text-[12px] font-bold" aria-hidden>
             {i + 1}
           </span>
           <div className="min-w-0">

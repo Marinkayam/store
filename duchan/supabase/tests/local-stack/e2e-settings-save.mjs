@@ -31,7 +31,7 @@ const RESTORE = [
   "featured_title", "show_sold_out", "promo_on", "promo_title", "promo_text",
   "payout_bit", "payout_paybox", "payout_cash", "payout_bit_phone", "payout_paybox_phone",
   "payout_bit_link", "payout_paybox_link", "payout_link", "payout_whatsapp",
-  "ships", "shipping_note", "shipping_price", "city", "city_id", "age", "status", "contact_phone",
+  "ships", "shipping_note", "shipping_price", "city", "city_id", "age", "status", "contact_phone", "away", "away_until",
 ];
 await db.query("update stores set status='active', payout_bit=true, payout_paybox=false, payout_bit_link=null, payout_bit_phone=null, payout_paybox_link=null, payout_paybox_phone=null, payout_link=null, payout_whatsapp=false where id=$1", [orig.id]);
 
@@ -193,13 +193,14 @@ check("ובדאטהבייס המספר הישן נשאר", r.contact_phone === "
 await page.fill("input[aria-label='טלפון וואטסאפ']", "050-123-4567");
 await back();
 
-/* ── 11. פתוח / בהפסקה — מיד ── */
+/* ── 11. פתוח / בחופשה — מיד. "בהפסקה" (status=paused) הוחלף ב"בחופשה"
+   (stores.away): הדוכן נשאר גלוי, רק בלי הזמנות ── */
 await page.click("[data-testid=store-open-off]");
 await page.waitForTimeout(1200);
-check("בהפסקה נשמר מיד", (await row()).status === "paused");
+check("בחופשה נשמר מיד", (await row()).away === true);
 await page.click("[data-testid=store-open-on]");
 await page.waitForTimeout(1200);
-check("ופתוח שוב", (await row()).status === "active");
+check("ופתוח שוב", (await row()).away === false);
 
 check("אין שגיאות ג׳אווהסקריפט", jsErrors.length === 0, jsErrors.join(" | "));
 

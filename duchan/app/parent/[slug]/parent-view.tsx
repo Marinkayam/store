@@ -206,7 +206,7 @@ export default function ParentView(p: {
           {/* מרינה, 17.12.2026: התשלום עובר קודם בביט, בבקשת תשלום שהסכום כבר
               בתוכה. פייבוקס נשאר כדרך שנייה, למי שאין ביט. */}
           {PAY_BIT_FIXED && p.bitUrl ? (
-            <ol className="mt-3 bg-white border border-[var(--line)]">
+            <ol className="mt-3 border-y border-[var(--line)]">
               <Step n={1} title={`לוחצים, וביט נפתח עם בקשה של ₪${p.price}`}>
                 <a href={p.bitUrl} target="_blank" rel="noreferrer" className="mt-2 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold" data-testid="parent-bit">
                   לתשלום ₪{p.price} בביט ←
@@ -223,7 +223,7 @@ export default function ParentView(p: {
               <Step n={3} title="חוזרים לכאן ולוחצים ״שילמנו״" last />
             </ol>
           ) : (
-            <ol className="mt-3 bg-white border border-[var(--line)]">
+            <ol className="mt-3 border-y border-[var(--line)]">
               <Step n={1} title={`לוחצים על הכפתור ונכנסים לקבוצה ״${PAY_PAYBOX_GROUP}״ בפייבוקס`}>
                 {p.payboxUrl && (
                   <a href={p.payboxUrl} target="_blank" rel="noreferrer" className="mt-2 block bg-[var(--ink)] text-white py-3 text-center text-[14px] font-bold" data-testid="parent-paybox">
@@ -281,7 +281,7 @@ export default function ParentView(p: {
           </details>
 
           {/* ── שילמנו ── */}
-          <div className="mt-6 bg-white border-[1.5px] border-[var(--ink)] p-4" data-testid="parent-claim">
+          <div className="mt-6 border-t-[1.5px] border-[var(--ink)] pt-4" data-testid="parent-claim">
             <div className="text-[16px] font-black">שילמתם?</div>
             <p className="text-[13px] text-[var(--muted)] leading-relaxed mt-1">
               לוחצים כאן, ואנחנו בודקים שהכסף הגיע ופותחים את הדוכן.
@@ -374,7 +374,7 @@ function Check({ children }: { children: React.ReactNode }) {
 
 function Step({ n, title, children, last = false }: { n: number; title: string; children?: React.ReactNode; last?: boolean }) {
   return (
-    <li className={`flex gap-3 p-4 ${last ? "" : "border-b border-[var(--line)]"}`}>
+    <li className={`flex gap-3 py-4 px-1 ${last ? "" : "border-b border-[var(--line)]"}`}>
       <span className="w-7 h-7 shrink-0 grid place-items-center bg-[var(--ink)] text-white text-[14px] font-bold" aria-hidden>{n}</span>
       <div className="flex-1 min-w-0">
         <div className="text-[14.5px] font-bold leading-snug">{title}</div>

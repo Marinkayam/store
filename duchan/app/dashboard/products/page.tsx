@@ -1079,7 +1079,7 @@ export default function ProductsPage() {
                   <img src={img} alt="" className="w-full h-full object-cover" />
                 ) : (
                   /* בלי תמונה: ריבוע ריק לא אמר כלום. מוצר עם תמונה נמכר הרבה יותר */
-                  <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 border-[1.5px] border-dashed border-[var(--warn-line)] bg-[var(--warn-bg)] text-[var(--warn-ink)]" data-testid="row-no-photo">
+                  <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-[var(--warn-bg)] text-[var(--warn-ink)]" data-testid="row-no-photo">
                     <Icon name="camera" size={20} tone="none" />
                     <span className="text-[10.5px] font-bold leading-none">להוסיף תמונה</span>
                   </span>
@@ -1164,7 +1164,7 @@ export default function ProductsPage() {
             10.2026: "עמוס"). מי שכבר הגדירה קטגוריות רואה אותן תמיד. */}
         {/* במצב סידור — רק הרשימה, בלי הקטגוריות מעליה */}
         {!sorting && (products.length >= 4 || (store?.categories?.length ?? 0) > 0) && (
-          <div className="bg-white border border-[var(--line)] p-5 mb-2" data-testid="categories-box">
+          <div className="border-t border-[var(--line)] pt-5 mt-2 mb-2" data-testid="categories-box">
             <div className="text-[14px] font-bold mb-1">קטגוריות בדוכן</div>
             <p className="text-[12px] text-[var(--faint)] leading-relaxed mb-4">
               הקונים יוכלו לסנן את הדוכן לפי קטגוריות. אחרי שמוסיפים קטגוריה, בוחרים אותה בעריכה של כל מוצר.
@@ -2043,7 +2043,7 @@ export default function ProductsPage() {
                   <img src={img} alt="" className="w-full h-full object-cover" />
                 ) : (
                   /* בלי תמונה: ריבוע ריק לא אמר כלום. מוצר עם תמונה נמכר הרבה יותר */
-                  <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 border-[1.5px] border-dashed border-[var(--warn-line)] bg-[var(--warn-bg)] text-[var(--warn-ink)]" data-testid="row-no-photo">
+                  <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-[var(--warn-bg)] text-[var(--warn-ink)]" data-testid="row-no-photo">
                     <Icon name="camera" size={20} tone="none" />
                     <span className="text-[10.5px] font-bold leading-none">להוסיף תמונה</span>
                   </span>

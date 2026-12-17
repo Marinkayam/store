@@ -18,11 +18,13 @@ export default function CityPicker({
   onChange,
   label = "עיר או יישוב",
   placeholder = "מתחילים להקליד ובוחרים",
+  labelClassName = "block text-[12px] text-[var(--muted)] mb-1",
 }: {
   value: number | null;
   onChange: (id: number | null) => void;
   label?: string;
   placeholder?: string;
+  labelClassName?: string;
 }) {
   const listId = useId();
   const [text, setText] = useState(localityName(value) ?? "");
@@ -65,7 +67,7 @@ export default function CityPicker({
 
   return (
     <div>
-      <label htmlFor={`${listId}-in`} className="block text-[12px] text-[var(--muted)] mb-1">
+      <label htmlFor={`${listId}-in`} className={labelClassName}>
         {label}
       </label>
       <input
