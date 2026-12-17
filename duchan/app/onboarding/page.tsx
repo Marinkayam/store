@@ -513,8 +513,8 @@ export default function Onboarding() {
             <h1 className="text-[26px] font-black leading-tight mt-1">נפתח דוכן!</h1>
             <p className="t-sub mt-1.5">
               {draft.products.length
-                ? "הוא עדיין פרטי. אפשר להוסיף עוד מוצרים, ואז לפרסם."
-                : "הוא עדיין פרטי. מעלים מוצר אחד, ואז אפשר לפרסם."}
+                ? "הוא עדיין סגור. אפשר להוסיף עוד מוצרים, ואז לפתוח אותו."
+                : "הוא עדיין סגור. מעלים מוצר אחד, ואז אפשר לפתוח אותו."}
             </p>
           </div>
 

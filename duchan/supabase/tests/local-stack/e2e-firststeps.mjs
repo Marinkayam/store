@@ -181,8 +181,10 @@ try {
      (app/dashboard/live-celebration.tsx). הגיליון מכסה את המסך, ולכן צריך
      לסגור אותו לפני שממשיכים. */
   await p.waitForSelector("[data-testid=live-celebration]", { timeout: 15000 });
-  check("אחרי ההפעלה קופץ 'התשלום התקבל, הדוכן באוויר!'",
-    ((await p.textContent("[data-testid=live-celebration]")) ?? "").includes("התשלום התקבל, הדוכן באוויר!"));
+  check("אחרי ההפעלה קופץ 'התשלום התקבל, הדוכן פתוח!'",
+    ((await p.textContent("[data-testid=live-celebration]")) ?? "").includes("התשלום התקבל, הדוכן פתוח!"));
+  check("ומסביר מה קורה עכשיו, בשלושה צעדים",
+    (await p.locator("[data-testid=live-celebration] [data-testid=when-open] li").count()) === 3);
   check("עם כפתור 'להמשיך להעלות מוצרים'",
     (await p.getAttribute("[data-testid=live-add-products]", "href")) === "/dashboard/products");
   await p.click("[data-testid=live-celebration] button:text-is('סגירה')");

@@ -83,6 +83,21 @@ check("ויש קריאה לפעולה לפרסום", await usable(girl, "[data-t
 check("שמובילה למסך ההפעלה",
   (await girl.getAttribute("[data-testid=publish-cta]", "href")) === "/activate");
 
+/* ── 1א: לפני התשלום הדוכן סגור, ואין מה לשתף (מרינה, 12.2026) ── */
+await girl.goto(`${BASE}/dashboard/settings#share`);
+await girl.reload();
+await girl.waitForSelector("[data-testid=share-locked]", { timeout: 15000 });
+const lockedText = (await girl.textContent("[data-testid=share-locked]")) ?? "";
+check("מסך השיתוף אומר שהדוכן סגור כרגע", lockedText.includes("הדוכן סגור כרגע"));
+check("ואין בו לינק או כפתור וואטסאפ",
+  (await girl.locator("[data-testid=share-send], [data-testid=share-link]").count()) === 0);
+check("הכפתור הראשי פותח את הדוכן",
+  (await girl.getAttribute("[data-testid=share-locked-open]", "href")) === "/activate");
+check("ומוסבר מה קורה כשהדוכן נפתח", (await girl.locator("[data-testid=share-locked] [data-testid=when-open] li").count()) === 3);
+await girl.screenshot({ path: `${shots}/40b-share-locked.png`, fullPage: true });
+await girl.goto(`${BASE}/dashboard/settings`);
+await girl.waitForSelector("[data-testid=publish-cta]", { timeout: 15000 });
+
 /* ── 2: מסך ההפעלה ──
    כאן נבדק המחיר כטקסט מדויק, כי המחיר *הוא* ההבטחה. */
 await girl.click("[data-testid=publish-cta]");
@@ -179,7 +194,7 @@ check("'עוד לא שילמתם בפועל?' פותח את הדרכים לשל�
 await girl.screenshot({ path: `${shots}/43-pending.png`, fullPage: true });
 
 const stillDraft = await (await fetch(`${BASE}/s/${seed.slug}`, { headers: { "Cache-Control": "no-cache" } })).text();
-check("הלינק עדיין תצוגה מקדימה אחרי ההצהרה", stillDraft.includes("תצוגה מקדימה"));
+check("הדוכן עדיין סגור אחרי ההצהרה", stillDraft.includes("הדוכן סגור כרגע"));
 const previewOrder = await fetch(`${BASE}/api/orders`, {
   method: "POST", headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ slug: seed.slug, items: [{ productId: "00000000-0000-0000-0000-000000000000", qty: 1 }] }),
@@ -334,7 +349,7 @@ check("האישור רושם את המחיר שנגבה בפועל, לא מספ�
   `₪${live.payment_amount}`);
 
 const liveHtml = await (await fetch(`${BASE}/s/${seed.slug}`, { headers: { "Cache-Control": "no-cache" } })).text();
-check("הלינק נפתח מיד אחרי האישור, בלי המתנה ל-ISR", !liveHtml.includes("תצוגה מקדימה"));
+check("הלינק נפתח מיד אחרי האישור, בלי המתנה ל-ISR", !liveHtml.includes("הדוכן סגור כרגע"));
 
 await girl.goto(`${BASE}/activate`);
 await girl.waitForSelector("[data-testid=store-live]", { timeout: 15000 });

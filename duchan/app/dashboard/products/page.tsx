@@ -36,6 +36,7 @@ import { defaultDropInput, dropProblem, dropShort, dropWhen, isUpcoming, israelI
 import { kupaCheck } from "../kupa/use-kupa";
 import ExplainerVideo from "../../explainer-video";
 import { storePath } from "@/lib/short-link";
+import { HOW_IT_OPENS } from "@/app/when-open";
 
 // מוצרים: CRUD + מדיה. מחיקה היא תמיד soft delete (שחזור 30 יום).
 // טיוטת עריכה נשמרת ב-localStorage לפי מזהה מוצר — טופס לא מתנקה עד שהשרת אישר.
@@ -2102,15 +2103,18 @@ export default function ProductsPage() {
           <Icon name="party" size={68} tone="var(--lavender)" className="text-[var(--wood)]" />
           <h2 className="text-[22px] font-bold leading-tight">המוצר הראשון בדוכן!</h2>
           <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-xs">
-            יש בו מוצר, יש לו לינק, והוא נראה בדיוק כמו שבניתם אותו.
-            <br />
-            עכשיו הדבר הכי כיף: לשלוח אותו לחברים.
+            {store.activated_at ? (
+              <>יש בו מוצר, והוא נראה בדיוק כמו שבניתם אותו.<br />עכשיו הדבר הכי כיף: לשלוח אותו לחברים.</>
+            ) : (
+              <>הדוכן עוד סגור, אז חברים לא יכולים להזמין.<br />{HOW_IT_OPENS}</>
+            )}
           </p>
           <a
-            href="/dashboard/settings#share"
+            href={store.activated_at ? "/dashboard/settings#share" : "/activate"}
             className="w-full max-w-xs bg-[var(--ink)] text-white py-4 text-[15px] font-bold"
+            data-testid="celebration-next"
           >
-            שליחה לחברים
+            {store.activated_at ? "שליחה לחברים" : "לפתוח את הדוכן"}
           </a>
           {/* להוסיף עוד מוצר זה לא "אחר כך" — זה מה שרוב הבנות יעשו עכשיו,
               ולכן זה כפתור אמיתי ולא שורה אפורה בתחתית */}

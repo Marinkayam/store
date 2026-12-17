@@ -7,6 +7,8 @@ import { shortStoreLink, storePath } from "@/lib/short-link";
 import { productPath } from "@/lib/product-link";
 import { formatPrice } from "@/lib/money";
 import TikTokCard from "../settings/tiktok-card";
+import ClosedStall from "@/app/activate/closed-stall";
+import { HOW_IT_OPENS } from "@/app/when-open";
 import { coverSlide, fontsReady, mediaSrc, productSlide, type SlideProduct } from "./slides";
 
 /**
@@ -70,6 +72,20 @@ export default function TikTokPage() {
   useEffect(() => () => slides.forEach((s) => URL.revokeObjectURL(s.url)), [slides]);
 
   if (loading || !store) return <div className="p-6 text-sm text-[var(--muted)]">רגע…</div>;
+
+  /* דוכן סגור לא משתפים (מרינה, 12.2026): סרטון שמוביל לדוכן שאי אפשר
+     להזמין ממנו מבזבז את הקהל. */
+  if (!store.activated_at)
+    return (
+      <div className="px-gutter py-8 flex flex-col items-center text-center gap-3" data-testid="tiktok-locked">
+        <ClosedStall name={store.display_name} className="w-full max-w-[280px]" />
+        <h1 className="text-[20px] font-black">הדוכן סגור כרגע</h1>
+        <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-[20rem]">{HOW_IT_OPENS}</p>
+        <a href="/activate" className="w-full max-w-xs bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold">
+          לפתוח את הדוכן
+        </a>
+      </div>
+    );
 
   const storeLink = shortStoreLink(host, store.slug);
   const linkOf = (p: SlideProduct) => `${host}${productPath(store.slug, p.no)}`;

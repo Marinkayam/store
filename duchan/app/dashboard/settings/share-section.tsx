@@ -8,6 +8,8 @@ import TikTokEntry from "../tiktok/entry";
 import { storePath } from "@/lib/short-link";
 import GiftBagsArt from "@/app/gift-bags-art";
 import Icon from "@/app/icons";
+import ClosedStall from "@/app/activate/closed-stall";
+import { WhenOpenSteps, HOW_IT_OPENS } from "@/app/when-open";
 
 /**
  * "לשתף את הדוכן" — מקטע ב"החנות שלי". בא במקום הלשונית "להפיץ".
@@ -43,6 +45,35 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
   }, [store.id]);
 
   if (products === null) return <p className="text-[12.5px] text-[var(--muted)] px-1">רגע…</p>;
+
+  /* מרינה, 12.2026: "צריך להיות ברור שהדוכן סגור כרגע, וברגע שמעבירים את
+     התשלום אפשר לפתוח את הדוכן לשיתופים". לפני התשלום אין כאן לינק ואין
+     כפתור וואטסאפ: חבר שמקבל לינק לדוכן סגור לא יכול להזמין ולא חוזר. */
+  if (!store.activated_at && products > 0)
+    return (
+      <div className="flex flex-col gap-5" data-testid="share-locked">
+        <div className="flex flex-col items-center text-center gap-2">
+          <ClosedStall name={store.display_name} className="w-full max-w-[300px]" />
+          <h3 className="text-[20px] font-black leading-tight">הדוכן סגור כרגע</h3>
+          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-[20rem]">
+            {store.payment_claimed_at
+              ? "התשלום בבדיקה. ברגע שהכסף מגיע, הדוכן נפתח ואפשר לשתף אותו."
+              : `אי אפשר לשתף עדיין. ${HOW_IT_OPENS}`}
+          </p>
+        </div>
+        <a
+          href="/activate"
+          data-testid="share-locked-open"
+          className="fx-press w-full bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold text-center"
+        >
+          {store.payment_claimed_at ? "לראות מה מצב התשלום" : "לפתוח את הדוכן"}
+        </a>
+        <WhenOpenSteps className="border-t border-[var(--line)] pt-4" />
+        <a href={`/s/${store.slug}`} className="text-[13px] underline text-center text-[var(--muted)]">
+          לראות איך הדוכן נראה
+        </a>
+      </div>
+    );
 
   if (products === 0)
     return (
@@ -82,9 +113,7 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
         <GiftBagsArt className="w-full max-w-[300px] block" />
         <h3 className="text-[20px] font-black leading-tight">שולחים לחברים, והם מזמינים</h3>
         <p className="text-[13px] text-[var(--muted)] leading-relaxed max-w-[19rem]">
-          {store.activated_at
-            ? "כל מי שמקבל את הלינק נכנס לדוכן ויכול להזמין."
-            : "אפשר כבר לשלוח ולהראות. הזמנות נפתחות אחרי שמפרסמים את הדוכן."}
+          כל מי שמקבל את הלינק נכנס לדוכן ויכול להזמין.
         </p>
       </div>
 

@@ -36,7 +36,7 @@ export default function PricePage() {
           <p className="t-sub mt-3">
             בונים בחינם. משלמים רק כשרוצים
             <br />
-            לפרסם את הדוכן ולשלוח את הלינק לחברים.
+            לפתוח את הדוכן ולשלוח את הלינק לחברים.
           </p>
 
           <div className={`mt-6 inline-flex flex-col items-center card px-8 py-5 ${IS_LAUNCH ? "relative overflow-hidden" : ""}`}>
@@ -115,7 +115,7 @@ export default function PricePage() {
             קדימה, להקים את הדוכן ←
           </a>
           <p className="text-[12.5px] text-[var(--muted)] mt-3 leading-relaxed">
-            בונים קודם, ומשלמים רק כשרוצים לפרסם.
+            בונים קודם, ומשלמים רק כשרוצים לפתוח את הדוכן.
             <br />
             אפשר לראות הכל בלי להתחייב.
           </p>

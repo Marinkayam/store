@@ -734,7 +734,7 @@ export default function SettingsPage() {
 
   const bgLabel = bgPattern === "photo" ? "התמונה שלי" : bgPattern && isPatternKey(bgPattern) ? PATTERNS[bgPattern].label : "בלי רקע";
   const catCount = store.categories?.length ?? 0;
-  const rowShare = { key: "share", icon: "link", title: "לשתף את הדוכן", summary: "הלינק לדוכן והודעות מוכנות לוואטסאפ" } as const;
+  const rowShare = { key: "share", icon: "link", title: "לשתף את הדוכן", summary: store.activated_at ? "הלינק לדוכן והודעות מוכנות לוואטסאפ" : "נפתח אחרי שהדוכן נפתח" } as const;
   const rowDesign = {
     key: "design", icon: "palette", title: "עיצוב הדוכן",
     summary: [name || "בלי שם", themeOrDefault(theme).label, lookOrBase(look).label, bgLabel].filter(Boolean).join(" · "),
