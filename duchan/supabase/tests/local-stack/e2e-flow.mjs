@@ -72,23 +72,17 @@ await empty.locator("button:text-is('שמירה')").click();
 await empty.waitForSelector("[data-testid=first-product-celebration]", { timeout: 25000 });
 check("the first product is celebrated, not toasted",
   await empty.locator("[data-testid=first-product-celebration]").isVisible());
-check("and the celebration's main button leads to sharing",
-  (await empty.locator("[data-testid=first-product-celebration] a[href='/dashboard/settings#share']").count()) === 1);
+check("and since the stall is still closed, the main button leads to opening it",
+  (await empty.getAttribute("[data-testid=celebration-next]", "href")) === "/activate");
 await empty.screenshot({ path: `${shots}/52-celebration.png` });
 
-/* ── 4. ומשם ישר להפצה ── */
-await empty.click("[data-testid=first-product-celebration] a[href='/dashboard/settings#share']");
-await empty.waitForURL("**/dashboard/settings#share");
-// השיתוף מינימלי: לינק + וואטסאפ גלויים, ההודעה המלאה תחת "עוד דרכים לשתף"
-await empty.waitForSelector("[data-testid=share-send]", { timeout: 15000 });
-check("share opens for real once a product exists", await empty.locator("[data-testid=share-send]").isVisible());
-await empty.click("[data-testid=share-more] summary");
-await empty.waitForSelector("textarea", { timeout: 15000 });
-const shareBox = await empty.locator("textarea").first().inputValue();
-check("and the ready-made message carries the store link",
-  // הלינק הקצר (duchan.app/<קוד>) — ראה lib/short-link.ts
-  shareBox.includes(`/${noa.slug}`), shareBox.slice(0, 60));
-await empty.screenshot({ path: `${shots}/53-share-open.png`, fullPage: true });
+/* ── 4. שיתוף נעול עד שהדוכן נפתח ── */
+await empty.goto(`${BASE}/dashboard/settings#share`);
+await empty.reload();
+await empty.waitForSelector("[data-testid=share-locked]", { timeout: 15000 });
+check("share is locked while the stall is closed",
+  (await empty.locator("[data-testid=share-send]").count()) === 0);
+await empty.screenshot({ path: `${shots}/53-share-locked.png`, fullPage: true });
 
 /* ── 5. חברה נכנסת לתצוגה מקדימה ורואה חנות אמיתית ── */
 const friend = await phone();
@@ -96,7 +90,7 @@ await friend.goto(`${BASE}/s/${noa.slug}`);
 await friend.waitForSelector("text=צמיד חוטים", { timeout: 15000 });
 const seen = await friend.textContent("body");
 check("a friend sees the real products before publishing", seen.includes("₪12"));
-check("and is told plainly that orders aren't open yet", seen.includes("עוד לא נפתח להזמנות"));
+check("and is told plainly that the stall is closed", seen.includes("הדוכן סגור כרגע"));
 check("and a preview banner says so, without her having to guess",
   await friend.locator("[data-testid=preview-banner]").isVisible());
 await friend.click("button[aria-label='צמיד חוטים']");

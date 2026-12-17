@@ -12,6 +12,7 @@ import ExplainerVideo from "../explainer-video";
 import { BIT_REQUEST, PAY_BIT_FIXED, TEAM_FUND } from "@/lib/pricing";
 import PaymentWait from "./payment-wait";
 import ClosedStall from "./closed-stall";
+import { WhenOpenSteps } from "../when-open";
 
 // הפלואו: בונים בחינם → רוצים לשתף → כאן מסבירים כמה ולמה → משלמים בביט/פייבוקס
 // → מצהירים "שילמנו" → המנהלת מאשרת → החנות באוויר והלינק ניתן לשיתוף.
@@ -174,10 +175,8 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
           {/* הדוכן עצמו, עם השם על השלט, וקונפטי פעם אחת (מרינה, 11.2026:
               "עיצוב מגניב יותר לאייקון של הדוכן שלך באוויר") */}
           <HomeStall name={store.display_name} celebrate className="w-full max-w-[340px] mx-auto block -mt-4" />
-          <h1 data-testid="store-live" className="text-[24px] font-black -mt-1">הדוכן שלכם באוויר!</h1>
-          <p className="text-[13px] text-[var(--muted)] leading-relaxed">
-            הלינק פעיל. כל מי שמקבל אותו יכול להזמין.
-          </p>
+          <h1 data-testid="store-live" className="text-[24px] font-black -mt-1">הדוכן שלכם פתוח!</h1>
+          <WhenOpenSteps title="מה עכשיו?" className="max-w-xs mx-auto w-full" />
           <div className="bg-white border border-[var(--line)] px-4 py-3 text-[13px] font-mono" dir="ltr">
             {storeUrl}
           </div>
@@ -210,7 +209,7 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
       <Shell>
         <div className="text-center flex flex-col gap-4" data-testid="activate-partner">
           
-          <h1 className="text-xl font-bold">את הפרסום עושה ראש הדוכן</h1>
+          <h1 className="text-xl font-bold">את פתיחת הדוכן עושה ראש הדוכן</h1>
           <p className="text-[13.5px] text-[var(--muted)] leading-relaxed">
             {store.payment_claimed_at
               ? "כבר סומן ששילמו. עכשיו אנחנו בודקים שהכסף הגיע, ואז הדוכן נפתח להזמנות."

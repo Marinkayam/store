@@ -1054,21 +1054,25 @@ export default function StoreView({
           {owner ? (
             <div className="flex items-center justify-between gap-2 px-3 py-2.5">
               <span className="text-[12.5px] leading-tight">
-                תצוגה מקדימה: אפשר כבר לשלוח את הלינק לחברים
+                <b className="text-[13.5px]">הדוכן שלכם סגור כרגע</b>
                 <br />
-                <span className="opacity-75">ההזמנות נפתחות אחרי פרסום הדוכן</span>
+                <span className="opacity-80">חברים לא יכולים להזמין עד שפותחים אותו</span>
               </span>
               <a
                 href="/activate"
                 className="shrink-0 bg-[var(--warn-ink)] text-white px-3 py-2 text-[12.5px] font-bold"
               >
-                לפרסם את הדוכן
+                לפתוח את הדוכן
               </a>
             </div>
           ) : (
-            <p className="px-3 py-2 text-[12.5px] text-center leading-tight">
-              👀 תצוגה מקדימה: הדוכן הזה עוד לא נפתח להזמנות
-            </p>
+            <div className="px-3 py-3 text-center flex items-center justify-center gap-2.5">
+              <Icon name="lock" size={20} tone="none" />
+              <span className="text-right leading-tight">
+                <b className="block text-[14px]">הדוכן סגור כרגע</b>
+                <span className="text-[12.5px] opacity-80">אפשר להסתכל, ובקרוב יהיה אפשר להזמין.</span>
+              </span>
+            </div>
           )}
         </div>
       )}
@@ -1520,7 +1524,7 @@ export default function StoreView({
             {/* בתצוגה מקדימה אומרים את זה על הכפתור עצמו, ולא נותנים להוסיף
                 לסל ואז לחסום — חברה שבחרה מוצר ונתקעת חושבת שהחנות שבורה. */}
             {!canAdd && (preview
-              ? away ? `הדוכן בחופשה · ${awayLine(store)}` : "הדוכן עוד לא נפתח להזמנות"
+              ? away ? `הדוכן בחופשה · ${awayLine(store)}` : "הדוכן סגור כרגע"
               : locked(current)
                 ? <><Icon name="lock" size={16} tone="none" className="inline-block align-[-3px] me-1" />עוד לא נפתח</>
                 : maxQty(current) === 0

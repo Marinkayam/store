@@ -5,6 +5,7 @@ import { useStore, confettiBurst } from "./use-store";
 import HomeStall from "../home-stall";
 import { storePath } from "@/lib/short-link";
 import CloseX from "@/app/close-x";
+import { WhenOpenSteps } from "@/app/when-open";
 
 /**
  * "התשלום התקבל והדוכן באוויר!" — רגע ההפעלה.
@@ -76,11 +77,9 @@ function Sheet({ name, slug, onClose }: { name: string; slug: string; onClose: (
         </div>
 
         <h2 id="live-title" className="text-[22px] font-black leading-tight text-balance">
-          התשלום התקבל, הדוכן באוויר!
+          התשלום התקבל, הדוכן פתוח!
         </h2>
-        <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-xs mx-auto">
-          מעכשיו כל מי שמקבל את הלינק יכול להזמין.
-        </p>
+        <WhenOpenSteps title="מה עכשיו?" className="max-w-xs mx-auto w-full" />
 
         <div className="flex flex-col gap-2 mt-1">
           <a

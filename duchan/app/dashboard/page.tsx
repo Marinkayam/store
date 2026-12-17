@@ -692,12 +692,12 @@ export default function OrdersPage() {
           <div className="flex items-center gap-3">
             <div className="flex-1">
               <div className="text-[13.5px] font-bold">
-                <span data-testid="store-state-banner">{store.payment_claimed_at ? "התשלום בבדיקה" : "הדוכן שלכם בתצוגה מקדימה"}</span>
+                <span data-testid="store-state-banner">{store.payment_claimed_at ? "התשלום בבדיקה" : "הדוכן סגור כרגע"}</span>
               </div>
               <div className="text-[12.5px] opacity-70 leading-relaxed">
                 {store.payment_claimed_at
                   ? "סימנתם שהתשלום נשלח. אחרי שנבדוק שהגיע, הדוכן ייפתח להזמנות."
-                  : "הלינק כבר עובד ואפשר לשלוח אותו. כדי לקבל הזמנות צריך לפרסם את הדוכן →"}
+                  : "חברים לא יכולים להזמין עד שפותחים אותו. לפתוח את הדוכן →"}
               </div>
             </div>
           </div>

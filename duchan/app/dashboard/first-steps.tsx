@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Store } from "@/lib/types";
+import { ACTIVATION_PRICE } from "@/lib/pricing";
 import Icon from "@/app/icons";
 import OrderAlerts from "./order-alerts";
 import ExplainerVideo from "../explainer-video";
@@ -71,7 +72,7 @@ export default function FirstSteps({
   const order: StepKey[] = ["open", "product", "publish", "share", "order"];
   /* הצעד הפתוח: הראשון שלא נעשה. בזמן שהתשלום בבדיקה אפשר כבר לשלוח
      את הלינק, אז הצעד הבא נפתח במקביל. */
-  const current = order.find((k) => !done[k] && !(k === "publish" && claimed)) ?? "order";
+  const current = order.find((k) => !done[k]) ?? "order";
 
   /* מרינה, 10.2026, צילום מהטלפון: "המסכים האלו עמוסים מאוד, לא ברורים".
      קודם: חמישה צעדים, כל אחד עם פסקה, ומתחת עוד רשימת "לא חובה".
@@ -98,14 +99,26 @@ export default function FirstSteps({
     },
     /* מרינה, 11.2026 ("תתחיל הכל", סעיף 1): הדוכן כבר מוכן, ומה שחסר זה
        ההורים. אז הכפתור הראשי שולח להם ישר מכאן, ובפעם הבאה מזכיר. */
-    publish: {
-      title: <span data-testid="store-state-banner">הדוכן מוכן! נשאר רק שההורים יאשרו</span>,
-      line: "שולחים להם את הדוכן ואת ההסבר.",
-      body: <ParentNudge store={store} products={products ?? 1} />,
-    },
+    /* מרינה, 12.2026: הדוכן סגור עד התשלום, ואת זה אומרים במפורש. צעד
+       השיתוף לא נפתח לפני שהדוכן פתוח: חבר שמקבל לינק לדוכן סגור לא חוזר. */
+    publish: claimed
+      ? {
+          title: <span data-testid="store-state-banner">התשלום בבדיקה</span>,
+          line: "הדוכן עוד סגור. ברגע שהכסף מגיע הוא נפתח, ואז שולחים אותו לחברים.",
+          body: (
+            <a href="/activate" className="bg-[var(--ink)] text-white text-center py-3 text-[14px] font-bold" data-testid="first-step-payment-status">
+              לראות מה מצב התשלום
+            </a>
+          ),
+        }
+      : {
+          title: <span data-testid="store-state-banner">הדוכן מוכן! פותחים אותו</span>,
+          line: `הדוכן סגור כרגע. ההורים משלמים ₪${ACTIVATION_PRICE}, ואז משתפים.`,
+          body: <ParentNudge store={store} products={products ?? 1} />,
+        },
     share: {
       title: "שולחים את הלינק לחברים",
-      line: claimed && !published ? "התשלום בבדיקה. בינתיים אפשר כבר לשלוח." : "מי שמקבל את הלינק יכול להזמין.",
+      line: "מי שמקבל את הלינק יכול להזמין.",
       body: (
         <div className="flex flex-col gap-2.5">
         <div className="flex gap-2">
