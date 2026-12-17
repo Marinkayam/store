@@ -1481,7 +1481,7 @@ export default function SettingsPage() {
             <>
         {/* איך משלמים לי — הכסף של הילדה. לא קשור לתשלום ההקמה לדוכן. */}
         <div id="payment" className="scroll-mt-14">
-          <p className="text-[13px] font-semibold" data-testid="pay-no-fee">הכסף מגיע ישר אליכם. דוכן לא לוקח עמלה.</p>
+          <p className="text-[13px] font-semibold" data-testid="pay-no-fee">הכסף מגיע ישר אליכם או להורים. דוכן לא לוקח עמלה.</p>
           {/* כל אמצעי בשורה משלו. מסמנים ✓ — ומתחתיו נפתח "לאן מעבירים?".
               מה שלא סומן לא מציג שדות (מרינה: "אם לוחצים על הצ'ק בוקס אז
               נפתחת התיבה"). מזומן לא צריך פרטים. */}
@@ -1507,7 +1507,8 @@ export default function SettingsPage() {
               </button>
               {key === "payout_bit" && payout.payout_bit && (
                 <div className="px-1 pb-3" data-testid="bit-details">
-                  <label className="block text-[12px] text-[var(--muted)] mb-1">המספר שלכם בביט</label>
+                  <label className="block text-[13px] font-semibold">לאיזה ביט מעבירים?</label>
+                  <p className="text-[12px] text-[var(--muted)] mb-1.5">לרוב זה הביט של אמא או אבא. שואלים אותם קודם.</p>
                   <input
                     value={payout.payout_bit_phone ?? ""}
                     onChange={(e) => { setPayout({ ...payout, payout_bit_phone: e.target.value }); setDirty(true); }}
@@ -1546,7 +1547,8 @@ export default function SettingsPage() {
               )}
               {key === "payout_paybox" && payout.payout_paybox && (
                 <div className="px-1 pb-3" data-testid="paybox-details">
-                  <label className="block text-[12px] text-[var(--muted)] mb-1">המספר שלכם בפייבוקס</label>
+                  <label className="block text-[13px] font-semibold">לאיזה פייבוקס מעבירים?</label>
+                  <p className="text-[12px] text-[var(--muted)] mb-1.5">לרוב זה הפייבוקס של אמא או אבא. שואלים אותם קודם.</p>
                   <input
                     value={payout.payout_paybox_phone ?? ""}
                     onChange={(e) => { setPayout({ ...payout, payout_paybox_phone: e.target.value }); setDirty(true); }}
@@ -1818,8 +1820,8 @@ function PayDetailsMissing({
   if (!show) return null;
   return (
     <div className="mt-2 bg-[var(--warn-bg)] text-[var(--warn-ink)] px-3 py-2.5" data-testid={testid}>
-      <p className="text-[12.5px] font-bold leading-snug">חסר המספר ב{method}</p>
-      <p className="text-[12px] mt-0.5 leading-relaxed">בלי מספר, הקונים לא יוכלו לשלם ישר.</p>
+      <p className="text-[12.5px] font-bold leading-snug">חסר מספר ל{method}</p>
+      <p className="text-[12px] mt-0.5 leading-relaxed">בלי מספר, הקונים לא יוכלו לשלם ישר. אפשר לכתוב את המספר של ההורה.</p>
       {myPhone && (
         <button
           type="button"
@@ -1827,7 +1829,7 @@ function PayDetailsMissing({
           data-testid={`${testid}-use-mine`}
           className="mt-1 text-[12.5px] font-bold underline"
         >
-          להשתמש במספר שלי, <bdi dir="ltr">{myPhone.slice(0, 3)}-{myPhone.slice(3)}</bdi>
+          יש {method} על מספר הוואטסאפ, <bdi dir="ltr">{myPhone.slice(0, 3)}-{myPhone.slice(3)}</bdi>
         </button>
       )}
     </div>
