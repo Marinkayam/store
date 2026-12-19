@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { normalizePhone } from "@/lib/phone";
+import { displayPhone, normalizePhone } from "@/lib/phone";
 import { useStore, confettiBurst } from "./use-store";
 import WhatsNew from "./whats-new";
 import InstallCard from "../install-card";
@@ -441,17 +441,33 @@ export default function OrdersPage() {
               </p>
             )}
 
-            {/* איך זה מגיע אליה ואיך משלמים — שורה לכל דבר, עם תווית */}
-            {/* איך מגיע ואיך משלמים, בשורה אחת. הטלפון ירד: כפתור הוואטסאפ למטה
-                הוא אותו מספר */}
-            {(o.wants_shipping != null || o.pay_method) && (
-              <p className="border-t border-[var(--line)] px-4 py-3 text-[13px]" data-testid="order-details">
-                {o.wants_shipping != null && (
-                  <span>{o.wants_shipping ? `משלוח: ${o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "בלי כתובת"}` : "איסוף מהדוכן"}</span>
+            {/* איך מגיע, איך משלמים, והטלפון של הקונה. הטלפון חזר (12.2026):
+                בלי לראות אותו אי אפשר למלא משלוח, גם כשיש כפתור וואטסאפ. */}
+            {(o.wants_shipping != null || o.pay_method || o.buyer_phone) && (
+              <div className="border-t border-[var(--line)] px-4 py-3 text-[13px] flex flex-col gap-1.5" data-testid="order-details">
+                {(o.wants_shipping != null || o.pay_method) && (
+                  <p>
+                    {o.wants_shipping != null && (
+                      <span>{o.wants_shipping ? `משלוח: ${o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "בלי כתובת"}` : "איסוף מהדוכן"}</span>
+                    )}
+                    {o.wants_shipping != null && o.pay_method && <span className="text-[var(--faint)]"> · </span>}
+                    {o.pay_method && <span>תשלום ב{PAY_LABEL[o.pay_method] ?? o.pay_method}</span>}
+                  </p>
                 )}
-                {o.wants_shipping != null && o.pay_method && <span className="text-[var(--faint)]"> · </span>}
-                {o.pay_method && <span>תשלום ב{PAY_LABEL[o.pay_method] ?? o.pay_method}</span>}
-              </p>
+                {o.buyer_phone && (
+                  <p className="flex items-center gap-2" data-testid="order-phone">
+                    <span>טלפון:</span>
+                    <a href={`tel:+${o.buyer_phone}`} dir="ltr" className="underline">{displayPhone(o.buyer_phone)}</a>
+                    <button
+                      onClick={() => navigator.clipboard?.writeText(displayPhone(o.buyer_phone!)).then(() => showToast("הטלפון הועתק"), () => {})}
+                      className="text-[12px] text-[var(--muted)] underline min-h-9 px-1"
+                      data-testid="order-phone-copy"
+                    >
+                      העתקה
+                    </button>
+                  </p>
+                )}
+              </div>
             )}
 
             <div className="px-4 [&:not(:empty)]:pb-3">
