@@ -47,7 +47,9 @@ const sentCard = page.locator("[data-testid=order-card]", { hasText: `#${base + 
 check("כפתור ברור: 'קיבלתי את הכסף', עם הצעד הבא במילים",
   ((await sentCard.locator("[data-testid=order-paid]").textContent()) ?? "").includes("קיבלתי את הכסף") &&
   ((await sentCard.locator("[data-testid=order-next]").textContent()) ?? "").includes("שהכסף הגיע"));
-check("בלי שורת טלפון כפולה (הוואטסאפ הוא אותו מספר)", !((await sentCard.textContent()) ?? "").includes("050-111-9900"));
+/* 12.2026: מוכרת ששולחת בדואר צריכה את הטלפון של הקונה, אז הוא חזר לכרטיס */
+check("הטלפון של הקונה מופיע בכרטיס, עם קישור חיוג", ((await sentCard.locator("[data-testid=order-phone]").textContent()) ?? "").includes("050-111-9900") &&
+  ((await sentCard.locator("[data-testid=order-phone] a").getAttribute("href")) ?? "").startsWith("tel:+972"));
 check("איסוף ותשלום בשורה אחת", ((await sentCard.locator("[data-testid=order-details]").textContent()) ?? "").includes("איסוף מהדוכן · תשלום בביט"));
 
 await sentCard.locator("[data-testid=order-paid]").click();
