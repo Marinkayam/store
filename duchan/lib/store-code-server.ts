@@ -1,13 +1,19 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { parseCode, randomCode } from "./store-code";
+import { isCurrentFormat, parseCode, randomCode } from "./store-code";
 import { SHORT_CODE } from "./short-link";
 
 /** מילת הקוד של הדוכן, ואם עוד אין — מייצרים אחת (רק השרת כותב לטבלה) */
 export async function getOrCreateCode(db: SupabaseClient, storeId: string, renew = false): Promise<string | null> {
   if (!renew) {
     const { data } = await db.from("store_codes").select("code").eq("store_id", storeId).maybeSingle();
-    if (data?.code) return data.code as string;
+    // קוד מהגרסה הראשונה ("סוסון אגס 74") מוחלף לפורמט הקל
+    if (data?.code && isCurrentFormat(data.code as string)) {
+      const tight = (data.code as string).replace(/\s+/g, "");
+      // "פיל 274" → "פיל274" (מרינה: "בלי רווח"). אותו מפתח, רק התצוגה משתנה.
+      if (tight !== data.code) await db.from("store_codes").update({ code: tight }).eq("store_id", storeId);
+      return tight;
+    }
   }
   for (let i = 0; i < 12; i++) {
     const c = randomCode();
@@ -20,7 +26,7 @@ export async function getOrCreateCode(db: SupabaseClient, storeId: string, renew
 
 /**
  * מה שמישהו הקליד בשדה "מחפשים דוכן?" → ה-slug של הדוכן, או null.
- * מקבל מילת קוד ("ינשוף תות 7"), את 5 התווים של הלינק, או לינק שלם שהודבק.
+ * מקבל מילת קוד ("פיל274", גם עם רווח), את 5 התווים של הלינק, או לינק שלם שהודבק.
  */
 export async function findStall(db: SupabaseClient, q: string): Promise<string | null> {
   const raw = q.trim().slice(0, 120);

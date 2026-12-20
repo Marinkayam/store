@@ -12,7 +12,7 @@ export default async function ShortLink({ params }: { params: Promise<{ code: st
   const { code } = await params;
   const c = code.toLowerCase();
   if (SHORT_CODE.test(c) && !SHORT_RESERVED.has(c)) redirect(`/s/${c}`);
-  // מילת קוד בכתובת: duchan.app/ינשוף-תות-7 (lib/store-code.ts)
+  // מילת קוד בכתובת: duchan.app/פיל274 (lib/store-code.ts)
   if (parseCode(code)) {
     const slug = await findStall(supabaseAdmin(), code);
     if (slug) redirect(storePath(slug));

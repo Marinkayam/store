@@ -8,7 +8,7 @@ import HomeStall from "@/app/home-stall";
 
 export const metadata: Metadata = { title: "מחפשים דוכן? · דוכן", robots: { index: false, follow: false } };
 
-// duchan.app/find?q=ינשוף תות 7 → הדוכן. גם מהשדה בדף הבית.
+// duchan.app/find?q=פיל274 → הדוכן. גם מהשדה בדף הבית.
 // לא מציגים רשימה ולא הצעות: רק מילת קוד מדויקת מגיעה לדוכן.
 export default async function FindPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
@@ -23,8 +23,8 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
       <h1 className="text-[24px] font-black leading-tight">{missed ? "לא מצאנו דוכן כזה" : "מחפשים דוכן?"}</h1>
       <p className="text-[14.5px] text-[var(--muted)] leading-relaxed max-w-xs" data-testid="find-hint">
         {missed
-          ? "כדאי לבדוק את מילת הקוד בסרטון: חיה, אוכל ומספר. למשל ינשוף תות 7."
-          : "כותבים את מילת הקוד מהסרטון: חיה, אוכל ומספר. למשל ינשוף תות 7."}
+          ? "כדאי לבדוק את מילת הקוד בסרטון: מילה ומספר, למשל פיל274."
+          : "כותבים את מילת הקוד מהסרטון: מילה ומספר, למשל פיל274."}
       </p>
       <FindForm initial={q} />
       <a href="/" className="t-small underline mt-2">לדף הבית</a>
