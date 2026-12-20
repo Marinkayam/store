@@ -71,49 +71,55 @@ export default function Landing() {
     // המסך עמודה בגובה מסך: התוכן ממורכז באמצע, וקישורי החובה דבוקים למטה.
     <main className="min-h-screen flex flex-col bg-[var(--canvas)]">
       <HelpButton context="פתיחת דוכן" />
-      <div className="flex-1 flex flex-col items-center justify-center px-gutter pt-6 pb-8 gap-7">
+      {/* מי שכבר יש לה דוכן: שורה דקה למעלה, לא קופסה באמצע הדף (מרינה,
+          12.2026: "בא לי לשפר את המסך הזה שיהיה יותר יפה") */}
       {mine && (
-        // כרטיס בתוך זרימת הדף, לא רצועה שחורה שנתלשת ממנה. הרצועה השחורה
-        // המקורית התנגשה עם האיור הרך שמתחתיה ונראתה כמו שני אתרים שונים.
         <a
           href="/dashboard"
           data-testid="my-store-card"
-          className="w-full max-w-sm border-[1.5px] border-[var(--olive)] bg-white px-4 py-3 flex items-center gap-3"
+          className="flex items-center gap-2.5 px-gutter py-3 border-b border-[var(--line)] bg-white"
         >
-          <span className="text-xl">{mine.emoji}</span>
-          <span className="flex-1 t-small leading-snug">
-            <span className="text-[var(--muted)]">כבר יש לכם דוכן</span>
-            <br />
+          <span className="text-[20px] leading-none" aria-hidden>{mine.emoji}</span>
+          <span className="flex-1 min-w-0 text-[14px] truncate">
+            <span className="text-[var(--muted)]">הדוכן שלכם: </span>
             <b>{mine.name}</b>
           </span>
-          <span className="t-small font-medium text-[var(--ink)]">לניהול ←</span>
+          <span className="shrink-0 bg-[var(--ink)] text-white text-[13px] font-bold px-3.5 py-1.5">לניהול ←</span>
         </a>
       )}
+      <div className="flex-1 flex flex-col items-center justify-center px-gutter pt-4 pb-8 gap-5">
 
       {from && (
-        <div data-testid="referred-from" className="card px-4 py-3 t-small text-center max-w-sm">
-          {from.emoji} הגעתם מ<span className="font-bold">{from.name}</span>, עכשיו תורכם
-        </div>
+        <p data-testid="referred-from" className="relative text-[15px] text-center text-[var(--lavender-deep)] max-w-xs leading-snug">
+          הגעתם מ<b>{from.name}</b>. עכשיו תורכם!
+        </p>
       )}
 
-      <div className="self-stretch -mx-gutter">
-        <StallHero name="דוכן" still />
+      {/* הדוכן על עיגול צבע רך, כדי שלא ירחף על דף ריק */}
+      <div className="relative self-stretch -mx-gutter">
+        <div className="absolute left-1/2 top-[6%] bottom-[2%] -translate-x-1/2 aspect-square rounded-full bg-[#E6DAF0]" aria-hidden />
+        <div className="relative">
+          <StallHero name="דוכן" still />
+        </div>
       </div>
-      <div className="text-center -mt-2">
+      <div className="relative text-center -mt-1">
         {/* "דוכן" כבר כתוב על השלט באיור. הכותרת נשארת לקוראי מסך. */}
         <h1 className="sr-only">דוכן</h1>
-        <p className="text-[17px] leading-relaxed max-w-[19rem] text-[var(--ink)]">
-          {/* מרינה, 17.12.2026: "מוצרים מקוריים?" — שיבינו שאפשר למכור כמעט הכול,
-              לא רק דברים ישנים */}
+        {/* מרינה, 17.12.2026: "מוצרים מקוריים?" — שיבינו שאפשר למכור כמעט הכול,
+            לא רק דברים ישנים */}
+        <p className="text-[16px] leading-relaxed text-[var(--muted)]">
           יש לכם דברים שכבר לא צריך?
           <br />
           מוצרים מקוריים?
+        </p>
+        <p className="text-[24px] font-black leading-tight mt-2 text-[var(--ink)]">
+          פותחים דוכן
           <br />
-          <span className="font-medium">פותחים דוכן ומוכרים לחברים.</span>
+          ומוכרים לחברים.
         </p>
       </div>
 
-      <form onSubmit={start} className="w-full max-w-sm flex flex-col gap-2.5">
+      <form onSubmit={start} className="relative w-full max-w-sm flex flex-col gap-2.5">
         <button className="btn btn-primary w-full" data-testid="home-start">
           לפתוח דוכן ←
         </button>

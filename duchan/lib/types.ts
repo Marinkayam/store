@@ -159,6 +159,8 @@ export interface Order {
   edited_at?: string | null;
   /** 0076: הקונה סימן "זו מתנה" */
   is_gift?: boolean | null;
+  /** מחיר המשלוח ברגע ההזמנה (0078). לגבייה: total + shipping_fee */
+  shipping_fee?: number | string | null;
   status: OrderStatus;
   created_at: string;
 }

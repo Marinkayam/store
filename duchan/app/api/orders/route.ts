@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
      אם העמודות חסרות — ההתנהגות הקודמת, לא הזמנה שנופלת. */
   const { data: prefs } = await db
     .from("stores")
-    .select("ships, payout_bit, payout_paybox, payout_cash")
+    .select("ships, shipping_price, payout_bit, payout_paybox, payout_cash")
     .eq("id", store.id)
     .maybeSingle();
   const accepts = (m: string) =>
@@ -275,6 +275,10 @@ export async function POST(req: NextRequest) {
 
   // משלוח דורש כתובת מובנית. הכל של הקונה, נראה רק למוכרת.
   const ships = wantsShipping === true && (!prefs || !!prefs.ships);
+  /* מחיר המשלוח של הרגע הזה (0078). נשמר על ההזמנה, ונכנס לסכום שהקונה משלמת */
+  const shippingFee = ships && Number((prefs as { shipping_price?: number | string | null } | null)?.shipping_price) > 0
+    ? Number((prefs as { shipping_price?: number | string | null }).shipping_price)
+    : 0;
   const address = shipAddress?.trim().replace(/\s+/g, " ").slice(0, 200) ?? "";
   const city = shipCity?.trim().replace(/\s+/g, " ").slice(0, 40) ?? "";
   const clean = (v: unknown, max: number) =>
@@ -375,6 +379,12 @@ export async function POST(req: NextRequest) {
       });
     }
   }
+  /* מחיר המשלוח על ההזמנה (0078). נפרד משאר העדכונים, כדי שמסד בלי העמודה
+     לא יפיל גם את המקור או המתנה */
+  if (ships) {
+    const { error } = await db.from("orders").update({ shipping_fee: shippingFee }).eq("store_id", store.id).eq("order_number", placed);
+    if (error) console.error("[orders] shipping_fee:", error.message);
+  }
   after(() =>
     notifyStoreOrder({
       storeId: store.id,
@@ -405,6 +415,7 @@ export async function POST(req: NextRequest) {
     buyerName: name,
     items: snapshot,
     total,
+    shippingFee,
     ...(coupon ? { subtotal, discount, couponCode: coupon.code } : {}),
   });
 }
