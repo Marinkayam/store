@@ -443,6 +443,9 @@ export default function ProductsPage() {
 
   function openEditor(p: Product | null, idea?: { name: string; price: string }) {
     setCatDraft(null);
+    /* מוצר ששמור בחינם נפתח כבר מאושר, באותו רינדור, ולא רגע אחרי */
+    setFreeOk(!!p && Number(p.price) === 0);
+    setFreeAsk(false);
     let base: EditState;
     if (p) {
       base = {
@@ -917,7 +920,7 @@ export default function ProductsPage() {
     );
     setSorting(false);
     if (results.some((r) => r?.error)) showToast("חלק מהסדר לא נשמר. אפשר לנסות שוב");
-    else if (next.some((p, i) => p.sort_order !== i)) showToast("הסדר נשמר — ככה זה מופיע בדוכן");
+    else if (next.some((p, i) => p.sort_order !== i)) showToast("הסדר נשמר. ככה זה מופיע בדוכן");
     refresh();
     refreshStorePage();
   }
@@ -1094,7 +1097,13 @@ export default function ProductsPage() {
                   {p.featured && <span aria-label="מומלץ" title="מומלץ" className="text-[var(--warn-ink)] shrink-0">★</span>}
                   <span className="truncate">{p.name}</span>
                 </div>
-                <div className="text-[14px] text-[var(--ink)] mt-0.5">{priceText(p.price)}</div>
+                <div className="text-[14px] text-[var(--ink)] mt-0.5">
+                  {priceText(p.price)}
+                  {/* כמה נשאר, תמיד ולא רק כשנגמר (12.2026: "שלא חסר משהו") */}
+                  {p.track_stock && !out && !low && (
+                    <span className="text-[12.5px] text-[var(--muted)]" data-testid="row-stock"> · {p.stock} במלאי</span>
+                  )}
+                </div>
                 {/* שתי שורות נפרדות, כדי שיהיה ברור מה זה מה (מרינה: "מה מציגים
                     מה רואים"): קודם מצב המוצר בתגיות באותו גודל בדיוק, ואז
                     הקטגוריות כטקסט — לא עוד תגית שנראית כמו מצב. */}
@@ -1113,7 +1122,7 @@ export default function ProductsPage() {
                     )}
                     {dealActive(p.price, p.deal) && (
                       <span className={`${CHIP} bg-[var(--warn-bg)] text-[var(--warn-ink)] font-bold`} data-testid="row-deal">
-                        מבצע {dealLabel(p.deal!)}
+                        {p.deal!.type === "sale" ? dealLabel(p.deal!) : `מבצע ${dealLabel(p.deal!)}`}
                       </span>
                     )}
                     {p.is_mystery && (
@@ -1143,8 +1152,7 @@ export default function ProductsPage() {
                         openEditor(p);
                       }}
                       data-testid="row-add-category"
-                      className={`${CHIP} mt-2 border-dashed text-[var(--warn-ink)] font-medium`}
-                      style={{ borderColor: "var(--warn-ink)" }}
+                      className="mt-1.5 text-[12.5px] text-[var(--warn-ink)] font-medium underline min-h-8"
                     >
                       + קטגוריה
                     </button>
@@ -1664,7 +1672,7 @@ export default function ProductsPage() {
                 <label id="editor-categories" className="block text-[12px] text-[var(--muted)] mb-2 scroll-mt-24">
                   {store.categories?.length
                     ? "באיזו קטגוריה המוצר יופיע בדוכן? (אפשר לבחור כמה)"
-                    : "קטגוריה (לא חובה) — הקונים יוכלו לסנן לפיה"}
+                    : "קטגוריה (לא חובה). הקונים יוכלו לסנן לפיה"}
                 </label>
                 <div className="flex gap-1.5 flex-wrap mb-5" role="group" aria-labelledby="editor-categories">
                   {(store.categories ?? []).map((c) => {
