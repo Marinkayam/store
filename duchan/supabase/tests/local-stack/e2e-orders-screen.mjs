@@ -19,14 +19,17 @@ const { rows: [store] } = await db.query("select * from stores where activated_a
 const base = 9100;
 await db.query("delete from orders where store_id=$1 and order_number between $2 and $3", [store.id, base, base + 9]);
 const mk = (n, status, mins, extra = {}) => db.query(
-  `insert into orders (store_id, order_number, items, total, subtotal, status, created_at, buyer_phone, buyer_name, pay_method, wants_shipping, cancel_reason)
-   values ($1,$2,$3,$4,$4,$5, now() - ($6 || ' minutes')::interval, $7, $8, $9, $10, $11)`,
+  `insert into orders (store_id, order_number, items, total, subtotal, status, created_at, buyer_phone, buyer_name, pay_method, wants_shipping, cancel_reason, ship_address, ship_city)
+   values ($1,$2,$3,$4,$4,$5, now() - ($6 || ' minutes')::interval, $7, $8, $9, $10, $11, $12, $13)`,
   [store.id, base + n, JSON.stringify([{ name: "סקוויש בדיקה", qty: 1, price: 10 }]), 10, status, String(mins),
-   extra.phone ?? "972501119900", `קונה ${n}`, "bit", false, extra.reason ?? null]);
+   extra.phone ?? "972501119900", `קונה ${n}`, "bit", !!extra.ship, extra.reason ?? null, extra.ship ? "הרצל 5 · בית פרטי" : null, extra.ship ? "יבנה" : null]);
+const shipOrig = (await db.query("select ships, shipping_price from stores where id=$1", [store.id])).rows[0];
+await db.query("update stores set ships=true, shipping_price=15 where id=$1", [store.id]);
 await mk(1, "delivered", 5);          // הכי חדשה, אבל הסתיימה
 await mk(2, "paid", 30);
 await mk(3, "sent", 60);
 await mk(4, "cancelled", 10, { reason: "unpaid" });
+await mk(5, "paid", 40, { ship: true });
 
 const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -65,6 +68,17 @@ check("'מי מסתכל' לא לפני ההזמנות", await page.evaluate(() =
   return !peek || !!(first.compareDocumentPosition(peek) & Node.DOCUMENT_POSITION_FOLLOWING);
 }));
 
+/* הזמנה במשלוח: המשלוח בסכום לגבייה, והצעד הבא הוא לשלוח בדואר */
+const shipCard = page.locator("[data-testid=order-card]", { hasText: `#${base + 5}` }).first();
+check("משלוח: הסכום לגבייה כולל את המשלוח (10 + 15)",
+  ((await shipCard.locator("[data-testid=order-total]").textContent()) ?? "").includes("25") &&
+  ((await shipCard.locator("[data-testid=order-shipping-fee]").textContent()) ?? "").includes("15"));
+check("משלוח: 'אורזים ושולחים בדואר' והכפתור 'שלחתי'",
+  ((await shipCard.locator("[data-testid=order-next]").textContent()) ?? "").includes("שולחים בדואר") &&
+  ((await shipCard.locator("[data-testid=order-delivered]").textContent()) ?? "").includes("שלחתי"));
+check("משלוח: הכתובת בכרטיס", ((await shipCard.locator("[data-testid=order-details]").textContent()) ?? "").includes("הרצל 5"));
+
+await db.query("update stores set ships=$2, shipping_price=$3 where id=$1", [store.id, shipOrig.ships, shipOrig.shipping_price]);
 await db.query("delete from orders where store_id=$1 and order_number between $2 and $3", [store.id, base, base + 9]);
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} orders-screen checks passed`);

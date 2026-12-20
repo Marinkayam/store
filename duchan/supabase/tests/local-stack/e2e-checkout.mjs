@@ -147,6 +147,9 @@ const wa = p.locator("[data-testid=pay-whatsapp]");
 check("הכפתור: 'לקבל את פרטי הביט בוואטסאפ'", ((await wa.textContent()) ?? "").includes("לקבל את פרטי הביט"));
 const href = decodeURIComponent((await wa.getAttribute("href")) ?? "");
 check("וההודעה המוכנה אומרת 'בחרתי לשלם בביט — לאן להעביר?'", href.includes("בחרתי לשלם בביט") && href.includes(`#${o1.order_number}`));
+/* 12.2026: המשלוח (₪30 בדוכן הזה) נכנס לסכום שמשלמים */
+const withShip = Number(o1.total) + 30;
+check("הסכום לתשלום כולל את המשלוח", sheet.includes(`₪${withShip}`) && href.includes(`₪${withShip}`), `${o1.total} + 30 · ${sheet.slice(0, 120)}`);
 check("והכפתור השני 'שלחתי הודעה' (לא 'שילמתי' — עוד לא שילמו)", (await p.locator("button:has-text('שלחתי הודעה')").count()) === 1);
 await p.screenshot({ path: `${SHOTS}/co-4-after.png` });
 await p.click("button:has-text('שלחתי הודעה')");
