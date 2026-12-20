@@ -744,6 +744,10 @@ export default function StoreView({
         price: store.shipping_price,
       });
       const shipLine = ship ? `\n${ship}` : "";
+      /* המשלוח נכנס לסכום שמשלמים (12.2026). קודם הקונה ראתה "₪15" בשורת
+         המשלוח, אבל הסכום להעברה היה בלעדיו, והמוכרת קיבלה פחות. */
+      const shipFee = store.ships && wantsShipping && typeof store.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0;
+      const payTotal = Number(data.total) + shipFee;
       // בלי שורת פתיחה ובלי שורת סיום שהבעלות מנסחת: ההודעה קבועה וברורה,
       // ומה שמשתנה בה זה רק מה שהקונה באמת בחרה.
       // שם *הקונה* ומספר ההזמנה יושבים בשורה הראשונה ולא בסוף. ברשימת
@@ -759,7 +763,7 @@ export default function StoreView({
         (data.discount
           ? `סכום: ₪${formatPrice(data.subtotal)}\nקופון ${data.couponCode}: −₪${formatPrice(data.discount)}\n`
           : "") +
-        `סה"כ: ₪${formatPrice(data.total)}` +
+        `סה"כ: ₪${formatPrice(payTotal)}${shipFee ? " (כולל משלוח)" : ""}` +
         (note.trim() ? `\nהערה: ${note.trim()}` : "") +
         shipLine +
         (pay ? `\n${pay}` : "") +
@@ -790,18 +794,18 @@ export default function StoreView({
       const waPayUrl = store.payout_whatsapp
         ? `https://wa.me/${data.phone}?text=${encodeURIComponent(
             chosenPay === "bit" || chosenPay === "paybox"
-              ? `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(data.total)}). בחרתי לשלם ב${chosenPay === "bit" ? "ביט" : "פייבוקס"} — לאן להעביר?`
-              : `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(data.total)}). איך הכי נוח לך שאשלם?`
+              ? `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(payTotal)}). בחרתי לשלם ב${chosenPay === "bit" ? "ביט" : "פייבוקס"} — לאן להעביר?`
+              : `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(payTotal)}). איך הכי נוח לך שאשלם?`
           )}`
         : null;
       setConfirmed({
         orderNumber: data.orderNumber,
-        total: data.total,
+        total: payTotal,
         waUrl: `https://wa.me/${data.phone}?text=${encodeURIComponent(msg)}`,
         waPayUrl,
         // יש מה לסגור עכשיו: יעד דיגיטלי, או שיחת תשלום שהמוכרת הדליקה.
         // מזומן = אין מה לשלם מרחוק.
-        payFirst: (!!orderPayTarget || !!waPayUrl) && chosenPay !== "cash" && Number(data.total) > 0,
+        payFirst: (!!orderPayTarget || !!waPayUrl) && chosenPay !== "cash" && payTotal > 0,
       });
       if (buyerConfetti) {
         for (let i = 0; i < 3; i++) setTimeout(() => confettiBurst(window.innerWidth / 2, window.innerHeight * 0.45, 18), i * 220);

@@ -301,6 +301,8 @@ export default function OrdersPage() {
   // "הקופה שלי" — בתוך גבולות האפיון: ספירת הזמנות וסכומים, לא אנליטיקס
   const sold = orders.filter((o) => o.status === "paid" || o.status === "delivered");
   const revenue = sumPrices(sold.map((o) => o.total));
+  /** דמי המשלוח של הזמנה במשלוח, לפי המחיר שבהגדרות הדוכן */
+  const shipFee = (o: Order) => (o.wants_shipping && typeof store?.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0);
 
   /* מה חסר כדי שהדוכן ייראה מוכן — רק מה שבאמת חסר, כל דבר עם הסבר
      ועם כפתור שלוקח בדיוק לשם (מרינה: "3 מתוך 4 לא ברור בכלל") */
@@ -343,7 +345,7 @@ export default function OrdersPage() {
           const wa = o.buyer_phone
             ? `https://wa.me/${o.buyer_phone}?text=${encodeURIComponent(
                 o.status === "sent"
-                  ? `היי${o.buyer_name ? ` ${o.buyer_name}` : ""}! קיבלתי את ההזמנה שלך (#${o.order_number} · ₪${formatPrice(o.total)}) 💜 אפשר לסגור את התשלום — איך נוח לך?`
+                  ? `היי${o.buyer_name ? ` ${o.buyer_name}` : ""}! קיבלתי את ההזמנה שלך (#${o.order_number} · ₪${formatPrice(Number(o.total) + shipFee(o))}) 💜 אפשר לסגור את התשלום — איך נוח לך?`
                   : `היי${o.buyer_name ? ` ${o.buyer_name}` : ""}! לגבי ההזמנה #${o.order_number} 💜`
               )}`
             : null;
@@ -450,7 +452,7 @@ export default function OrdersPage() {
                     {o.wants_shipping != null && (
                       <span>{o.wants_shipping ? `משלוח: ${o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "בלי כתובת"}` : "איסוף מהדוכן"}</span>
                     )}
-                    {o.wants_shipping != null && o.pay_method && <span className="text-[var(--faint)]"> · </span>}
+                    {o.wants_shipping != null && o.pay_method && (o.wants_shipping ? <br /> : <span className="text-[var(--faint)]"> · </span>)}
                     {o.pay_method && <span>תשלום ב{PAY_LABEL[o.pay_method] ?? o.pay_method}</span>}
                   </p>
                 )}
@@ -523,7 +525,8 @@ export default function OrdersPage() {
 
             </div>
 
-            {/* הסכום */}
+            {/* הסכום. משלוח נוסף לסכום לגבייה (12.2026): לפני כן הכרטיס הראה רק את
+                המוצרים, ומוכרת ששולחת בדואר גבתה פחות */}
             <div className="border-t border-[var(--line)] px-4 py-3.5">
               {o.coupon_code && (
                 <div className="flex justify-between text-[12px] text-[var(--muted)] mb-1.5" data-testid="order-coupon">
@@ -531,9 +534,14 @@ export default function OrdersPage() {
                   <bdi dir="ltr">−₪{formatPrice(o.discount)}</bdi>
                 </div>
               )}
+              {shipFee(o) > 0 && (
+                <div className="flex justify-between text-[12px] text-[var(--muted)] mb-1.5" data-testid="order-shipping-fee">
+                  <span>מוצרים ₪{formatPrice(o.total)} · משלוח ₪{formatPrice(shipFee(o))}</span>
+                </div>
+              )}
               <div className="flex justify-between items-baseline">
-                <span className="text-[13px] font-bold">סה"כ</span>
-                <span className="text-[18px] font-bold">₪{formatPrice(o.total)}</span>
+                <span className="text-[13px] font-bold">{shipFee(o) > 0 ? "סה\"כ עם משלוח" : "סה\"כ"}</span>
+                <span className="text-[18px] font-bold" data-testid="order-total">₪{formatPrice(Number(o.total) + shipFee(o))}</span>
               </div>
             </div>
 
@@ -543,8 +551,12 @@ export default function OrdersPage() {
                  ולא כמו פעולה (מרינה, 12.2026: "תעבור על מסך ההזמנות") */
               <p className="px-4 pb-2 text-[12.5px] text-[var(--muted)]" data-testid="order-next">
                 {o.status === "sent"
-                  ? "הבא: בודקים בביט או בפייבוקס שהכסף הגיע."
-                  : "הבא: מוסרים את ההזמנה, עם הורה או חבר."}
+                  ? o.pay_method === "cash"
+                    ? "הבא: מקבלים את הכסף ביד, כשמוסרים."
+                    : `הבא: בודקים בביט או בפייבוקס שהכסף הגיע${shipFee(o) > 0 ? ", כולל המשלוח" : ""}.`
+                  : o.wants_shipping
+                    ? "הבא: אורזים ושולחים בדואר. הכתובת והטלפון למעלה."
+                    : "הבא: מוסרים את ההזמנה, עם הורה או חבר."}
               </p>
             )}
             {(o.status === "sent" || o.status === "paid") && (
@@ -554,7 +566,7 @@ export default function OrdersPage() {
                   className="flex-1 bg-[var(--ink)] text-white py-2.5 min-h-11 text-[13px] font-bold"
                   data-testid={o.status === "sent" ? "order-paid" : "order-delivered"}
                 >
-                  {o.status === "sent" ? "קיבלתי את הכסף ✓" : "מסרתי ✓"}
+                  {o.status === "sent" ? "קיבלתי את הכסף ✓" : o.wants_shipping ? "שלחתי ✓" : "מסרתי ✓"}
                 </button>
                 {wa ? (
                   <a
