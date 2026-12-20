@@ -63,10 +63,15 @@ function linkBar(ctx: CanvasRenderingContext2D, label: string, link: string, y: 
   ctx.fillRect(90, y + 32, W - 180, 128);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `800 ${link.length > 22 ? 54 : 62}px Heebo, sans-serif`;
-  ctx.direction = "ltr";
+  // מילת קוד בעברית נכתבת מימין לשמאל; לינק משמאל לימין
+  const hebrew = /[\u05d0-\u05ea]/.test(link);
+  ctx.direction = hebrew ? "rtl" : "ltr";
   ctx.fillText(link, W / 2, y + 118);
   ctx.direction = "rtl";
 }
+
+/** מה כתוב בפס: מילת קוד (לטיקטוק, שם לינק לא לחיץ) או לינק */
+export type SlideLink = { label: string; text: string };
 
 const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>((r) => c.toBlob((b) => r(b), "image/png"));
 
@@ -77,7 +82,7 @@ export async function fontsReady() {
 }
 
 /** תמונת הפתיחה: שם הדוכן, עד שלושה מוצרים קטנים, והלינק לדוכן */
-export async function coverSlide(name: string, tagline: string | null, products: SlideProduct[], storeLink: string): Promise<Blob | null> {
+export async function coverSlide(name: string, tagline: string | null, products: SlideProduct[], storeLink: string | SlideLink): Promise<Blob | null> {
   const [c, ctx] = canvas();
   ctx.fillStyle = MUTED;
   ctx.font = "500 44px Heebo, sans-serif";
@@ -113,12 +118,13 @@ export async function coverSlide(name: string, tagline: string | null, products:
   ctx.fillStyle = INK;
   ctx.font = "500 46px Heebo, sans-serif";
   ctx.fillText("החליקו לראות מה יש", W / 2, 1180);
-  linkBar(ctx, "להזמנות:", storeLink, 1520);
+  if (typeof storeLink === "string") linkBar(ctx, "להזמנות:", storeLink, 1520);
+  else linkBar(ctx, storeLink.label, storeLink.text, 1520);
   return toBlob(c);
 }
 
 /** תמונה למוצר אחד: התמונה גדולה, שם, מחיר, והלינק של המוצר */
-export async function productSlide(p: SlideProduct, link: string): Promise<Blob | null> {
+export async function productSlide(p: SlideProduct, link: string | SlideLink): Promise<Blob | null> {
   const [c, ctx] = canvas();
   const img = await loadImage(mediaSrc(p.image_key));
   const size = 900;
@@ -141,6 +147,7 @@ export async function productSlide(p: SlideProduct, link: string): Promise<Blob 
   ctx.direction = "ltr";
   ctx.fillText(`₪${formatPrice(p.price)}`, W / 2, 1340);
   ctx.direction = "rtl";
-  linkBar(ctx, "להזמנה:", link, 1520);
+  if (typeof link === "string") linkBar(ctx, "להזמנה:", link, 1520);
+  else linkBar(ctx, link.label, link.text, 1520);
   return toBlob(c);
 }

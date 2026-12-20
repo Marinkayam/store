@@ -1,0 +1,40 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { parseCode, randomCode } from "./store-code";
+import { SHORT_CODE } from "./short-link";
+
+/** מילת הקוד של הדוכן, ואם עוד אין — מייצרים אחת (רק השרת כותב לטבלה) */
+export async function getOrCreateCode(db: SupabaseClient, storeId: string, renew = false): Promise<string | null> {
+  if (!renew) {
+    const { data } = await db.from("store_codes").select("code").eq("store_id", storeId).maybeSingle();
+    if (data?.code) return data.code as string;
+  }
+  for (let i = 0; i < 12; i++) {
+    const c = randomCode();
+    const { error } = await db.from("store_codes").upsert({ store_id: storeId, code: c.code, key: c.key }, { onConflict: "store_id" });
+    if (!error) return c.code;
+    if (!/duplicate|unique/i.test(error.message)) return null; // הטבלה חסרה או תקלה אחרת
+  }
+  return null;
+}
+
+/**
+ * מה שמישהו הקליד בשדה "מחפשים דוכן?" → ה-slug של הדוכן, או null.
+ * מקבל מילת קוד ("ינשוף תות 7"), את 5 התווים של הלינק, או לינק שלם שהודבק.
+ */
+export async function findStall(db: SupabaseClient, q: string): Promise<string | null> {
+  const raw = q.trim().slice(0, 120);
+  if (!raw) return null;
+  // לינק שהודבק: duchan.app/abcde, duchan.app/s/abcde או duchan.app/abcde/3
+  const m = raw.toLowerCase().match(/(?:^|\/)(?:s\/)?([a-z0-9]{5})(?:\/\d+)?\/?(?:[?#].*)?$/);
+  if (m && SHORT_CODE.test(m[1])) {
+    const { data } = await db.from("stores").select("slug").eq("slug", m[1]).eq("status", "active").maybeSingle();
+    if (data) return data.slug as string;
+  }
+  const key = parseCode(raw);
+  if (!key) return null;
+  const { data: row } = await db.from("store_codes").select("store_id").eq("key", key).maybeSingle();
+  if (!row) return null;
+  const { data: store } = await db.from("stores").select("slug").eq("id", row.store_id).eq("status", "active").maybeSingle();
+  return (store?.slug as string) ?? null;
+}

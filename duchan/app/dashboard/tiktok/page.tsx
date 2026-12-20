@@ -42,6 +42,8 @@ export default function TikTokPage() {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [toast, setToast] = useState("");
   const [host, setHost] = useState("duchan.app");
+  const [code, setCode] = useState<string | null>(null);
+  const [renewing, setRenewing] = useState(false);
 
   const showToast = (m: string) => {
     setToast(m);
@@ -70,6 +72,15 @@ export default function TikTokPage() {
   }, [store]);
 
   useEffect(() => () => slides.forEach((s) => URL.revokeObjectURL(s.url)), [slides]);
+
+  // מילת הקוד של הדוכן (lib/store-code.ts): בטיקטוק לינק לא לחיץ, מילה אפשר להקליד
+  useEffect(() => {
+    if (!store?.activated_at) return;
+    fetch(`/api/store-code?storeId=${store.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.code && setCode(d.code))
+      .catch(() => {});
+  }, [store?.id, store?.activated_at]);
 
   if (loading || !store) return <div className="p-6 text-sm text-[var(--muted)]">רגע…</div>;
 
@@ -111,8 +122,10 @@ export default function TikTokPage() {
       const add = (key: string, label: string, b: Blob | null) => {
         if (b) out.push({ key, label, url: URL.createObjectURL(b), file: new File([b], `duchan-${out.length + 1}.png`, { type: "image/png" }) });
       };
-      add("cover", "פתיחה", await coverSlide(store.display_name, store.tagline ?? null, chosen, storeLink));
-      for (const p of chosen) add(p.id, p.name, await productSlide(p, linkOf(p)));
+      // עם מילת קוד: על כל התמונות "duchan.app וכותבים: ינשוף תות 7" במקום לינק
+      const bar = code ? { label: `נכנסים ל-${host} וכותבים:`, text: code } : null;
+      add("cover", "פתיחה", await coverSlide(store.display_name, store.tagline ?? null, chosen, bar ?? storeLink));
+      for (const p of chosen) add(p.id, p.name, await productSlide(p, bar ?? linkOf(p)));
       setSlides(out);
       const files = out.map((s) => s.file);
       // בטלפון: מסך השיתוף עם כל התמונות, ומשם טיקטוק או אינסטגרם
@@ -154,11 +167,52 @@ export default function TikTokPage() {
       </header>
 
       <div className="px-gutter pt-5 pb-10 flex flex-col gap-6">
+        {/* ── 0. מילת הקוד ──
+            מרינה, 12.2026: "אני חייבת פתרון חכם לילדים". בטיקטוק לינק לא
+            לחיץ ולילדים אין לינק בביו, וחיפוש של הלינק בגוגל לא מוצא את
+            הדוכן (הדוכנים מוסתרים מגוגל בכוונה). מילה אפשר להגיד ולזכור. */}
+        {code && (
+          <section className="flex flex-col items-center text-center gap-2" aria-labelledby="code-title" data-testid="store-code">
+            <h2 id="code-title" className="text-[14px] font-bold text-[var(--muted)]">מילת הקוד של הדוכן</h2>
+            <div className="text-[34px] font-black leading-tight" data-testid="store-code-word">{code}</div>
+            <p className="text-[13px] text-[var(--muted)] leading-relaxed max-w-xs">
+              בטיקטוק אי אפשר ללחוץ על לינק. אז אומרים או כותבים בסרטון את המילה, וכל מי שנכנס ל-{host} וכותב אותה מגיע לדוכן.
+            </p>
+            <button
+              onClick={() => copy(`רוצים להזמין? נכנסים ל-${host} וכותבים: ${code}`, "הועתק. מדביקים בתיאור של הסרטון ובתגובה נעוצה")}
+              className="btn btn-primary w-full mt-1"
+              data-testid="store-code-copy"
+            >
+              להעתיק לתיאור הסרטון
+            </button>
+            <p className="text-[12.5px] text-[var(--muted)]" data-testid="store-code-text">
+              &quot;רוצים להזמין? נכנסים ל-{host} וכותבים: {code}&quot;
+            </p>
+            <button
+              disabled={renewing}
+              onClick={async () => {
+                setRenewing(true);
+                const r = await fetch("/api/store-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId: store.id }) }).catch(() => null);
+                const d = r?.ok ? await r.json() : null;
+                if (d?.code) {
+                  setCode(d.code);
+                  showToast("יש מילה חדשה. הישנה כבר לא עובדת");
+                } else showToast("לא הצלחנו להחליף. אפשר לנסות שוב");
+                setRenewing(false);
+              }}
+              className="text-[12.5px] underline text-[var(--muted)] min-h-11"
+              data-testid="store-code-renew"
+            >
+              להחליף למילה אחרת
+            </button>
+          </section>
+        )}
+
         {/* ── 1. תמונות ── */}
         <section className="border-t border-[var(--line)] pt-4 flex flex-col gap-3" aria-labelledby="slides-title">
           <h2 id="slides-title" className="text-[16px] font-bold">תמונות מוכנות להעלאה</h2>
           <p className="text-[13px] text-[var(--muted)] leading-relaxed -mt-1.5">
-            תמונה עם שם הדוכן, ותמונה לכל מוצר עם המחיר והלינק שלו. בלי לצלם את עצמכם.
+            תמונה עם שם הדוכן, ותמונה לכל מוצר עם המחיר ומילת הקוד. בלי לצלם את עצמכם.
           </p>
 
           {products === null ? (

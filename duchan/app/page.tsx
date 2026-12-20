@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import StallStreet from "./stall-street";
 import HelpButton from "./help-button";
 import LegalLinks from "./legal-links";
+import FindForm from "./find/find-form";
 
 // עמוד הנחיתה: איור, משפט אחד, כפתור אחד. בלי מחיר ובלי צעצועים.
 // מרינה, 10.2026, אחרי שנכנסה כמו ילדה: "איזה עמוס זה ולא מובן מה לעשות...
@@ -140,6 +141,13 @@ export default function Landing() {
           כבר פתחתם דוכן? <span className="underline font-medium">כניסה</span>
         </a>
       )}
+
+      {/* מרינה, 12.2026: בטיקטוק הלינק לא לחיץ. מי שראה דוכן בסרטון מגיע לכאן
+          וכותב את מילת הקוד (lib/store-code.ts). */}
+      <section className="w-full max-w-sm border-t border-[var(--line)] pt-4 flex flex-col items-center gap-2" data-testid="home-find">
+        <p className="t-small text-[var(--muted)]">ראיתם דוכן בטיקטוק? כתבו את מילת הקוד שלו</p>
+        <FindForm compact />
+      </section>
 
       </div>
       <LegalLinks />
