@@ -26,6 +26,7 @@ export default function WhatIsPage() {
   const [i, setI] = useState(0);
   const [ref, setRef] = useState<string | null>(null);
   const touchX = useRef<number | null>(null);
+  const confettiRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("ref");
@@ -118,7 +119,9 @@ export default function WhatIsPage() {
       b.style.setProperty("--drift", `${Math.random() * 80 - 40}px`);
       b.style.setProperty("--spin", `${360 + Math.random() * 720}deg`);
       if (n % 3 === 0) b.style.borderRadius = "999px";
-      document.body.appendChild(b);
+      // מאחורי הטקסט והכפתור, לא מעליהם (מרינה, 12.2026)
+      b.style.position = "absolute";
+      (confettiRef.current ?? document.body).appendChild(b);
       bits.push(b);
     }
     const t = setTimeout(() => bits.forEach((b) => b.remove()), 4400);
@@ -140,7 +143,7 @@ export default function WhatIsPage() {
 
   return (
     <main
-      className="min-h-[100dvh] flex flex-col transition-colors duration-300"
+      className="relative isolate overflow-hidden min-h-[100dvh] flex flex-col transition-colors duration-300"
       style={{ background: s.bg }}
       data-testid="what-is"
       onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
@@ -153,8 +156,10 @@ export default function WhatIsPage() {
         else if (dx < -50) prev();
       }}
     >
+      {/* קונפטי של הכרטיס האחרון: שכבה מאחורי כל התוכן */}
+      <div ref={confettiRef} className="absolute inset-x-0 top-0 h-[46%] z-0 pointer-events-none overflow-hidden" aria-hidden />
       {/* פסי התקדמות + סגירה */}
-      <div className="w-full max-w-md mx-auto px-gutter pt-4 flex items-center gap-3">
+      <div className="relative z-10 w-full max-w-md mx-auto px-gutter pt-4 flex items-center gap-3">
         <div className="flex-1 flex gap-1.5" aria-hidden>
           {slides.map((_, n) => (
             <span key={n} className="h-1.5 flex-1 bg-black/10 overflow-hidden">
@@ -171,7 +176,7 @@ export default function WhatIsPage() {
       <button
         type="button"
         onClick={last ? undefined : next}
-        className="flex-1 w-full max-w-md mx-auto px-gutter flex flex-col items-center justify-center text-center cursor-default"
+        className="relative z-10 flex-1 w-full max-w-md mx-auto px-gutter flex flex-col items-center justify-center text-center cursor-default"
         aria-label={last ? s.title : `${s.title}. לכרטיס הבא`}
         data-testid="what-slide"
         data-slide={i}
@@ -186,7 +191,7 @@ export default function WhatIsPage() {
         <div className="text-[17px] leading-relaxed mt-3 max-w-[19rem] text-[var(--ink)] opacity-85">{s.line}</div>
       </button>
 
-      <div className="w-full max-w-md mx-auto px-gutter pb-8 pt-2 flex flex-col gap-2">
+      <div className="relative z-10 w-full max-w-md mx-auto px-gutter pb-8 pt-2 flex flex-col gap-2">
         {last ? (
           <>
             <button onClick={start} className="btn btn-primary w-full" data-testid="what-start">
@@ -314,7 +319,7 @@ function OrderPing() {
 
 function Handoff() {
   return (
-    <svg viewBox="0 0 240 200" width="240" height="200" aria-hidden>
+    <svg viewBox="20 40 200 160" width="300" height="240" overflow="visible" aria-hidden>
       {/* שקית עם מוצר עוברת מצד לצד */}
       <g className="what-swing">
         <rect x="88" y="70" width="64" height="70" rx="6" fill="#B39BD0" stroke="#3B3A36" strokeWidth="2.5" />
