@@ -1,4 +1,4 @@
-// E2E: מילת הקוד של דוכן ("ינשוף תות 7") — להגיע לדוכן מטיקטוק בלי לינק לחיץ.
+// E2E: מילת הקוד של דוכן ("פיל274") — להגיע לדוכן מטיקטוק בלי לינק לחיץ.
 //
 //   1. /api/store-code: רק לצוות של הדוכן; אותה מילה בכל פעם
 //   2. /find?q= ו-duchan.app/<מילים>: סדר, רווחים, מקפים ואותיות סופיות לא משנים
@@ -38,22 +38,24 @@ await verifyPhone(p, "0501234567");
 await p.waitForURL("**/dashboard", { timeout: 20000 });
 const get = async () => (await (await p.request.get(`${BASE}/api/store-code?storeId=${store.id}`)).json()).code;
 const code = await get();
-check("מילת קוד: חיה, אוכל ומספר", /^[\u05d0-\u05ea]+ [\u05d0-\u05ea]+ \d{1,2}$/.test(code ?? ""), code);
+check("מילת קוד: מילה ומספר בן 3 ספרות, בלי רווח", /^[\u05d0-\u05ea]+\d{3}$/.test(code ?? ""), code);
 check("ואותה מילה בפעם הבאה", (await get()) === code);
-const [animal, food, n] = code.split(" ");
+const [, word, n] = code.match(/^(\D+)(\d+)$/);
 
 /* ── 2 ── */
 const enc = encodeURIComponent;
 check("/find?q=<המילה> מגיע לדוכן", reachesStore(await go(`/find?q=${enc(code)}`)));
-check("סדר הפוך מגיע לדוכן", reachesStore(await go(`/find?q=${enc(`${food} ${animal} ${n}`)}`)));
-check("בלי רווחים מגיע לדוכן", reachesStore(await go(`/find?q=${enc(`${animal}${food}${n}`)}`)));
+check("מספר לפני המילה מגיע לדוכן", reachesStore(await go(`/find?q=${enc(`${n} ${word}`)}`)));
+const typo = word.replace(/ת/g, "ט").replace(/כ/g, "ק");
+check("טעות כתיב (ת/ט, כ/ק) מגיעה לדוכן", reachesStore(await go(`/find?q=${enc(`${typo} ${n}`)}`)));
+check("עם רווח מגיע לדוכן", reachesStore(await go(`/find?q=${enc(`${word} ${n}`)}`)));
 const unfinal = (s) => s.replace(/ך/g, "כ").replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ף/g, "פ").replace(/ץ/g, "צ");
 check("בלי אותיות סופיות מגיע לדוכן", reachesStore(await go(`/find?q=${enc(unfinal(code))}`)));
-check("duchan.app/<מילה-מילה-מספר> מגיע לדוכן", reachesStore(await go(`/${enc(`${animal}-${food}-${n}`)}`)));
+check("duchan.app/<מילה-מילה-מספר> מגיע לדוכן", reachesStore(await go(`/${enc(`${word}-${n}`)}`)));
 
 /* ── 3 ── */
 check("לינק שהודבק בשדה מגיע לדוכן", reachesStore(await go(`/find?q=${enc(`https://duchan.app/${store.slug}`)}`)));
-const miss = await fetch(`${BASE}/find?q=${enc(`${animal} ${food} ${n === "99" ? 98 : Number(n) + 1}`)}`);
+const miss = await fetch(`${BASE}/find?q=${enc(`${word} ${n === "999" ? 998 : Number(n) + 1}`)}`);
 const missHtml = await miss.text();
 check("מילה שלא קיימת: 'לא מצאנו דוכן כזה'", miss.status === 200 && missHtml.includes("לא מצאנו דוכן כזה"));
 
@@ -83,6 +85,13 @@ const code2 = ((await p.textContent("[data-testid=store-code-word]")) ?? "").tri
 check("החלפה: מילה חדשה", !!code2 && code2 !== code, code2);
 check("והמילה החדשה מגיעה לדוכן", reachesStore(await go(`/find?q=${enc(code2)}`)));
 check("והישנה כבר לא", !reachesStore(await go(`/find?q=${enc(code)}`)));
+// קוד בפורמט הישן ("סוסון אגס 74") מוחלף אוטומטית
+await db.query("update store_codes set code='סוסון אגס 74', key='סוסונאגס74-x' where store_id=$1", [store.id]);
+const fresh = await get();
+check("קוד ישן מוחלף למילה קלה", /^[\u05d0-\u05ea]+\d{3}$/.test(fresh ?? ""), fresh);
+// קוד עם רווח ("פיל 274") מוצג צמוד, אותו דוכן
+await db.query("update store_codes set code=$2 where store_id=$1", [store.id, fresh.replace(/(\d+)$/, " $1")]);
+check("קוד עם רווח מוצג צמוד", (await get()) === fresh);
 const { rows } = await db.query("select count(*)::int n from store_codes where store_id=$1", [store.id]);
 check("שורה אחת לדוכן", rows[0].n === 1);
 

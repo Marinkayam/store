@@ -11,7 +11,7 @@ export default function FindForm({ initial = "", compact = false }: { initial?: 
         name="q"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="ינשוף תות 7"
+        placeholder="פיל274"
         aria-label="מילת הקוד של הדוכן"
         autoComplete="off"
         enterKeyHint="go"
