@@ -48,7 +48,7 @@ check("מה שנמסר או בוטל בקבוצה מקופלת 'הסתיימו'"
   ((await done.textContent()) ?? "").includes(`#${base + 1}`) && ((await done.textContent()) ?? "").includes(`#${base + 4}`));
 const sentCard = page.locator("[data-testid=order-card]", { hasText: `#${base + 3}` }).first();
 check("כפתור ברור: 'קיבלתי את הכסף', עם הצעד הבא במילים",
-  ((await sentCard.locator("[data-testid=order-paid]").textContent()) ?? "").includes("קיבלתי את הכסף") &&
+  ((await sentCard.locator("[data-testid=order-paid]").textContent()) ?? "").includes("קיבלתי כסף") &&
   ((await sentCard.locator("[data-testid=order-next]").textContent()) ?? "").includes("שהכסף הגיע"));
 /* 12.2026: מוכרת ששולחת בדואר צריכה את הטלפון של הקונה, אז הוא חזר לכרטיס */
 check("הטלפון של הקונה מופיע בכרטיס, עם קישור חיוג", ((await sentCard.locator("[data-testid=order-phone]").textContent()) ?? "").includes("050-111-9900") &&

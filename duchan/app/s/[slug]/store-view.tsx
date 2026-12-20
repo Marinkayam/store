@@ -746,7 +746,9 @@ export default function StoreView({
       const shipLine = ship ? `\n${ship}` : "";
       /* המשלוח נכנס לסכום שמשלמים (12.2026). קודם הקונה ראתה "₪15" בשורת
          המשלוח, אבל הסכום להעברה היה בלעדיו, והמוכרת קיבלה פחות. */
-      const shipFee = store.ships && wantsShipping && typeof store.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0;
+      const shipFee = typeof data.shippingFee === "number"
+        ? data.shippingFee
+        : store.ships && wantsShipping && typeof store.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0;
       const payTotal = Number(data.total) + shipFee;
       // בלי שורת פתיחה ובלי שורת סיום שהבעלות מנסחת: ההודעה קבועה וברורה,
       // ומה שמשתנה בה זה רק מה שהקונה באמת בחרה.

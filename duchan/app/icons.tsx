@@ -17,7 +17,7 @@ export type IconName =
   | "camera" | "video" | "gallery" | "plus" | "check" | "pencil" | "trash"
   | "hourglass" | "gift" | "gem" | "leaf" | "sparkle" | "coins" | "link"
   | "palette" | "box" | "eye" | "party" | "moon" | "search" | "cloud"
-  | "shop" | "phone" | "lock" | "share" | "infinity" | "jar" | "plant" | "chat" | "coin" | "sun" | "flame" | "pin" | "cookie" | "chart" | "bell" | "drag" | "copy";
+  | "shop" | "phone" | "lock" | "share" | "infinity" | "jar" | "plant" | "chat" | "coin" | "sun" | "flame" | "pin" | "cookie" | "chart" | "bell" | "drag" | "copy" | "close" | "send";
 
 interface Props {
   name: IconName;
@@ -96,6 +96,8 @@ const SHAPES: Record<IconName, (t: string) => React.ReactNode> = {
   ),
   plus: () => <path d="M12 5v14M5 12h14" fill="none" />,
   check: () => <path d="m4 12.5 5.2 5L20 6.5" fill="none" />,
+  close: () => <path d="M6 6l12 12M18 6 6 18" fill="none" />,
+  send: (t) => <path d="M21 3 3 10.5l7 2.5 2.5 7.5L21 3ZM10 13l4.5-4.5" fill={t} />,
   copy: (t) => (
     <>
       <rect x="8" y="8" width="12" height="12" rx="1.5" fill={t} />

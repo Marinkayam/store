@@ -301,8 +301,11 @@ export default function OrdersPage() {
   // "הקופה שלי" — בתוך גבולות האפיון: ספירת הזמנות וסכומים, לא אנליטיקס
   const sold = orders.filter((o) => o.status === "paid" || o.status === "delivered");
   const revenue = sumPrices(sold.map((o) => o.total));
-  /** דמי המשלוח של הזמנה במשלוח, לפי המחיר שבהגדרות הדוכן */
-  const shipFee = (o: Order) => (o.wants_shipping && typeof store?.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0);
+  /** דמי המשלוח: מה שנשמר על ההזמנה (0078). בהזמנות ישנות, המחיר שבהגדרות הדוכן */
+  const shipFee = (o: Order) =>
+    !o.wants_shipping ? 0
+    : o.shipping_fee != null ? Number(o.shipping_fee)
+    : typeof store?.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0;
 
   /* מה חסר כדי שהדוכן ייראה מוכן — רק מה שבאמת חסר, כל דבר עם הסבר
      ועם כפתור שלוקח בדיוק לשם (מרינה: "3 מתוך 4 לא ברור בכלל") */
@@ -560,30 +563,36 @@ export default function OrdersPage() {
               </p>
             )}
             {(o.status === "sent" || o.status === "paid") && (
-              <div className="flex gap-2.5 px-4 pb-4">
+              /* שלושה כפתורים באותו גודל, בשורה אחת: אייקון ומילה (מרינה, 12.2026:
+                 "כפתורים בשורה, יפים אבל קצרים, עם אייקונים ברורים") */
+              <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-2 px-4 pb-4" data-testid="order-actions">
                 <button
                   onClick={(e) => (o.status === "sent" ? markPaid(o) : markDelivered(o, e))}
-                  className="flex-1 bg-[var(--ink)] text-white py-2.5 min-h-11 text-[13px] font-bold"
+                  className="flex flex-col items-center justify-center gap-1 bg-[var(--ink)] text-white min-h-[60px] px-1 text-[13px] font-bold"
                   data-testid={o.status === "sent" ? "order-paid" : "order-delivered"}
                 >
-                  {o.status === "sent" ? "קיבלתי את הכסף ✓" : o.wants_shipping ? "שלחתי ✓" : "מסרתי ✓"}
+                  <Icon name={o.status === "sent" ? "coins" : o.wants_shipping ? "send" : "check"} size={20} tone="none" />
+                  {o.status === "sent" ? "קיבלתי כסף" : o.wants_shipping ? "שלחתי" : "מסרתי"}
                 </button>
                 {wa ? (
                   <a
                     href={wa}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-1.5 bg-[var(--sub)] py-2.5 min-h-11 text-[13px] font-medium text-center"
+                    aria-label={`וואטסאפ ל${o.buyer_name ?? "קונה"}`}
+                    className="flex flex-col items-center justify-center gap-1 bg-[var(--whatsapp)] text-white min-h-[60px] px-1 text-[13px] font-bold"
+                    data-testid="order-whatsapp"
                   >
-                    <Icon name="chat" size={15} tone="none" />
-                    וואטסאפ ל{o.buyer_name ?? "קונה"}
+                    <Icon name="chat" size={20} tone="none" />
+                    וואטסאפ
                   </a>
                 ) : (
                   <button
                     onClick={() => openWho(o)}
-                    className="flex-1 bg-[var(--sub)] text-[var(--muted)] py-2.5 min-h-11 text-[13px] text-center"
+                    className="flex flex-col items-center justify-center gap-1 bg-[var(--sub)] min-h-[60px] px-1 text-[13px] font-bold"
                   >
-                    להוסיף מספר
+                    <Icon name="phone" size={20} tone="none" />
+                    מספר
                   </button>
                 )}
                 <button
@@ -592,9 +601,10 @@ export default function OrdersPage() {
                     setCancelAskId(cancelAskId === o.id ? null : o.id);
                   }}
                   aria-expanded={cancelAskId === o.id}
-                  className="text-[var(--danger)] py-2.5 min-h-11 px-2 text-[13px] underline"
+                  className="flex flex-col items-center justify-center gap-1 bg-[var(--sub)] text-[var(--danger)] min-h-[60px] px-1 text-[13px] font-bold"
                   data-testid="order-cancel"
                 >
+                  <Icon name="close" size={20} tone="none" />
                   ביטול
                 </button>
               </div>
