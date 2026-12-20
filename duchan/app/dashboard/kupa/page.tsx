@@ -7,7 +7,7 @@ import { KupaStall, Coin, Medal } from "@/app/kupa-art";
 import Icon from "@/app/icons";
 import Chevron from "@/app/chevron";
 import CloseX from "@/app/close-x";
-import { nextBadge, weekIndex, weekQuest, SALE_COINS, SALES_PER_DAY, QUEST_COINS, CARD_COINS, PUNCHES_PER_CARD, type BadgeState } from "@/lib/kupa";
+import { nextBadge, weekIndex, weekQuest, SALE_COINS, SALES_PER_DAY, QUEST_COINS, CARD_COINS, PUNCHES_PER_CARD, FRIEND_COINS, type BadgeState } from "@/lib/kupa";
 import { SHOP, type ShopItem, type Deco } from "@/lib/kupa-shop";
 import { lessonFor, type Lesson } from "@/lib/kupa-lessons";
 import { allRiddles, nextRiddle, rankOf, type Riddle } from "@/lib/riddles";
@@ -349,6 +349,13 @@ export default function KupaPage() {
           <li className="flex items-center justify-between gap-3">
             <span>כל משימה שמבצעים</span>
             <span className="flex items-center gap-1 font-bold tabular-nums shrink-0">{QUEST_COINS}<Coin size={13} /></span>
+          </li>
+          <li className="flex items-center justify-between gap-3" data-testid="kupa-friend-rule">
+            <span>
+              כל חבר שבונה דוכן מהלינק שלכם ופותח אותו
+              {kupa.friends?.length ? <b> (עד עכשיו: {kupa.friends.length})</b> : null}
+            </span>
+            <span className="flex items-center gap-1 font-bold tabular-nums shrink-0">{FRIEND_COINS}<Coin size={13} /></span>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>כרטיסיית ניקובים מלאה ({PUNCHES_PER_CARD} שבועות פעילים)</span>
@@ -749,6 +756,7 @@ function QuickActions({ kupa }: { kupa: KupaData }) {
         {views && tile("share", "לשתף את הדוכן", "/dashboard/settings#share", "share", <>{views.title} {coin(views.coins)}</>)}
         {!pay.reached && tile("pay", "איך משלמים לי", "/dashboard/settings#payment", "coins", <>ביט, פייבוקס או מזומן {coin(pay.coins)}</>)}
         {tile("orders", "לסמן הזמנה ששולמה", "/dashboard", "receipt", <>כל הזמנה ששולמה {coin(SALE_COINS)}</>)}
+        {tile("friend", "להזמין חבר לפתוח דוכן", "/dashboard/settings#share", "share", <>חבר שפותח דוכן מהלינק שלכם {coin(FRIEND_COINS)}</>)}
       </div>
     </details>
   );

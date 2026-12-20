@@ -23,6 +23,7 @@ export async function loadKupa(db: SupabaseClient, store: any) {
     solvedRes,
     { data: coupons },
     purchasesRes,
+    friendsRes,
   ] = await Promise.all([
     db
       .from("products")
@@ -37,6 +38,12 @@ export async function loadKupa(db: SupabaseClient, store: any) {
     db.from("kupa_solved").select("riddle_id, solved_at").eq("store_id", store.id),
     db.from("coupons").select("created_at, deleted_at").eq("store_id", store.id),
     db.from("kupa_purchases").select("item_key, price, equipped").eq("store_id", store.id),
+    db
+      .from("stores")
+      .select("display_name, activated_at, owner_id")
+      .eq("referred_by", store.id)
+      .not("activated_at", "is", null)
+      .order("activated_at"),
   ]);
 
   // הזמנה מהטלפון של הצוות עצמו לא נחשבת — אחרת אפשר "לקנות" מעצמך מטבעות.
@@ -79,6 +86,10 @@ export async function loadKupa(db: SupabaseClient, store: any) {
     },
     activeWeeks: weeks.size,
     spent: purchases.reduce((s, p) => s + (Number(p.price) || 0), 0),
+    // דוכן נוסף של אותו חשבון (אחים, או דוכן שני) לא נחשב חבר
+    friends: (friendsRes.error ? [] : friendsRes.data ?? [])
+      .filter((f) => f.owner_id !== store.owner_id)
+      .map((f) => ({ name: String(f.display_name ?? "").trim() || "דוכן חדש", at: f.activated_at as string })),
   };
 
   return {

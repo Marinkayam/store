@@ -31,6 +31,9 @@ export interface KupaStats {
   activeWeeks?: number;
   /** סכום מה שנקנה בחנות הקישוטים (0059) */
   spent?: number;
+  /** דוכנים של חברים שנבנו מהלינק של הדוכן ונפתחו להזמנות (stores.referred_by),
+   *  מהישן לחדש. רק שם הדוכן, בלי שום פרט אחר. */
+  friends?: { name: string; at: string }[];
 }
 
 /* ── משימות ──
@@ -139,6 +142,11 @@ export const LEVELS = [
 export const SALE_COINS = 10;
 export const SALES_PER_DAY = 3;
 
+/** חבר שפתח דוכן מהלינק שלכם: 50 מטבעות (מרינה, 12.2026: "מקבל מלא נקודות").
+ *  נספר רק כשהדוכן של החבר נפתח להזמנות, כלומר ההורים אישרו ושילמו. ככה אי
+ *  אפשר "לייצר" חברים מדוכנים ריקים. */
+export const FRIEND_COINS = 50;
+
 export interface BadgeState extends BadgeDef {
   reached: boolean;
   have: number;
@@ -163,6 +171,9 @@ export interface Kupa {
   spent: number;
   /** כמה מהמטבעות הגיעו ממכירות (ולא מאותות) */
   saleCoins: number;
+  /** חברים שפתחו דוכן מהלינק, מהישן לחדש */
+  friends: { name: string; at: string }[];
+  friendCoins: number;
   level: number;
   levelName: string;
   /** null ברמה האחרונה */
@@ -219,8 +230,10 @@ export function computeKupa(s: KupaStats): Kupa {
   const questCoins = quests.filter((q) => q.done).length * QUEST_COINS;
   const activeWeeks = Math.max(1, s.activeWeeks ?? 1); // שבוע הפתיחה הוא הניקוב הראשון
   const cards = Math.floor(activeWeeks / PUNCHES_PER_CARD);
+  const friends = s.friends ?? [];
+  const friendCoins = friends.length * FRIEND_COINS;
   const coins =
-    badges.reduce((a, b) => a + (b.reached ? b.coins : 0), 0) + saleCoins + questCoins + cards * CARD_COINS;
+    badges.reduce((a, b) => a + (b.reached ? b.coins : 0), 0) + saleCoins + questCoins + cards * CARD_COINS + friendCoins;
   const spent = Math.max(0, s.spent ?? 0);
 
   const level = levelOf(coins);
@@ -238,6 +251,8 @@ export function computeKupa(s: KupaStats): Kupa {
     balance: Math.max(0, coins - spent),
     spent,
     saleCoins,
+    friends,
+    friendCoins,
     level,
     levelName: LEVELS[level].name,
     next,
