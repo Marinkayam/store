@@ -176,10 +176,14 @@ export default function WhatIsPage() {
         data-testid="what-slide"
         data-slide={i}
       >
-        <div key={i} className="what-in w-full flex justify-center h-[210px] items-end [&>*]:max-h-[210px]">{s.art}</div>
-        <h1 key={`t${i}`} className="what-in text-[30px] font-black leading-tight mt-6">{s.title}</h1>
-        <div className="text-[16px] leading-relaxed mt-2 max-w-[20rem] text-[var(--ink)]">{s.line}</div>
-        <span className="text-[12.5px] text-[var(--muted)] mt-3">{i + 1} מתוך {slides.length}</span>
+        {/* במה אחת לכל הציורים: עיגול רך מאחור, אותו גובה בכל כרטיס, כדי
+            שהכותרת לא קופצת ממקום למקום (מרינה, 12.2026: "תסדר את המסך") */}
+        <div key={i} className="what-in relative w-full flex justify-center items-center h-[270px]">
+          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[250px] h-[250px] rounded-full bg-white/55" aria-hidden />
+          <div className="relative w-full flex justify-center [&>*]:max-h-[262px]">{s.art}</div>
+        </div>
+        <h1 key={`t${i}`} className="what-in text-[32px] font-black leading-[1.15] mt-7">{s.title}</h1>
+        <div className="text-[17px] leading-relaxed mt-3 max-w-[19rem] text-[var(--ink)] opacity-85">{s.line}</div>
       </button>
 
       <div className="w-full max-w-md mx-auto px-gutter pb-8 pt-2 flex flex-col gap-2">
@@ -351,20 +355,20 @@ function CoinsJar({ small = false }: { small?: boolean }) {
   );
 }
 
-/** כרטיס ראשון: הדוכן, ושלוש מילים שקופצות לידו */
+/** כרטיס ראשון: הדוכן, ושלוש מילים שקופצות מתחתיו */
 function WhatIsStall() {
-  const tags = ["חנות קטנה", "שלכם", "מהטלפון"];
+  const tags: [string, string][] = [["חנות קטנה", "#C9B7DA"], ["שלכם", "#F4B8DA"], ["מהטלפון", "#B8DCC4"]];
   return (
-    <div className="relative w-full max-w-[230px] mx-auto">
+    <div className="w-full max-w-[290px] mx-auto">
       <div className="what-pop">
         <HomeStall name="הדוכן שלכם" className="w-full block" />
       </div>
-      <div className="flex justify-center gap-2 mt-3">
-        {tags.map((t, i) => (
+      <div className="flex justify-center gap-2 -mt-1">
+        {tags.map(([t, c], i) => (
           <span
             key={t}
-            className="what-pop bg-white text-[14px] font-bold px-3 py-1.5 whitespace-nowrap"
-            style={{ animationDelay: `${0.35 + i * 0.18}s` }}
+            className="what-pop text-[14px] font-bold px-3 py-1.5 whitespace-nowrap"
+            style={{ background: c, animationDelay: `${0.35 + i * 0.18}s` }}
           >
             {t}
           </span>
@@ -383,16 +387,19 @@ const IDEAS: [IconName, string][] = [
   ["star", "כרטיסי ברכה"],
   ["gift", "דברים שכבר לא צריך"],
 ];
+const IDEA_TINT = ["#F4B8DA", "#C9B7DA", "#FFD98A", "#B8DCC4", "#FFC2A8", "#BFD7F2"];
 function SellIdeas() {
   return (
     <div className="grid grid-cols-2 gap-2.5 w-full max-w-[320px] mx-auto" data-testid="what-ideas">
       {IDEAS.map(([icon, label], i) => (
         <div
           key={label}
-          className="what-pop bg-white flex items-center gap-2.5 px-3 py-3 text-right"
+          className="what-pop bg-white flex items-center gap-2.5 p-2 text-right min-h-[58px]"
           style={{ animationDelay: `${i * 0.12}s` }}
         >
-          <Icon name={icon} size={26} tone="#F4B8DA" className="text-[#5B3E78] shrink-0" />
+          <span className="w-10 h-10 shrink-0 flex items-center justify-center" style={{ background: IDEA_TINT[i % IDEA_TINT.length] }}>
+            <Icon name={icon} size={24} tone="#fff" className="text-[#5B3E78]" />
+          </span>
           <span className="text-[15px] font-bold leading-tight">{label}</span>
         </div>
       ))}
