@@ -38,6 +38,7 @@ const BACKUP: Record<string, string[]> = {
   store_stats: ["store_id", "day", "hour", "source"],
   product_stats: ["store_id", "product_id", "day"],
   store_push_subscriptions: ["id"],
+  store_codes: ["store_id"],
   admin_push_subscriptions: ["id"],
   admin_phones: ["phone"],
   announcements: ["id"],

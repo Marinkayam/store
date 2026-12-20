@@ -28,7 +28,8 @@ try {
   // מרינה, 10.2026: "איזה עמוס זה... תוריד את כל הלהדליק את האור... בלי המחיר אפילו בשלב הזה"
   check("מסך פשוט: בלי כפתור 'להדליק את האורות'", (await guest.locator("[data-testid=stall-light]").count()) === 0 && !((await guest.textContent("main")) ?? "").includes("להדליק"));
   check("ובלי מחיר או באנר מבצע", (await guest.locator("[data-testid=promo-banner]").count()) === 0 && !(await guest.evaluate(() => { const m = document.querySelector("main").cloneNode(true); m.querySelectorAll("svg").forEach((x) => x.remove()); return m.textContent; })).includes("₪"));
-  check("כפתור ראשי אחד: 'לפתוח דוכן'", (await guest.locator("main button").count()) === 1 && (await guest.locator("[data-testid=home-start]").isVisible()));
+  // השדה "ראיתם דוכן בטיקטוק?" (12.2026) הוא כפתור משני עם מסגרת, לא ראשי
+  check("כפתור ראשי אחד: 'לפתוח דוכן'", (await guest.locator("main button:not([data-testid=find-go])").count()) === 1 && (await guest.locator("[data-testid=home-start]").isVisible()));
   { const b = await guest.locator("[data-testid=home-start]").boundingBox(); check("הכפתור נראה בלי לגלול", b.y + b.height <= 844, String(Math.round(b.y + b.height))); }
   const h1 = guest.locator("h1");
   check("המילה 'דוכן' לא מוצגת מתחת לאיור (נשארת לקוראי מסך)", (await h1.textContent()) === "דוכן" && (await h1.evaluate((e) => getComputedStyle(e).position)) === "absolute");
