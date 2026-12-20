@@ -93,6 +93,8 @@ export interface Product {
   image_key: string | null;
   video_key: string | null;
   poster_key: string | null;
+  /** עוד תמונות (0079), עד 4. הראשית נשארת image_key */
+  extra_images?: string[] | null;
   track_stock: boolean;
   stock: number;
   sort_order: number;
@@ -223,6 +225,8 @@ export interface PublicProduct {
   image_key: string | null;
   video_key: string | null;
   poster_key: string | null;
+  /** עוד תמונות (0079) */
+  extra_images?: string[] | null;
   track_stock: boolean;
   stock: number;
   sort_order: number;

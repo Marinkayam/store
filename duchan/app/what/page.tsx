@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import HomeStall from "../home-stall";
+import Icon, { type IconName } from "../icons";
 import { ACTIVATION_PRICE, TEAM_FUND } from "@/lib/pricing";
 import { THEMES, type ThemeKey } from "@/lib/themes";
 import { patternCss, type PatternKey } from "@/lib/looks";
@@ -32,6 +33,20 @@ export default function WhatIsPage() {
   }, []);
 
   const slides: Slide[] = [
+    /* מרינה, 20.12.2026: "חסר השלב הראשון, מה זה בעצם דוכן, ואחר כך רעיונות
+       מה אפשר למכור" */
+    {
+      bg: "#F3EDF7",
+      title: "מה זה דוכן?",
+      line: "חנות קטנה באינטרנט, שלכם. מעלים מה שרוצים למכור, וחברים מזמינים מהטלפון.",
+      art: <WhatIsStall />,
+    },
+    {
+      bg: "#FFF3E0",
+      title: "מה אפשר למכור?",
+      line: "כמעט הכול: משהו שיצרתם, משהו טעים, או דברים שכבר לא צריך.",
+      art: <SellIdeas />,
+    },
     {
       bg: "#EDE4F5",
       /* מרינה, 17.12.2026: "מעצבים את הדוכן איך שבא לכם, ולעשות אנימציה של
@@ -333,5 +348,54 @@ function CoinsJar({ small = false }: { small?: boolean }) {
       ))}
       <path d="M48 96 V170" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".7" />
     </svg>
+  );
+}
+
+/** כרטיס ראשון: הדוכן, ושלוש מילים שקופצות לידו */
+function WhatIsStall() {
+  const tags = ["חנות קטנה", "שלכם", "מהטלפון"];
+  return (
+    <div className="relative w-full max-w-[230px] mx-auto">
+      <div className="what-pop">
+        <HomeStall name="הדוכן שלכם" className="w-full block" />
+      </div>
+      <div className="flex justify-center gap-2 mt-3">
+        {tags.map((t, i) => (
+          <span
+            key={t}
+            className="what-pop bg-white text-[14px] font-bold px-3 py-1.5 whitespace-nowrap"
+            style={{ animationDelay: `${0.35 + i * 0.18}s` }}
+          >
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** כרטיס שני: רעיונות, אחד אחרי השני */
+const IDEAS: [IconName, string][] = [
+  ["heart", "סקווישים"],
+  ["gem", "צמידים"],
+  ["palette", "ציורים"],
+  ["cookie", "עוגיות"],
+  ["star", "כרטיסי ברכה"],
+  ["gift", "דברים שכבר לא צריך"],
+];
+function SellIdeas() {
+  return (
+    <div className="grid grid-cols-2 gap-2.5 w-full max-w-[320px] mx-auto" data-testid="what-ideas">
+      {IDEAS.map(([icon, label], i) => (
+        <div
+          key={label}
+          className="what-pop bg-white flex items-center gap-2.5 px-3 py-3 text-right"
+          style={{ animationDelay: `${i * 0.12}s` }}
+        >
+          <Icon name={icon} size={26} tone="#F4B8DA" className="text-[#5B3E78] shrink-0" />
+          <span className="text-[15px] font-bold leading-tight">{label}</span>
+        </div>
+      ))}
+    </div>
   );
 }

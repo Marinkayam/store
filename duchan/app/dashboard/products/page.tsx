@@ -36,6 +36,7 @@ import { defaultDropInput, dropProblem, dropShort, dropWhen, isUpcoming, israelI
 import { kupaCheck } from "../kupa/use-kupa";
 import ExplainerVideo from "../../explainer-video";
 import { storePath } from "@/lib/short-link";
+import { productPath } from "@/lib/product-link";
 import { HOW_IT_OPENS } from "@/app/when-open";
 
 // מוצרים: CRUD + מדיה. מחיקה היא תמיד soft delete (שחזור 30 יום).
@@ -43,6 +44,8 @@ import { HOW_IT_OPENS } from "@/app/when-open";
 
 interface EditState {
   id: string | null; // null = חדש
+  /** עוד תמונות (0079), מפתחות שכבר עלו. עד 4 */
+  extraImages: string[];
   name: string;
   description: string;
   price: string;
@@ -89,6 +92,7 @@ interface EditState {
 
 const EMPTY_EDIT: EditState = {
   id: null,
+  extraImages: [],
   name: "",
   description: "",
   price: "",
@@ -202,6 +206,27 @@ export default function ProductsPage() {
   // "+ קטגוריה" בשורת מוצר: פותחים את העורך וגוללים ישר לבחירת הקטגוריה
   const [focusCats, setFocusCats] = useState(false);
   const [sorting, setSorting] = useState(false);
+  /* לשתף מוצר אחד: הלינק הקצר שלו (lib/product-link). המספר הוא המקום לפי סדר
+     ההוספה, כולל מוצרים שנמחקו, כמו במסך הטיקטוק, כדי שלינק ישן ימשיך לעבוד */
+  async function shareProduct() {
+    if (!store || !edit?.id) return;
+    const { data } = await supabaseBrowser().from("products").select("id").eq("store_id", store.id).order("created_at").order("id");
+    const no = (data ?? []).findIndex((r) => r.id === edit.id) + 1;
+    if (no < 1) return showToast("לא הצלחנו ליצור לינק. אפשר לנסות שוב");
+    const link = `${window.location.origin}${productPath(store.slug, no)}`;
+    const text = `${edit.name.trim()} בדוכן שלי:\n${link}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch {
+      return; // ביטלו את חלון השיתוף
+    }
+    navigator.clipboard?.writeText(link).then(() => showToast("הלינק למוצר הועתק"), () => showToast(link));
+  }
+  /* חיפוש ברשימה (מרינה, 12.2026). רק בדוכן עם הרבה מוצרים */
+  const [q, setQ] = useState("");
   /** כמה מוצרים בבת אחת — התמונות שנבחרו מהגלריה (bulk-add.tsx) */
   const [bulkFiles, setBulkFiles] = useState<File[] | null>(null);
   const bulkRef = useRef<HTMLInputElement>(null);
@@ -253,6 +278,36 @@ export default function ProductsPage() {
 
   const photoRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  /* עוד תמונות למוצר (0079): עולות מיד כשבוחרים, כמו בהעלאה של כמה בבת אחת */
+  const extraRef = useRef<HTMLInputElement>(null);
+  const [extraBusy, setExtraBusy] = useState(false);
+  async function onExtraPhotos(files: FileList | null) {
+    if (!files?.length || !store || !edit) return;
+    const room = 4 - edit.extraImages.length;
+    const picked = [...files].slice(0, Math.max(0, room));
+    if (!picked.length) return;
+    setExtraBusy(true);
+    try {
+      for (const f of picked) {
+        let blob: Blob;
+        try {
+          blob = await squareImage(f, 900, "cover", { x: 50, y: 50 });
+        } catch {
+          showToast("את התמונה הזו לא הצלחנו לפתוח");
+          continue;
+        }
+        const r = await uploadBlob("image", blob, store.id);
+        if ("error" in r) {
+          showToast(r.error);
+          break;
+        }
+        setEdit((cur) => cur && { ...cur, extraImages: [...cur.extraImages, r.key].slice(0, 4) });
+      }
+    } finally {
+      setExtraBusy(false);
+      if (extraRef.current) extraRef.current.value = "";
+    }
+  }
 
   // כתיבה אוטומטית (פרימיום)
   const [aiBusy, setAiBusy] = useState(false);
@@ -451,6 +506,7 @@ export default function ProductsPage() {
       base = {
         ...EMPTY_EDIT,
         id: p.id,
+        extraImages: p.extra_images ?? [],
         name: p.name,
         description: p.description ?? "",
         price: String(p.price),
@@ -776,6 +832,7 @@ export default function ProductsPage() {
         image_key: imageKey,
         video_key: videoKey,
         poster_key: posterKey,
+        extra_images: edit.extraImages.length ? edit.extraImages : null,
       };
 
       const write = (r: Record<string, unknown>) =>
@@ -784,6 +841,12 @@ export default function ProductsPage() {
           : supa.from("products").insert({ ...r, store_id: store.id });
 
       let { error } = await write(row);
+      if (error && /extra_images/.test(error.message)) {
+        // 0079 עוד לא בדאטהבייס: שומרים בלי התמונות הנוספות, ואומרים
+        delete row.extra_images;
+        ({ error } = await write(row));
+        if (!error && edit.extraImages.length) showToast("התמונות הנוספות לא נשמרו כרגע. השאר נשמר");
+      }
       if (error && "option_stock" in row) {
         // 0065 עוד לא בדאטהבייס: מלאי לכל צבע לא נשמר בשקט כאחד
         if (row.option_stock) {
@@ -893,6 +956,7 @@ export default function ProductsPage() {
       image_key: src.image_key,
       video_key: src.video_key,
       poster_key: src.poster_key,
+      ...(src.extra_images?.length ? { extra_images: src.extra_images } : {}),
       sort_order: src.sort_order + 1,
     });
     if (error) {
@@ -1061,10 +1125,31 @@ export default function ProductsPage() {
             </button>
           </div>
         )}
+        {products.length >= 6 && !sorting && (
+          <div className="relative">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              type="search"
+              aria-label="חיפוש מוצר"
+              placeholder="חיפוש מוצר"
+              className="w-full border border-[var(--line)] px-3 py-2.5 pr-10 text-[14px]"
+              data-testid="product-search"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden>
+              <Icon name="search" size={17} tone="none" />
+            </span>
+          </div>
+        )}
         {sorting && (
           <SortList products={products} onDone={saveOrder} onCancel={() => setSorting(false)} />
         )}
-        {!sorting && products.map((p) => {
+        {!sorting && q.trim() && !products.some((p) => matchesQuery(p, q)) && (
+          <p className="text-center text-[14px] text-[var(--muted)] py-6" data-testid="product-search-empty">
+            אין מוצר כזה. אפשר לחפש לפי שם, תיאור או קטגוריה.
+          </p>
+        )}
+        {!sorting && products.filter((p) => !q.trim() || matchesQuery(p, q)).map((p) => {
           const out = p.track_stock && p.stock === 0;
           const hidden = p.is_visible === false;
           const img = mediaUrl(p.poster_key) ?? mediaUrl(p.image_key);
@@ -1417,6 +1502,44 @@ export default function ProductsPage() {
               <span aria-hidden>·</span>
               <button onClick={() => galleryRef.current?.click()} className="underline text-[var(--ink)] px-1.5 min-h-11">מהגלריה</button>
             </div>
+
+            {/* עוד תמונות (0079): מהצד, מקרוב, בצבע אחר. רק כשיש כבר תמונה ראשית */}
+            {(edit.imageKey || edit.pendingImage || edit.previewUrl) && (
+              <div className="mb-5" data-testid="extra-photos">
+                <div className="text-[13px] font-medium mb-1.5">
+                  עוד תמונות <span className="text-[var(--muted)] font-normal">(לא חובה, עד 4)</span>
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  {edit.extraImages.map((k, i) => (
+                    <div key={k} className="relative w-[72px] h-[72px] bg-[var(--sub)]">
+                      <img src={mediaUrl(k) ?? ""} alt="" className="w-full h-full object-cover" />
+                      <button
+                        onClick={() => setEdit((cur) => cur && { ...cur, extraImages: cur.extraImages.filter((x) => x !== k) })}
+                        aria-label={`להוריד את תמונה ${i + 2}`}
+                        className="absolute top-0 left-0 w-7 h-7 bg-black/60 text-white flex items-center justify-center"
+                        data-testid="extra-photo-remove"
+                      >
+                        <Icon name="close" size={14} tone="none" />
+                      </button>
+                    </div>
+                  ))}
+                  {edit.extraImages.length < 4 && (
+                    <button
+                      onClick={() => extraRef.current?.click()}
+                      disabled={extraBusy}
+                      className="w-[72px] h-[72px] bg-[var(--sub)] flex flex-col items-center justify-center gap-1 text-[12px] font-medium disabled:opacity-60"
+                      data-testid="extra-photo-add"
+                    >
+                      <Icon name="plus" size={18} tone="none" />
+                      {extraBusy ? "מעלים…" : "תמונה"}
+                    </button>
+                  )}
+                </div>
+                <input ref={extraRef} type="file" accept="image/*" multiple hidden
+                  data-testid="extra-photo-input"
+                  onChange={(e) => onExtraPhotos(e.target.files)} />
+              </div>
+            )}
 
             <label htmlFor="ed-name" className="block text-[13px] font-medium mb-1.5">איך קוראים למוצר?</label>
             <input id="ed-name" value={edit.name} maxLength={40} aria-label="שם המוצר" placeholder="למשל: סקוויש אבוקדו"
@@ -2006,10 +2129,17 @@ export default function ProductsPage() {
                 שלושה כפתורים קבועים תפסו רבע מסך, והשאירו מעט מקום לטופס
                 (מרינה, 12.2026: "תעבור על מסך המוצרים") */}
             {edit.id && (
-              <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] mt-2 pt-2 pb-1 text-[13px]" data-testid="editor-extra-actions">
+              <div className="flex items-center justify-between flex-wrap gap-x-3 border-t border-[var(--line)] mt-2 pt-2 pb-1 text-[13px]" data-testid="editor-extra-actions">
                 <button onClick={duplicateProduct} className="underline min-h-11 inline-flex items-center" data-testid="product-duplicate">
                   שכפול המוצר
                 </button>
+                {/* לינק למוצר אחד (duchan.app/abcde/12). רק כשהדוכן פתוח ורואים את המוצר */}
+                {store.activated_at && edit.isVisible && (
+                  <button onClick={shareProduct} className="underline min-h-11 inline-flex items-center gap-1" data-testid="product-share">
+                    <Icon name="share" size={15} tone="none" />
+                    לשתף את המוצר
+                  </button>
+                )}
                 <button onClick={softDelete} className="underline text-[var(--danger)] min-h-11 inline-flex items-center" data-testid="product-delete">
                   מחיקת המוצר
                 </button>
@@ -2220,4 +2350,13 @@ function shareOfferDue(storeId: string): boolean {
     localStorage.setItem(key, today);
   } catch {}
   return true;
+}
+
+/** חיפוש ברשימת המוצרים: שם, תיאור וקטגוריות, בלי תלות באותיות סופיות או רווחים */
+function matchesQuery(p: Product, q: string): boolean {
+  const norm = (t: string) => t.toLowerCase().replace(/[ךםןףץ]/g, (c) => ({ ך: "כ", ם: "מ", ן: "נ", ף: "פ", ץ: "צ" } as Record<string, string>)[c]).replace(/\s+/g, " ").trim();
+  const needle = norm(q);
+  if (!needle) return true;
+  const hay = norm([p.name, p.description ?? "", ...(p.categories ?? []), p.category ?? ""].join(" "));
+  return hay.includes(needle);
 }
