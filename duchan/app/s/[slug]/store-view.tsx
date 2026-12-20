@@ -1306,8 +1306,12 @@ export default function StoreView({
             <CloseX onClick={() => setCurrent(null)} testid="product-close" />
           </div>
           <div>
+            {/* עוד תמונות (0079): גוללים הצידה, ונקודות מראות כמה יש */}
+            <ProductGallery
+              extra={(current.extra_images ?? []).map((k) => mediaUrl(k)).filter((u): u is string => !!u)}
+            >
             <div
-              className="s-r h-52 flex items-center justify-center text-6xl overflow-hidden"
+              className="s-r h-52 w-full shrink-0 snap-center flex items-center justify-center text-6xl overflow-hidden"
               style={{ background: "var(--s-thumb)" }}
             >
               {mediaUrl(current.video_key) ? (
@@ -1325,6 +1329,7 @@ export default function StoreView({
                 "🛍️"
               )}
             </div>
+            </ProductGallery>
             <h2 className="text-lg font-bold text-center mt-3">{current.name}</h2>
             {current.description && (
               <p className="text-[13px] opacity-70 text-center mt-1 leading-relaxed">{current.description}</p>
@@ -2273,6 +2278,36 @@ function OrderBadge({ pending = false }: { pending?: boolean }) {
       >
         <Icon name={pending ? "hourglass" : "check"} size={16} tone="transparent" />
       </span>
+    </div>
+  );
+}
+
+/** תמונה ראשית ואחריה עוד תמונות (0079). בלי תמונות נוספות: רק הראשית, כמו קודם. */
+function ProductGallery({ extra, children }: { extra: string[]; children: React.ReactNode }) {
+  const [idx, setIdx] = useState(0);
+  if (!extra.length) return <>{children}</>;
+  const total = extra.length + 1;
+  return (
+    <div data-testid="product-gallery">
+      <div
+        className="flex overflow-x-auto snap-x snap-mandatory gap-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setIdx(Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)));
+        }}
+      >
+        {children}
+        {extra.map((u) => (
+          <div key={u} className="s-r h-52 w-full shrink-0 snap-center overflow-hidden" style={{ background: "var(--s-thumb)" }}>
+            <img src={u} alt="" className="w-full h-full object-cover" loading="lazy" />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-center gap-1.5 mt-2" aria-label={`תמונה ${idx + 1} מתוך ${total}`}>
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--s-ink)", opacity: i === idx ? 0.8 : 0.2 }} />
+        ))}
+      </div>
     </div>
   );
 }

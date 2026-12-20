@@ -94,6 +94,7 @@ const DUCHAN = [
   "e2e-what.mjs",
   "e2e-orders-screen.mjs",
   "e2e-products-screen.mjs",
+  "e2e-products-more.mjs",
   "e2e-mystall.mjs",
   "e2e-categories.mjs",
   "e2e-featured.mjs",

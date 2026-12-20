@@ -36,16 +36,17 @@ const fits = await page.evaluate(() => {
 });
 check("כרטיס אחד במסך, וכפתור 'הבא' גלוי בלי לגלול", fits);
 const titles = [];
-for (let n = 0; n < 5; n++) {
+for (let n = 0; n < 7; n++) {
   titles.push((await page.textContent("[data-testid=what-slide] h1"))?.trim());
-  if (n < 4) {
+  if (n < 6) {
     await page.click("[data-testid=what-slide]");
     await page.waitForTimeout(350);
   }
 }
-check("כרטיס ראשון: מעצבים איך שבא לכם, עם דוכן שמחליף עיצוב", titles[0]?.includes("מעצבים") === true);
-check("חמישה כרטיסים, כל אחד עם כותרת אחרת", new Set(titles).size === 5, titles.join(" | "));
-check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "4");
+check("כרטיס ראשון: מה זה דוכן, ואחריו מה אפשר למכור", titles[0]?.includes("מה זה דוכן") === true && titles[1]?.includes("מה אפשר למכור") === true);
+check("ואז מעצבים איך שבא לכם", titles[2]?.includes("מעצבים") === true);
+check("שבעה כרטיסים, כל אחד עם כותרת אחרת", new Set(titles).size === 7, titles.join(" | "));
+check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "6");
 {
   const t = (await page.textContent("[data-testid=what-slide]")) ?? "";
   check("הכרטיס האחרון הוא סיכום 'אז מה עושים?': שלושה צעדים, ₪20 כתמיכה בנבחרת, והרווח שלכם",
@@ -56,7 +57,7 @@ check("בכרטיס האחרון: 'לפתוח דוכן', וקישור להורי
   await page.locator("[data-testid=what-start]").isVisible() && (await page.getAttribute("[data-testid=what-parents]", "href")) === "/story");
 check("אין 'הבא' בכרטיס האחרון", (await page.locator("[data-testid=what-next]").count()) === 0);
 await page.click("[data-testid=what-back]");
-check("'חזרה' חוזר כרטיס אחד", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "3");
+check("'חזרה' חוזר כרטיס אחד", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "5");
 await page.click("[data-testid=what-next]");
 await page.click("[data-testid=what-start]");
 await page.waitForURL("**/onboarding", { timeout: 15000 });
