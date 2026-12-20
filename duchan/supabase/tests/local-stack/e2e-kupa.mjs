@@ -53,8 +53,9 @@ const api = async (id = store.id) => {
 if (other) check("דוכן של מישהו אחר: 403", (await api(other.id)).status === 403);
 const k0 = (await api()).body;
 const badgeSum = k0.badges.filter((b) => b.reached).reduce((a, b) => a + b.coins, 0);
-check("מטבעות = אותות + מכירות + משימות + כרטיסיות", k0.coins === badgeSum + k0.saleCoins + k0.questCoins + k0.cards * 60,
-  `${k0.coins} = ${badgeSum} + ${k0.saleCoins} + ${k0.questCoins} + ${k0.cards}×60`);
+check("מטבעות = אותות + מכירות + משימות + כרטיסיות + חברים", k0.coins === badgeSum + k0.saleCoins + k0.questCoins + k0.cards * 60 + k0.friendCoins,
+  `${k0.coins} = ${badgeSum} + ${k0.saleCoins} + ${k0.questCoins} + ${k0.cards}×60 + ${k0.friendCoins}`);
+const F0 = k0.friends.length;
 check("12 אותות, 'הדוכן נפתח' תמיד מושג", k0.badges.length === 12 && k0.badges[0].key === "open" && k0.badges[0].reached);
 check("רמה ושם רמה", typeof k0.level === "number" && !!k0.levelName, `${k0.level} · ${k0.levelName}`);
 check("ואין בתשובה טלפונים", !/9725\d{8}/.test(JSON.stringify(k0)));
@@ -316,8 +317,8 @@ await db.query("update stores set promo_on=$2, promo_title=$3, promo_text=$4 whe
 /* ── 4. אות חדש ── */
 const reachedKeys = k0.badges.filter((b) => b.reached).map((b) => b.key);
 const target = k0.badges.filter((b) => b.reached && b.key !== "open").slice(-1)[0];
-await p.evaluate(({ id, badges, level, coins }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level, coins })),
-  { id: store.id, badges: reachedKeys.filter((k) => k !== target.key), level: k0.level, coins: k0.coins - target.coins });
+await p.evaluate(({ id, badges, level, coins, friends }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level, coins, friends })),
+  { id: store.id, badges: reachedKeys.filter((k) => k !== target.key), level: k0.level, coins: k0.coins - target.coins, friends: F0 });
 await p.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
 await cele.waitFor({ timeout: 8000 });
 check(`אות חדש: חגיגה עם '${target.title}'`, (await cele.getAttribute("data-kind")) === "badge" && ((await p.textContent("#kupa-cele-title")) ?? "") === target.title);
@@ -333,14 +334,43 @@ await p.click("[data-testid=kupa-close]");
 
 /* ── 5. עלייה ברמה ── */
 if (k0.level > 0) {
-  await p.evaluate(({ id, badges, coins }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level: 0, coins })),
-    { id: store.id, badges: reachedKeys, coins: 0 });
+  await p.evaluate(({ id, badges, coins, friends }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level: 0, coins, friends })),
+    { id: store.id, badges: reachedKeys, coins: 0, friends: F0 });
   await p.goto(`${BASE}/dashboard/products`, { waitUntil: "networkidle" });
   await cele.waitFor({ timeout: 8000 });
   check("עלייה ברמה: 'הדוכן עלה רמה'", (await cele.getAttribute("data-kind")) === "level" && ((await cele.textContent()) ?? "").includes("הדוכן עלה רמה"));
   check("והדוכן נבנה באנימציה", (await p.locator("[data-testid=kupa-celebrate] svg .kp-drop").count()) > 0);
   await p.screenshot({ path: `${SHOTS}/kupa-level.png` });
   await p.click("[data-testid=kupa-close]");
+}
+
+/* ── 5א. חבר שפתח דוכן מהלינק: 50 מטבעות וחגיגה עם שם הדוכן ── */
+{
+  const { rows: [fr] } = await db.query(
+    "select id, display_name, referred_by, activated_at from stores where owner_id<>$1 and id<>$2 and display_name<>'' order by created_at limit 1", [store.id === undefined ? null : store.owner_id, store.id]);
+  if (fr) {
+    // דוכן של החבר שעוד לא נפתח: לא נספר
+    await db.query("update stores set referred_by=$2, activated_at=null where id=$1", [fr.id, store.id]);
+    const kNot = (await api()).body;
+    check("חבר שבנה דוכן ועוד לא פתח אותו: לא נספר", kNot.friends.length === F0);
+    await db.query("update stores set activated_at=now() where id=$1", [fr.id]);
+    const kF = (await api()).body;
+    check("חבר שפתח דוכן: +50 מטבעות", kF.friends.length === F0 + 1 && kF.friendCoins === (F0 + 1) * 50 && kF.coins === k0.coins + 50, `${kF.coins} מול ${k0.coins}`);
+    check("ובתשובה רק שם הדוכן של החבר", kF.friends.every((f) => Object.keys(f).sort().join() === "at,name"));
+    await p.evaluate(({ id, badges, level, coins, friends }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level, coins, friends })),
+      { id: store.id, badges: kF.badges.filter((b) => b.reached).map((b) => b.key), level: kF.level, coins: k0.coins, friends: F0 });
+    await p.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+    await cele.waitFor({ timeout: 8000 });
+    const txt = (await cele.textContent()) ?? "";
+    check("חגיגת חבר: 'חבר פתח דוכן דרככם!'", (await cele.getAttribute("data-kind")) === "friend" && ((await p.textContent("#kupa-cele-title")) ?? "").includes("חבר פתח דוכן דרככם"));
+    check("עם שם הדוכן של החבר, הדוכן המצויר ו-+50", txt.includes(fr.display_name.trim()) && (await p.locator("[data-testid=kupa-friend]").count()) === 1 && txt.includes("+50"), txt.slice(0, 120));
+    await p.screenshot({ path: `${SHOTS}/kupa-friend.png` });
+    await p.click("[data-testid=kupa-close]");
+    await p.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(1800);
+    check("והחגיגה לא חוזרת בכניסה הבאה", (await p.locator("[data-testid=kupa-celebrate]").count()) === 0);
+    await db.query("update stores set referred_by=$2, activated_at=$3 where id=$1", [fr.id, fr.referred_by, fr.activated_at]);
+  }
 }
 
 /* ── 6. שקט לבדיקות ── */

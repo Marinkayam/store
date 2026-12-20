@@ -58,6 +58,8 @@ export interface Seen {
   level: number;
   /** כמה מטבעות היו — כדי שהמונה בחגיגה יעלה מהמספר הקודם */
   coins?: number;
+  /** כמה חברים כבר חגגנו. חסר = טלפון שעוד לא ראה את הספירה הזו */
+  friends?: number;
 }
 const seenKey = (storeId: string) => `kupa-seen:${storeId}`;
 export function readSeen(storeId: string): Seen | null {
@@ -76,6 +78,7 @@ export function writeSeen(storeId: string, k: Kupa) {
         badges: k.badges.filter((b) => b.reached).map((b) => b.key),
         level: k.level,
         coins: k.coins,
+        friends: k.friends?.length ?? 0,
       } satisfies Seen)
     );
   } catch {}
