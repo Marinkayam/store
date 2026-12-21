@@ -187,14 +187,14 @@ export default function TikTokPage() {
               ))}
             </ol>
             <button
-              onClick={() => copy(`רוצים להזמין? נכנסים ל-${host} וכותבים: ${code}`, "הועתק. מדביקים בתיאור של הסרטון ובתגובה נעוצה")}
+              onClick={() => copy(`רוצים להזמין? מקלידים ${host} בשורה של הדפדפן, וכותבים: ${code}`, "הועתק. מדביקים בתיאור של הסרטון ובתגובה נעוצה")}
               className="btn btn-primary w-full mt-1"
               data-testid="store-code-copy"
             >
               להעתיק לתיאור הסרטון
             </button>
             <p className="text-[12.5px] text-[var(--muted)]" data-testid="store-code-text">
-              &quot;רוצים להזמין? נכנסים ל-{host} וכותבים: {code}&quot;
+              &quot;רוצים להזמין? מקלידים {host} בשורה של הדפדפן, וכותבים: {code}&quot;
             </p>
             <button
               disabled={renewing}
