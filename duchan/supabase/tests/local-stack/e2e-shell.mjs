@@ -110,10 +110,11 @@ if (parked.length) await db.query("update orders set status='sent' where id = an
 /* ── 5. יציאה מהחשבון ── */
 await p.goto(`${BASE}/dashboard/settings`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-testid=hub-more]", { timeout: 20000 });
-check("'יציאה מהחשבון' לא על המסך הראשי", !(await p.locator("[data-testid=logout]").isVisible()));
-await p.click("[data-testid=hub-more]");
-await p.waitForTimeout(300);
-check("והיא נמצאת בסוף 'עוד הגדרות'", await p.locator("[data-testid=logout]").isVisible());
+// "עוד הגדרות" פתוח תמיד (מרינה, 12.2026); היציאה בסוף, אחרי כל ההגדרות
+check("'יציאה מהחשבון' בסוף 'עוד הגדרות', אחרי כל השורות", await p.evaluate(() => {
+  const lo = document.querySelector("[data-testid=logout]"), more = document.querySelector("[data-testid=hub-more]");
+  return !!lo && !!more && !!(more.compareDocumentPosition(lo) & Node.DOCUMENT_POSITION_FOLLOWING) && lo.getBoundingClientRect().top > innerHeight;
+}));
 
 /* ── 6. האיקס: אותו כפתור, באותה פינה ── */
 await p.evaluate(() => { try { localStorage.removeItem("duchan-install-dismissed"); } catch {} });

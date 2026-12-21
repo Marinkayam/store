@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { SHARE_TEXTS, inviteText, type ShareContext } from "@/lib/share-texts";
 import type { Store } from "@/lib/types";
 import TikTokEntry from "../tiktok/entry";
+import Chevron from "@/app/chevron";
 import { storePath } from "@/lib/short-link";
 import GiftBagsArt from "@/app/gift-bags-art";
 import Icon from "@/app/icons";
@@ -197,6 +198,17 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
           </section>
 
           <TikTokEntry />
+
+          {/* סטיקרים של דוכן (lib/stickers.ts) */}
+          <a href="/dashboard/stickers" className="flex items-center gap-3 bg-white border border-[var(--line)] px-4 py-2.5" data-testid="share-stickers-link">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/stickers/01-ding.webp" alt="" className="w-11 h-11 shrink-0" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[13.5px] font-bold">סטיקרים של דוכן</span>
+              <span className="block text-[12px] text-[var(--muted)] mt-0.5">לשלוח לקונים ולחברים בוואטסאפ</span>
+            </span>
+            <Chevron size={14} />
+          </a>
 
           {/* להזמין חברים לפתוח דוכן */}
           <section>

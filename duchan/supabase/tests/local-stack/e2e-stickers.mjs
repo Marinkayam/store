@@ -1,0 +1,32 @@
+// E2E: סטיקרים של דוכן — מסך עם 14 סטיקרים, כניסה מ"הדוכן שלי", מהשיתוף ומטיקטוק,
+// והקבצים נטענים (WebP, 512×512).
+import { chromium } from "playwright";
+import { verifyPhone } from "./sms-helper.mjs";
+const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
+const results = [];
+const check = (n, ok, d = "") => { results.push({ n, ok }); console.log(`${ok ? "PASS" : "FAIL"}: ${n}${d ? " — " + d : ""}`); };
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+await ctx.addInitScript(() => { try { localStorage.setItem("duchan-cookies-ok", "1"); localStorage.setItem("kupa-quiet", "1"); } catch {} });
+const p = await ctx.newPage();
+const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+await p.goto(`${BASE}/login`); await verifyPhone(p, "0501234567"); await p.waitForURL("**/dashboard", { timeout: 20000 });
+await p.goto(`${BASE}/dashboard/stickers`);
+await p.waitForSelector("[data-testid=stickers-grid]");
+check("14 סטיקרים", (await p.locator("[data-testid=sticker]").count()) === 14);
+const loaded = await p.evaluate(async () => { const imgs = [...document.querySelectorAll("[data-testid=sticker] img")]; await Promise.all(imgs.map((i) => i.decode().catch(() => {}))); return imgs.filter((i) => i.naturalWidth === 512).length; });
+check("וכולם נטענים ב-512×512", loaded === 14, String(loaded));
+const r = await fetch(`${BASE}/stickers/01-ding.webp`);
+check("קובץ WebP", r.status === 200 && (r.headers.get("content-type") ?? "").includes("webp"));
+check("בלי גלילה הצידה", !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+await p.goto(`${BASE}/dashboard/settings`);
+await p.waitForSelector("[data-testid=settings-stickers-link]", { timeout: 15000 });
+check("כניסה מ'הדוכן שלי', גלויה בלי ללחוץ על 'עוד הגדרות'", (await p.getAttribute("[data-testid=settings-stickers-link]", "href")) === "/dashboard/stickers" && (await p.locator("[data-testid=settings-stickers-link]").isVisible()));
+await p.goto(`${BASE}/dashboard/tiktok`);
+const tt = await p.waitForSelector("[data-testid=tiktok-stickers-link], [data-testid=tiktok-locked]", { timeout: 15000 });
+check("כניסה ממסך הטיקטוק", (await tt.getAttribute("data-testid")) === "tiktok-stickers-link" || (await p.locator("[data-testid=tiktok-locked]").count()) === 1);
+check("בלי שגיאות", errs.length === 0, errs.join(" | "));
+await b.close();
+const failed = results.filter((x) => !x.ok);
+console.log(`\n${results.length - failed.length}/${results.length} עברו`);
+process.exit(failed.length ? 1 : 0);

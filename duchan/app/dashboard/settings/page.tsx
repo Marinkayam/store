@@ -748,6 +748,12 @@ export default function SettingsPage() {
   const groups: HubGroup[] = [{ title: "", rows: [rowShare, rowDesign, rowPayment] }];
   const more: HubGroup[] = [
     {
+      title: "לשתף",
+      rows: [
+        { key: "stickers", icon: "sparkle", title: "סטיקרים של דוכן", summary: "\"דינג! הזמנה חדשה\", \"ארזתי לך!\" ועוד, לוואטסאפ", href: "/dashboard/stickers", testid: "settings-stickers-link" },
+      ],
+    },
+    {
       title: "העיר",
       rows: [
         { key: "market", icon: "pin", title: "השוק של העיר", summary: "הדוכנים של ילדים מהעיר, באישור ההורים", href: "/dashboard/market", testid: "settings-market-link" },
