@@ -36,6 +36,29 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
           : "כותבים את מילת הקוד מהסרטון: מילה ומספר, למשל פיל274."}
       </p>
       <FindForm initial={q} />
+
+      {/* מרינה, 12.2026: הבהרה למה יש לדוכן מילה בטיקטוק ואיך מקבלים אחת */}
+      <section className="w-full max-w-sm text-right border-t border-[var(--line)] pt-5 mt-3 flex flex-col gap-4" data-testid="find-explain">
+        <div>
+          <h2 className="text-[16px] font-bold">למה יש לדוכן מילה?</h2>
+          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1">
+            בטיקטוק אי אפשר ללחוץ על לינק בסרטון. לכן לכל דוכן יש מילת קוד קלה, מילה ומספר. אומרים אותה בסרטון או כותבים אותה, ומי שכותב אותה כאן מגיע ישר לדוכן.
+          </p>
+        </div>
+        <div>
+          <h2 className="text-[16px] font-bold">יש לכם דוכן? ככה מקבלים מילה</h2>
+          <ol className="flex flex-col gap-1.5 mt-2 text-[13.5px]" data-testid="find-how">
+            {["נכנסים לאפליקציה של הדוכן", "הדוכן שלי ← לטיקטוק ולאינסטגרם", "המילה כבר מחכה שם. לוחצים 'להעתיק לתיאור הסרטון'"].map((t, i) => (
+              <li key={i} className="flex items-center gap-2.5">
+                <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[12px] font-bold">{i + 1}</span>
+                {t}
+              </li>
+            ))}
+          </ol>
+          <p className="text-[12.5px] text-[var(--muted)] mt-2">אין עדיין דוכן? <a href="/" className="underline">פותחים דוכן בחינם</a></p>
+        </div>
+      </section>
+
       <a href="/" className="t-small underline mt-2">לדף הבית</a>
     </main>
   );
