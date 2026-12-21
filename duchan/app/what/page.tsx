@@ -22,6 +22,17 @@ import { patternCss, type PatternKey } from "@/lib/looks";
 
 type Slide = { bg: string; title: string; line: React.ReactNode; art: React.ReactNode };
 
+/** ההודעה שהילדים שולחים להורים מהכרטיס האחרון */
+const PARENTS_MSG = `היי! אני רוצה לפתוח דוכן 🛍️
+זו חנות קטנה באינטרנט לילדים: מעלים מוצרים מהטלפון (סקווישים, צמידים, ציורים...), שולחים לינק לחברים, וההזמנות מגיעות בוואטסאפ.
+
+• לבנות את הדוכן זה בחינם
+• כדי לפתוח אותו להזמנות, ההורים מאשרים ומשלמים ₪${ACTIVATION_PRICE} פעם אחת, שמועברים כתרומה
+• כל הרווח נשאר אצלי, הם לא לוקחים עמלה
+• הטלפון שלי והכתובת לא מופיעים בדוכן, והדוכן לא מופיע בגוגל
+
+כל הפרטים להורים: https://duchan.app/story`;
+
 export default function WhatIsPage() {
   const router = useRouter();
   const [i, setI] = useState(0);
@@ -222,8 +233,16 @@ export default function WhatIsPage() {
             <button onClick={start} className="btn btn-primary w-full" data-testid="what-start">
               לפתוח דוכן ←
             </button>
-            <a href="/story" className="text-center text-[13.5px] underline py-2" data-testid="what-parents">
-              להורים: כל הפרטים
+            {/* מרינה, 12.2026: במקום "להורים: כל הפרטים", הודעה שהילדים שולחים
+                להורים בוואטסאפ ומסבירה מה זה דוכן. בסוף הודעה, הדף המלא להורים. */}
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(PARENTS_MSG)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-center text-[13.5px] underline py-2"
+              data-testid="what-parents"
+            >
+              לשלוח להורים מה זה דוכן
             </a>
           </>
         ) : (

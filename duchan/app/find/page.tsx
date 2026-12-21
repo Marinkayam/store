@@ -6,7 +6,16 @@ import { storePath } from "@/lib/short-link";
 import FindForm from "./find-form";
 import HomeStall from "@/app/home-stall";
 
-export const metadata: Metadata = { title: "מחפשים דוכן? · דוכן", robots: { index: false, follow: false } };
+// הדף עצמו גלוי בגוגל ("מחפשים דוכן? duchan.app"), אבל חיפוש עם מילה (?q=) לא
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }): Promise<Metadata> {
+  const { q = "" } = await searchParams;
+  return {
+    title: "מחפשים דוכן? כותבים את מילת הקוד · duchan.app",
+    description: "ראיתם דוכן בטיקטוק? כותבים כאן את מילת הקוד שלו (מילה ומספר, למשל פיל274) ומגיעים ישר לדוכן.",
+    alternates: { canonical: "/find" },
+    ...(q.trim() ? { robots: { index: false, follow: false } } : {}),
+  };
+}
 
 // duchan.app/find?q=פיל274 → הדוכן. גם מהשדה בדף הבית.
 // לא מציגים רשימה ולא הצעות: רק מילת קוד מדויקת מגיעה לדוכן.

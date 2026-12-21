@@ -10,8 +10,29 @@ export const metadata: Metadata = {
   // בלי metadataBase, Next בונה תגיות OpenGraph עם נתיבים יחסיים
   // וואטסאפ לא יודע לפתור אותם — התצוגה המקדימה יוצאת בלי תמונה.
   metadataBase: new URL(SITE_URL),
-  title: "דוכן",
-  description: "דוכן קטן שפותחים לבד",
+  /* מרינה, 12.2026: "חשיפה בגוגל". ילדים שראו בטיקטוק "duchan.app" מחפשים
+     "דוכן", "duchan", "דוכן אפליקציה" או "חנות לילדים". השם, הכתובת והמילים
+     האלה בכותרת ובתיאור. דפים פרטיים ודוכנים מחליפים את זה ומסומנים noindex. */
+  title: { default: "דוכן · duchan.app · פותחים חנות קטנה ומוכרים לחברים", template: "%s" },
+  description:
+    "דוכן (duchan.app): ילדים ובני נוער פותחים חנות קטנה באינטרנט מהטלפון, מעלים מוצרים כמו סקווישים, צמידים, ציורים ועוגיות, ומוכרים לחברים בוואטסאפ ובטיקטוק. בונים בחינם, ההורים מאשרים, וכל הרווח נשאר אצלכם.",
+  applicationName: "דוכן",
+  keywords: ["דוכן", "duchan", "duchan.app", "דוכן אפליקציה", "חנות לילדים", "חנות אונליין לילדים", "לפתוח חנות", "יזמות לילדים", "למכור סקווישים", "חינוך פיננסי לילדים"],
+  openGraph: {
+    siteName: "דוכן",
+    title: "דוכן · פותחים חנות קטנה ומוכרים לחברים",
+    description: "חנות קטנה באינטרנט, של הילדים. מעלים מוצרים מהטלפון, שולחים לינק לחברים, וההזמנות מגיעות לוואטסאפ.",
+    locale: "he_IL",
+    type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "דוכן" }],
+  },
+  twitter: { card: "summary", title: "דוכן · duchan.app", description: "פותחים חנות קטנה ומוכרים לחברים." },
+  formatDetection: { telephone: false },
+  /* אימות ב-Google Search Console: מעתיקים את הקוד מהקונסול למשתנה הסביבה
+     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ב-Vercel (בלי שינוי קוד). */
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
   /* דרך metadata ולא <link> ידני: כך מקטע יכול להחליף אותו (סקוויש, חמ"ל)
      במקום ששני manifest-ים יישבו בדף והדפדפן ייקח את הראשון. */
   manifest: "/manifest.json",
