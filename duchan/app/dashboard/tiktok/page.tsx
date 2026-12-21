@@ -170,8 +170,11 @@ export default function TikTokPage() {
           <span aria-hidden>→</span> להזמנות
         </a>
         <h1 className="text-[20px] font-bold">לטיקטוק ולאינסטגרם</h1>
-        <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-0.5" data-testid="tiktok-age">
-          טיקטוק ואינסטגרם מגיל 13. מתחת לגיל הזה, ההורים יכולים להעלות מהחשבון שלהם.
+        <p className="text-[13px] leading-relaxed mt-0.5" data-testid="tiktok-links">
+          מתחת לגיל 18 טיקטוק לא מאפשר לפרסם לינקים, אז יש מילת קוד. באינסטגרם אין עם זה בעיה.
+        </p>
+        <p className="text-[12px] text-[var(--muted)] leading-relaxed mt-0.5" data-testid="tiktok-age">
+          טיקטוק ואינסטגרם מגיל 13. מתחת לזה, ההורים מעלים מהחשבון שלהם.
         </p>
       </header>
 
