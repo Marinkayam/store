@@ -1,5 +1,6 @@
 "use client";
 
+import ExplainerVideo from "@/app/explainer-video";
 import { useEffect, useState } from "react";
 import { useStore } from "../use-store";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -33,6 +34,15 @@ type Row = { id: string; name: string; price: number; image_key: string | null; 
 type Slide = { key: string; label: string; url: string; file: File };
 
 const MAX = 10;
+
+/** טקסטים מוכנים לטיקטוק עם מילת הקוד של הדוכן. בלי אימוג'י, קצר, והמילה בסוף. */
+function captions(host: string, code: string) {
+  return [
+    { label: "לתיאור הסרטון", text: `הדוכן שלי פתוח! רוצים להזמין? מקלידים ${host} בשורה של הדפדפן, וכותבים: ${code}\n#דוכן #duchan` },
+    { label: "למוצר חדש", text: `חדש בדוכן! להזמנה: ${host} ← ${code}\n#דוכן #duchan` },
+    { label: "לתגובה נעוצה", text: `איך מזמינים? כותבים ${host} בשורה למעלה בדפדפן (לא בגוגל), ואז את המילה: ${code}` },
+  ];
+}
 
 export default function TikTokPage() {
   const { store, loading } = useStore();
@@ -178,6 +188,7 @@ export default function TikTokPage() {
             <p className="text-[13px] text-[var(--muted)] leading-relaxed max-w-xs">
               בטיקטוק אין לינק לחיץ, אז יש מילה.
             </p>
+            <ExplainerVideo which="code" compact />
             <ol className="text-right text-[13px] flex flex-col gap-1 w-full max-w-xs mt-1" data-testid="store-code-how">
               {["מעתיקים", "מדביקים בתיאור הסרטון", `כותבים אותה ב-${host} ומגיעים לדוכן`].map((t, i) => (
                 <li key={i} className="flex items-center gap-2">
@@ -187,14 +198,30 @@ export default function TikTokPage() {
               ))}
             </ol>
             <button
-              onClick={() => copy(`רוצים להזמין? מקלידים ${host} בשורה של הדפדפן, וכותבים: ${code}`, "הועתק. מדביקים בתיאור של הסרטון ובתגובה נעוצה")}
+              onClick={() => copy(captions(host, code)[0].text, "הועתק. מדביקים בתיאור של הסרטון")}
               className="btn btn-primary w-full mt-1"
               data-testid="store-code-copy"
             >
               להעתיק לתיאור הסרטון
             </button>
-            <p className="text-[12.5px] text-[var(--muted)]" data-testid="store-code-text">
-              &quot;רוצים להזמין? מקלידים {host} בשורה של הדפדפן, וכותבים: {code}&quot;
+
+            {/* מרינה, 12.2026: "לכל חנות קופי להעתקה לטיקטוק עם המילה". המילה
+                קבועה, כדי שמי שראה סרטון אחד יוכל לחזור ולהזמין שוב מאותו דוכן */}
+            <ul className="w-full text-right border-t border-[var(--line)] mt-2" data-testid="code-captions">
+              {captions(host, code).map((c, i) => (
+                <li key={c.label} className="flex items-start gap-3 py-3 border-b border-[var(--line)]">
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[12px] font-bold text-[var(--muted)]">{c.label}</span>
+                    <span className="block text-[13px] leading-relaxed mt-0.5 whitespace-pre-line" data-testid={i === 0 ? "store-code-text" : undefined}>{c.text}</span>
+                  </span>
+                  <button onClick={() => copy(c.text, "הועתק")} className="shrink-0 text-[12.5px] font-bold underline min-h-11 px-1" data-testid="code-caption-copy">
+                    העתקה
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-[12px] text-[var(--muted)] leading-relaxed max-w-xs mt-1" data-testid="code-fixed">
+              המילה נשארת אותה מילה, כדי שקונים יוכלו לחזור ולהזמין שוב. מחליפים רק אם רוצים.
             </p>
             <button
               disabled={renewing}
