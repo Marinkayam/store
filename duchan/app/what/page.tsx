@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import HomeStall from "../home-stall";
 import Icon, { type IconName } from "../icons";
-import { ACTIVATION_PRICE, TEAM_FUND } from "@/lib/pricing";
+import { ACTIVATION_PRICE } from "@/lib/pricing";
+import { WHAT_SEEN } from "./seen";
 import { THEMES, type ThemeKey } from "@/lib/themes";
 import { patternCss, type PatternKey } from "@/lib/looks";
 
@@ -25,12 +26,16 @@ export default function WhatIsPage() {
   const router = useRouter();
   const [i, setI] = useState(0);
   const [ref, setRef] = useState<string | null>(null);
+  // הגיעו מ"לפתוח דוכן" בדף הבית: בסוף ממשיכים להקמה, ואפשר לדלג
+  const [go, setGo] = useState(false);
   const touchX = useRef<number | null>(null);
   const confettiRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const r = new URLSearchParams(window.location.search).get("ref");
+    const sp = new URLSearchParams(window.location.search);
+    const r = sp.get("ref");
     if (r && /^[a-z0-9]{3,12}$/i.test(r)) setRef(r);
+    setGo(sp.get("go") === "1");
   }, []);
 
   const slides: Slide[] = [
@@ -86,7 +91,7 @@ export default function WhatIsPage() {
         <ol className="text-right inline-flex flex-col gap-2 mt-1" data-testid="what-summary">
           {[
             <>בונים דוכן ומוסיפים מוצרים. <b>בחינם.</b></>,
-            <>ההורים מאשרים ומשלמים <b>₪{ACTIVATION_PRICE} פעם אחת</b>{TEAM_FUND.active ? ", כתמיכה בנבחרת האקרובטיקה" : ""}.</>,
+            <>ההורים מאשרים ומשלמים <b>₪{ACTIVATION_PRICE} פעם אחת</b>, שמועברים כתרומה.</>,
             <>שולחים את הלינק לחברים, ומוכרים. <b>כל הרווח שלכם</b>, אנחנו לא לוקחים ממנו כלום.</>,
           ].map((t, i) => (
             <li key={i} className="flex items-start gap-2.5">
@@ -131,11 +136,20 @@ export default function WhatIsPage() {
     };
   }, [last]);
 
+  // מי שהגיע עד הכרטיס האחרון כבר יודע מה זה דוכן: בפעם הבאה "לפתוח דוכן" הולך ישר להקמה
+  useEffect(() => {
+    if (!last) return;
+    try {
+      localStorage.setItem(WHAT_SEEN, "1");
+    } catch {}
+  }, [last]);
+
   const next = () => setI((n) => Math.min(n + 1, slides.length - 1));
   const prev = () => setI((n) => Math.max(n - 1, 0));
 
   function start() {
     try {
+      localStorage.setItem(WHAT_SEEN, "1");
       sessionStorage.setItem("duchan-draft", JSON.stringify({ step: 1, ref }));
     } catch {}
     router.push("/onboarding");
@@ -167,9 +181,15 @@ export default function WhatIsPage() {
             </span>
           ))}
         </div>
+        {go && !last ? (
+          <button onClick={start} className="min-h-10 px-1 text-[13px] underline shrink-0" data-testid="what-skip">
+            דילוג
+          </button>
+        ) : (
         <a href="/" aria-label="סגירה" className="w-10 h-10 flex items-center justify-center text-[22px] leading-none" data-testid="what-close">
-          ×
-        </a>
+            ×
+          </a>
+        )}
       </div>
 
       {/* הכרטיס: נגיעה בכל מקום מתקדמת (חוץ מבכרטיס האחרון) */}
@@ -194,6 +214,11 @@ export default function WhatIsPage() {
       <div className="relative z-10 w-full max-w-md mx-auto px-gutter pb-8 pt-2 flex flex-col gap-2">
         {last ? (
           <>
+            {/* חץ שמכוון לכפתור: מכאן פותחים את הדוכן */}
+            <div className="flex flex-col items-center text-[15px] font-bold -mb-1" data-testid="what-arrow" aria-hidden>
+              {go ? "עכשיו פותחים את הדוכן שלכם" : "מוכנים?"}
+              <span className="what-arrow text-[30px] leading-none mt-1">↓</span>
+            </div>
             <button onClick={start} className="btn btn-primary w-full" data-testid="what-start">
               לפתוח דוכן ←
             </button>
