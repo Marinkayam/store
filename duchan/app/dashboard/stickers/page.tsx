@@ -63,6 +63,11 @@ export default function StickersPage() {
           ))}
         </ul>
 
+        {/* כל החבילה כקובץ אחד: מעלים אותו לאפליקציית סטיקרים (Sticker.ly) או לבוט של טלגרם */}
+        <a href="/stickers/duchan-stickers.zip" download className="btn w-full border-[1.5px] border-[var(--ink)] text-center" data-testid="stickers-zip">
+          להוריד את כל הסטיקרים
+        </a>
+
         {(STICKER_PACKS.whatsapp || STICKER_PACKS.telegram) && (
           <section className="border-t border-[var(--line)] pt-4 flex flex-col gap-2" data-testid="stickers-pack">
             <h2 className="text-[15px] font-bold">כל החבילה בלחיצה</h2>
