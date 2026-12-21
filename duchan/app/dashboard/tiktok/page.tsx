@@ -176,8 +176,16 @@ export default function TikTokPage() {
             <h2 id="code-title" className="text-[14px] font-bold text-[var(--muted)]">מילת הקוד של הדוכן</h2>
             <div className="text-[34px] font-black leading-tight" data-testid="store-code-word">{code}</div>
             <p className="text-[13px] text-[var(--muted)] leading-relaxed max-w-xs">
-              בטיקטוק אי אפשר ללחוץ על לינק. אז אומרים או כותבים בסרטון את המילה, וכל מי שנכנס ל-{host} וכותב אותה מגיע לדוכן.
+              למה מילה? בטיקטוק אי אפשר ללחוץ על לינק, אז במקום לינק יש לדוכן מילה קלה. היא נוצרת לבד, ואף אחד לא יכול לדעת ממנה מי אתם.
             </p>
+            <ol className="text-right text-[13px] flex flex-col gap-1 w-full max-w-xs mt-1" data-testid="store-code-how">
+              {["מעתיקים את המשפט למטה", "מדביקים בתיאור הסרטון ובתגובה נעוצה", `מי שכותב את המילה ב-${host} מגיע לדוכן`].map((t, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  <span className="w-5 h-5 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[11px] font-bold">{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
             <button
               onClick={() => copy(`רוצים להזמין? נכנסים ל-${host} וכותבים: ${code}`, "הועתק. מדביקים בתיאור של הסרטון ובתגובה נעוצה")}
               className="btn btn-primary w-full mt-1"

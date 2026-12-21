@@ -58,6 +58,8 @@ check("לינק שהודבק בשדה מגיע לדוכן", reachesStore(await g
 const miss = await fetch(`${BASE}/find?q=${enc(`${word} ${n === "999" ? 998 : Number(n) + 1}`)}`);
 const missHtml = await miss.text();
 check("מילה שלא קיימת: 'לא מצאנו דוכן כזה'", miss.status === 200 && missHtml.includes("לא מצאנו דוכן כזה"));
+const findHtml = await (await fetch(`${BASE}/find`)).text();
+check("בדף החיפוש: למה יש לדוכן מילה, ואיך מקבלים אחת באפליקציה", findHtml.includes("למה יש לדוכן מילה?") && findHtml.includes("לטיקטוק ולאינסטגרם"));
 
 /* ── 4 ── */
 const guest = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -77,6 +79,7 @@ check("בלי גלילה הצידה בדף הבית", !(await g.evaluate(() => d
 await p.goto(`${BASE}/dashboard/tiktok`);
 await p.waitForSelector("[data-testid=store-code-word]", { timeout: 15000 });
 check("במסך הטיקטוק: מילת הקוד", ((await p.textContent("[data-testid=store-code-word]")) ?? "").trim() === code);
+check("ובמסך הטיקטוק הסבר: למה מילה, ואיך משתמשים בשלושה צעדים", (await p.locator("[data-testid=store-code-how] li").count()) === 3 && ((await p.textContent("[data-testid=store-code]")) ?? "").includes("למה מילה?"));
 const txt = (await p.textContent("[data-testid=store-code-text]")) ?? "";
 check("וטקסט מוכן: 'נכנסים ל-... וכותבים: <המילה>'", txt.includes("וכותבים") && txt.includes(code), txt);
 await p.click("[data-testid=store-code-renew]");
