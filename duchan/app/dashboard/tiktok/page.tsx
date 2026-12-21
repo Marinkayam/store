@@ -39,7 +39,6 @@ const MAX = 10;
 function captions(host: string, code: string) {
   return [
     { label: "לתיאור הסרטון", text: `הדוכן שלי פתוח! רוצים להזמין? מקלידים ${host} בשורה של הדפדפן, וכותבים: ${code}\n#דוכן #duchan` },
-    { label: "למוצר חדש", text: `חדש בדוכן! להזמנה: ${host} ← ${code}\n#דוכן #duchan` },
     { label: "לתגובה נעוצה", text: `איך מזמינים? כותבים ${host} בשורה למעלה בדפדפן (לא בגוגל), ואז את המילה: ${code}` },
   ];
 }
@@ -185,61 +184,45 @@ export default function TikTokPage() {
           <section className="flex flex-col items-center text-center gap-2" aria-labelledby="code-title" data-testid="store-code">
             <h2 id="code-title" className="text-[14px] font-bold text-[var(--muted)]">מילת הקוד של הדוכן</h2>
             <div className="text-[34px] font-black leading-tight" data-testid="store-code-word">{code}</div>
-            <p className="text-[13px] text-[var(--muted)] leading-relaxed max-w-xs">
-              בטיקטוק אין לינק לחיץ, אז יש מילה.
-            </p>
             <ExplainerVideo which="code" compact />
-            <ol className="text-right text-[13px] flex flex-col gap-1 w-full max-w-xs mt-1" data-testid="store-code-how">
-              {["מעתיקים", "מדביקים בתיאור הסרטון", `כותבים אותה ב-${host} ומגיעים לדוכן`].map((t, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <span className="w-5 h-5 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[11px] font-bold">{i + 1}</span>
-                  {t}
-                </li>
-              ))}
-            </ol>
+            {/* מרינה, 12.2026: "יותר מדי טקסט". כפתור אחד שמעתיק טקסט מוכן עם
+                המילה, וקישור לתגובה נעוצה. ההסבר כולו בסרטון. */}
             <button
               onClick={() => copy(captions(host, code)[0].text, "הועתק. מדביקים בתיאור של הסרטון")}
               className="btn btn-primary w-full mt-1"
               data-testid="store-code-copy"
+              data-copy={captions(host, code)[0].text}
             >
               להעתיק לתיאור הסרטון
             </button>
-
-            {/* מרינה, 12.2026: "לכל חנות קופי להעתקה לטיקטוק עם המילה". המילה
-                קבועה, כדי שמי שראה סרטון אחד יוכל לחזור ולהזמין שוב מאותו דוכן */}
-            <ul className="w-full text-right border-t border-[var(--line)] mt-2" data-testid="code-captions">
-              {captions(host, code).map((c, i) => (
-                <li key={c.label} className="flex items-start gap-3 py-3 border-b border-[var(--line)]">
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[12px] font-bold text-[var(--muted)]">{c.label}</span>
-                    <span className="block text-[13px] leading-relaxed mt-0.5 whitespace-pre-line" data-testid={i === 0 ? "store-code-text" : undefined}>{c.text}</span>
-                  </span>
-                  <button onClick={() => copy(c.text, "הועתק")} className="shrink-0 text-[12.5px] font-bold underline min-h-11 px-1" data-testid="code-caption-copy">
-                    העתקה
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="text-[12px] text-[var(--muted)] leading-relaxed max-w-xs mt-1" data-testid="code-fixed">
-              המילה נשארת אותה מילה, כדי שקונים יוכלו לחזור ולהזמין שוב. מחליפים רק אם רוצים.
-            </p>
             <button
-              disabled={renewing}
-              onClick={async () => {
-                setRenewing(true);
-                const r = await fetch("/api/store-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId: store.id }) }).catch(() => null);
-                const d = r?.ok ? await r.json() : null;
-                if (d?.code) {
-                  setCode(d.code);
-                  showToast("יש מילה חדשה. הישנה כבר לא עובדת");
-                } else showToast("לא הצלחנו להחליף. אפשר לנסות שוב");
-                setRenewing(false);
-              }}
-              className="text-[12.5px] underline text-[var(--muted)] min-h-11"
-              data-testid="store-code-renew"
+              onClick={() => copy(captions(host, code)[1].text, "הועתק. מדביקים כתגובה ונועצים אותה")}
+              className="text-[13px] underline min-h-11"
+              data-testid="code-pin-copy"
+              data-copy={captions(host, code)[1].text}
             >
-              להחליף למילה אחרת
+              להעתיק לתגובה נעוצה
             </button>
+            <p className="text-[12px] text-[var(--muted)] flex items-center justify-center" data-testid="code-fixed">
+              המילה קבועה, כדי שיחזרו להזמין ·
+              <button
+                disabled={renewing}
+                onClick={async () => {
+                  setRenewing(true);
+                  const r = await fetch("/api/store-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId: store.id }) }).catch(() => null);
+                  const d = r?.ok ? await r.json() : null;
+                  if (d?.code) {
+                    setCode(d.code);
+                    showToast("יש מילה חדשה. הישנה כבר לא עובדת");
+                  } else showToast("לא הצלחנו להחליף. אפשר לנסות שוב");
+                  setRenewing(false);
+                }}
+                className="underline min-h-11 px-1"
+                data-testid="store-code-renew"
+              >
+                להחליף
+              </button>
+            </p>
           </section>
         )}
 
