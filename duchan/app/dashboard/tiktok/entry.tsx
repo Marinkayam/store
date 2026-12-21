@@ -14,7 +14,7 @@ export default function TikTokEntry({ compact = false }: { compact?: boolean }) 
     >
       <span className="flex-1 min-w-0">
         <span className="block text-[13.5px] font-bold">לטיקטוק ולאינסטגרם</span>
-        {!compact && <span className="block text-[12px] text-[var(--muted)] mt-0.5">תמונות מוכנות להעלאה, ולינק לכל מוצר</span>}
+        {!compact && <span className="block text-[12px] text-[var(--muted)] mt-0.5">מילת הקוד לסרטון, ותמונות מוכנות</span>}
       </span>
       <Chevron size={14} />
     </a>

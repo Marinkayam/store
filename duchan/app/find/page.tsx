@@ -48,7 +48,7 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
         <div>
           <h2 className="text-[16px] font-bold">איפה המילה שלי?</h2>
           <ol className="flex flex-col gap-1.5 mt-2 text-[13.5px]" data-testid="find-how">
-            {["הדוכן שלי", "לטיקטוק ולאינסטגרם", "מעתיקים לסרטון"].map((t, i) => (
+            {["הדוכן שלי ← לשתף את הדוכן", "לטיקטוק ולאינסטגרם", "מעתיקים לסרטון"].map((t, i) => (
               <li key={i} className="flex items-center gap-2.5">
                 <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[12px] font-bold">{i + 1}</span>
                 {t}

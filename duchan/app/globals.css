@@ -490,6 +490,14 @@ input, textarea, select, button { border-radius: 0; }
   outline-offset: 2px;
 }
 
+/* שדות כתיבה: שדה מקבל focus-visible גם בלחיצת אצבע, אז המסגרת הכחולה
+   העבה הופיעה בכל שדה. מרינה, 12.2026: "גס מדי". קו דק בצבע הבית, עדיין
+   גלוי (ניגודיות 5.6:1 מול לבן). */
+:where(input, textarea, select):focus-visible {
+  outline: 1.5px solid var(--lavender-deep);
+  outline-offset: 0;
+}
+
 /* דילוג לתוכן — מוסתר עד שמגיעים אליו בטאב */
 .skip-link {
   position: fixed;

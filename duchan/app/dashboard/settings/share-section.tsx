@@ -155,6 +155,10 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
         שליחה בוואטסאפ
       </button>
 
+      {/* מרינה, 12.2026: מילת הקוד לטיקטוק חייבת להיות קלה למצוא, אז הכניסה
+          לא מקופלת ב"עוד דרכים לשתף" */}
+      <TikTokEntry />
+
       {/* כל השאר — למי שרוצה */}
       <details className="border-t border-[var(--line)] group" data-testid="share-more">
         <summary className="min-h-12 flex items-center justify-between cursor-pointer text-[14px] font-bold list-none">
@@ -196,8 +200,6 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
               </button>
             </div>
           </section>
-
-          <TikTokEntry />
 
           {/* סטיקרים של דוכן (lib/stickers.ts) */}
           <a href="/dashboard/stickers" className="flex items-center gap-3 bg-white border border-[var(--line)] px-4 py-2.5" data-testid="share-stickers-link">
