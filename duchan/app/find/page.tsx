@@ -42,13 +42,13 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
         <div>
           <h2 className="text-[16px] font-bold">למה יש לדוכן מילה?</h2>
           <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1">
-            בטיקטוק אי אפשר ללחוץ על לינק בסרטון. לכן לכל דוכן יש מילת קוד קלה, מילה ומספר. אומרים אותה בסרטון או כותבים אותה, ומי שכותב אותה כאן מגיע ישר לדוכן.
+            בטיקטוק אי אפשר ללחוץ על לינק, אז לכל דוכן יש מילה.
           </p>
         </div>
         <div>
-          <h2 className="text-[16px] font-bold">יש לכם דוכן? ככה מקבלים מילה</h2>
+          <h2 className="text-[16px] font-bold">איפה המילה שלי?</h2>
           <ol className="flex flex-col gap-1.5 mt-2 text-[13.5px]" data-testid="find-how">
-            {["נכנסים לאפליקציה של הדוכן", "הדוכן שלי ← לטיקטוק ולאינסטגרם", "המילה כבר מחכה שם. לוחצים 'להעתיק לתיאור הסרטון'"].map((t, i) => (
+            {["הדוכן שלי", "לטיקטוק ולאינסטגרם", "מעתיקים לסרטון"].map((t, i) => (
               <li key={i} className="flex items-center gap-2.5">
                 <span className="w-6 h-6 shrink-0 flex items-center justify-center bg-[var(--ink)] text-white text-[12px] font-bold">{i + 1}</span>
                 {t}
