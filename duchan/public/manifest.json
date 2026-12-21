@@ -1,7 +1,7 @@
 {
   "name": "דוכן",
   "short_name": "דוכן",
-  "description": "דוכן קטן שפותחים לבד",
+  "description": "דוכן (duchan.app): חנות קטנה באינטרנט לילדים. פותחים דוכן ומוכרים לחברים.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

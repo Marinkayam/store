@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { supabaseUrl } from "@/lib/supabase/url";
 import { NextResponse, type NextRequest } from "next/server";
 import { SQUISH_OPEN } from "@/lib/squish-open";
+import { ALT_HOSTS } from "@/lib/site";
 
 // רענון session של Supabase + הגנה על הדשבורד.
 // session ארוך (30 יום+) — ההתחברות קורית פעם אחת ואז כמעט אף פעם.
@@ -19,6 +20,13 @@ export async function middleware(request: NextRequest) {
    * נפרדת, וזו החלטה מודעת ולא תקלה.
    */
   const host = request.headers.get("host")?.split(":")[0] ?? "";
+
+  /* דומיין נוסף (דוכן.app, dukhan.app...) → duchan.app, אותו נתיב. 308 כדי
+     שגוגל יעביר את כל הערך לכתובת אחת (lib/site.ts → ALT_HOSTS). */
+  if (ALT_HOSTS.has(host.toLowerCase())) {
+    const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://duchan.app").replace(/\/$/, "");
+    return NextResponse.redirect(`${site}${request.nextUrl.pathname}${request.nextUrl.search}`, 308);
+  }
   const squishHost = (process.env.NEXT_PUBLIC_SQUISH_HOST || "squish.duchan.app").toLowerCase();
   const onSquishHost = host.toLowerCase() === squishHost;
   const p0 = request.nextUrl.pathname;
