@@ -7,6 +7,7 @@ import StallStreet from "./stall-street";
 import HelpButton from "./help-button";
 import LegalLinks from "./legal-links";
 import FindForm from "./find/find-form";
+import { WHAT_SEEN } from "./what/seen";
 
 // עמוד הנחיתה: איור, משפט אחד, כפתור אחד. בלי מחיר ובלי צעצועים.
 // מרינה, 10.2026, אחרי שנכנסה כמו ילדה: "איזה עמוס זה ולא מובן מה לעשות...
@@ -16,6 +17,7 @@ import FindForm from "./find/find-form";
 
 export default function Landing() {
   const router = useRouter();
+  const [pause, setPause] = useState(false);
   const [ref, setRef] = useState<string | null>(null);
   const [from, setFrom] = useState<{ name: string; emoji: string } | null>(null);
   // יש כבר דוכן ומחוברת? הדף הזה חייב לומר את זה לפני הכל.
@@ -63,6 +65,24 @@ export default function Landing() {
 
   function start(e: React.FormEvent) {
     e.preventDefault();
+    // מרינה, 12.2026: מי שהגיע דרך דוכן של חבר ולוחץ "לפתוח דוכן" רואה קודם
+    // חלון "רגע לפני שפותחים", עם חץ ל"מה זה דוכן?", כדי שיבינו מה הם פותחים.
+    // מי שכבר ראה את הכרטיסים (או דילג) לא רואה אותו שוב.
+    let seen = false;
+    try {
+      seen = !!localStorage.getItem(WHAT_SEEN);
+    } catch {}
+    if (ref && !seen) {
+      setPause(true);
+      return;
+    }
+    go();
+  }
+
+  function go() {
+    try {
+      localStorage.setItem(WHAT_SEEN, "1");
+    } catch {}
     // רק ההפניה נשמרת. השם נשאל במסך הראשון של ההקמה ולא כאן.
     sessionStorage.setItem("duchan-draft", JSON.stringify({ step: 1, ref }));
     router.push("/onboarding");
@@ -151,6 +171,31 @@ export default function Landing() {
 
       </div>
       <LegalLinks />
+
+      {pause && (
+        <>
+          <div className="fixed inset-0 bg-black/45 z-[90]" onClick={() => setPause(false)} aria-hidden />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pause-title"
+            data-testid="before-open"
+            className="kp-sheet-up fixed bottom-0 inset-x-0 max-w-md mx-auto z-[91] bg-white px-gutter pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center flex flex-col items-center gap-3"
+          >
+            <h2 id="pause-title" className="text-[22px] font-black leading-tight">רגע לפני שפותחים דוכן</h2>
+            <p className="text-[14.5px] text-[var(--muted)] leading-relaxed max-w-xs">
+              בחצי דקה רואים מה זה דוכן, מה אפשר למכור ואיך זה עובד.
+            </p>
+            <span className="what-arrow text-[34px] leading-none" aria-hidden>↓</span>
+            <a href={`/what?go=1&ref=${ref}`} className="btn btn-primary w-full" data-testid="before-open-what">
+              מה זה דוכן? ←
+            </a>
+            <button onClick={go} className="text-[13.5px] underline min-h-11" data-testid="before-open-skip">
+              כבר יודעים, ממשיכים לפתוח
+            </button>
+          </div>
+        </>
+      )}
     </main>
   );
 }

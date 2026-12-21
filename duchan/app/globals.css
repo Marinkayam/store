@@ -896,3 +896,8 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
 .what-spark { animation: what-spark .9s ease-out both; }
 @keyframes what-spark { 0% { opacity: 0; scale: .2; rotate: -40deg; } 40% { opacity: 1; scale: 1.25; } 100% { opacity: 0; scale: .9; rotate: 20deg; } }
 @media (prefers-reduced-motion: reduce) { .what-spark { animation: none; opacity: 0; } }
+
+/* "מה זה דוכן?": חץ קופץ שמכוון לכפתור "לפתוח דוכן" */
+.what-arrow { display: inline-block; animation: what-arrow 1.1s ease-in-out infinite; }
+@keyframes what-arrow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) { .what-arrow { animation: none; } }
