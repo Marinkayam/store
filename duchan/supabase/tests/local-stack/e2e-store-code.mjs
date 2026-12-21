@@ -38,7 +38,7 @@ await verifyPhone(p, "0501234567");
 await p.waitForURL("**/dashboard", { timeout: 20000 });
 const get = async () => (await (await p.request.get(`${BASE}/api/store-code?storeId=${store.id}`)).json()).code;
 const code = await get();
-check("מילת קוד: מילה ומספר בן 3 ספרות, בלי רווח", /^[\u05d0-\u05ea]+\d{3}$/.test(code ?? ""), code);
+check("מילת קוד: מילה קצרה וספרה אחת, בלי רווח", /^[\u05d0-\u05ea]{2,4}[1-9]$/.test(code ?? ""), code);
 check("ואותה מילה בפעם הבאה", (await get()) === code);
 const [, word, n] = code.match(/^(\D+)(\d+)$/);
 
@@ -55,7 +55,7 @@ check("duchan.app/<מילה-מילה-מספר> מגיע לדוכן", reachesStor
 
 /* ── 3 ── */
 check("לינק שהודבק בשדה מגיע לדוכן", reachesStore(await go(`/find?q=${enc(`https://duchan.app/${store.slug}`)}`)));
-const miss = await fetch(`${BASE}/find?q=${enc(`${word} ${n === "999" ? 998 : Number(n) + 1}`)}`);
+const miss = await fetch(`${BASE}/find?q=${enc(`${word} 99`)}`);
 const missHtml = await miss.text();
 check("מילה שלא קיימת: 'לא מצאנו דוכן כזה'", miss.status === 200 && missHtml.includes("לא מצאנו דוכן כזה"));
 const findHtml = await (await fetch(`${BASE}/find`)).text();
@@ -91,7 +91,7 @@ check("והישנה כבר לא", !reachesStore(await go(`/find?q=${enc(code)}`)
 // קוד בפורמט הישן ("סוסון אגס 74") מוחלף אוטומטית
 await db.query("update store_codes set code='סוסון אגס 74', key='סוסונאגס74-x' where store_id=$1", [store.id]);
 const fresh = await get();
-check("קוד ישן מוחלף למילה קלה", /^[\u05d0-\u05ea]+\d{3}$/.test(fresh ?? ""), fresh);
+check("קוד ישן מוחלף למילה קלה", /^[\u05d0-\u05ea]+[1-9]\d?$/.test(fresh ?? ""), fresh);
 // קוד עם רווח ("פיל 274") מוצג צמוד, אותו דוכן
 await db.query("update store_codes set code=$2 where store_id=$1", [store.id, fresh.replace(/(\d+)$/, " $1")]);
 check("קוד עם רווח מוצג צמוד", (await get()) === fresh);

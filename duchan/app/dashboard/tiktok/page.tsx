@@ -122,7 +122,7 @@ export default function TikTokPage() {
       const add = (key: string, label: string, b: Blob | null) => {
         if (b) out.push({ key, label, url: URL.createObjectURL(b), file: new File([b], `duchan-${out.length + 1}.png`, { type: "image/png" }) });
       };
-      // עם מילת קוד: על כל התמונות "duchan.app וכותבים: פיל274" במקום לינק
+      // עם מילת קוד: על כל התמונות "duchan.app וכותבים: פיל7" במקום לינק
       const bar = code ? { label: `נכנסים ל-${host} וכותבים:`, text: code } : null;
       add("cover", "פתיחה", await coverSlide(store.display_name, store.tagline ?? null, chosen, bar ?? storeLink));
       for (const p of chosen) add(p.id, p.name, await productSlide(p, bar ?? linkOf(p)));

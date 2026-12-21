@@ -10,13 +10,14 @@ export async function getOrCreateCode(db: SupabaseClient, storeId: string, renew
     // קוד מהגרסה הראשונה ("סוסון אגס 74") מוחלף לפורמט הקל
     if (data?.code && isCurrentFormat(data.code as string)) {
       const tight = (data.code as string).replace(/\s+/g, "");
-      // "פיל 274" → "פיל274" (מרינה: "בלי רווח"). אותו מפתח, רק התצוגה משתנה.
+      // "פיל 7" → "פיל7" (מרינה: "בלי רווח"). אותו מפתח, רק התצוגה משתנה.
       if (tight !== data.code) await db.from("store_codes").update({ code: tight }).eq("store_id", storeId);
       return tight;
     }
   }
-  for (let i = 0; i < 12; i++) {
-    const c = randomCode();
+  // 12 ניסיונות עם ספרה אחת, ואז עם שתיים
+  for (let i = 0; i < 24; i++) {
+    const c = randomCode(Math.random, i < 12 ? 1 : 2);
     const { error } = await db.from("store_codes").upsert({ store_id: storeId, code: c.code, key: c.key }, { onConflict: "store_id" });
     if (!error) return c.code;
     if (!/duplicate|unique/i.test(error.message)) return null; // הטבלה חסרה או תקלה אחרת
@@ -26,7 +27,7 @@ export async function getOrCreateCode(db: SupabaseClient, storeId: string, renew
 
 /**
  * מה שמישהו הקליד בשדה "מחפשים דוכן?" → ה-slug של הדוכן, או null.
- * מקבל מילת קוד ("פיל274", גם עם רווח), את 5 התווים של הלינק, או לינק שלם שהודבק.
+ * מקבל מילת קוד ("פיל7", גם עם רווח), את 5 התווים של הלינק, או לינק שלם שהודבק.
  */
 export async function findStall(db: SupabaseClient, q: string): Promise<string | null> {
   const raw = q.trim().slice(0, 120);

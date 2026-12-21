@@ -1,5 +1,5 @@
 /**
- * מילת הקוד של דוכן: מילה אחת קלה ומספר, צמודים, למשל "פיל274".
+ * מילת הקוד של דוכן: מילה אחת קלה וספרה, צמודים, למשל "פיל7".
  *
  * מרינה, 12.2026: ילדה הדביקה את הלינק בטיקטוק והוא לא לחיץ, והחברה ניסתה
  * לחפש אותו בגוגל ולא מצאה (דפי הדוכנים מוסתרים מגוגל בכוונה). אחרי הגרסה
@@ -32,16 +32,18 @@ export function heb(s: string): string {
 
 const W = CODE_WORDS.map(heb);
 
-export function randomCode(rand: () => number = Math.random): { code: string; key: string } {
+// מרינה, 12.2026: "מילה וספרה, אבל קצר". קודם ספרה אחת (פיל7); כשכל הצירופים
+// של מילה וספרה אחת תפוסים, השרת עובר לשתי ספרות (פיל27).
+export function randomCode(rand: () => number = Math.random, digits: 1 | 2 = 1): { code: string; key: string } {
   const w = Math.floor(rand() * CODE_WORDS.length);
-  const n = 100 + Math.floor(rand() * 900);
+  const n = digits === 1 ? 1 + Math.floor(rand() * 9) : 10 + Math.floor(rand() * 90);
   return { code: `${CODE_WORDS[w]}${n}`, key: `${W[w]}${n}` };
 }
 
-/** קוד בפורמט הנוכחי (מילה אחת ומספר, עם רווח או בלי) — כדי להחליף קודים של שתי מילים */
+/** קוד בפורמט הנוכחי (מילה ו-1 או 2 ספרות) — קוד ישן מוחלף */
 export function isCurrentFormat(code: string): boolean {
   // גם המילה צריכה להיות מהרשימה הנוכחית, אחרת מחליפים למילה פשוטה
-  return /^[\u05d0-\u05ea]+ ?\d{3}$/.test(code.trim()) && parseCode(code) !== null;
+  return /^[\u05d0-\u05ea]+ ?[1-9]\d?$/.test(code.trim()) && parseCode(code) !== null;
 }
 
 /** מה שהקלידו → המפתח במסד, או null אם זה לא נראה כמו מילת קוד */
@@ -50,7 +52,7 @@ export function parseCode(input: string): string | null {
   const digits = text.match(/\d+/g);
   if (!digits || digits.length !== 1) return null;
   const n = Number(digits[0]);
-  if (!(n >= 100 && n <= 999)) return null;
+  if (!(n >= 1 && n <= 99)) return null;
   const letters = heb(text);
   const w = W.indexOf(letters);
   return w >= 0 ? `${W[w]}${n}` : null;
