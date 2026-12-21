@@ -53,8 +53,13 @@ check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[
     t.includes("אז מה עושים?") && (await page.locator("[data-testid=what-summary] li").count()) === 3 &&
     t.includes("פעם אחת") && t.includes("שמועברים כתרומה") && !t.includes("נבחרת") && t.includes("כל הרווח שלכם"), t.slice(0, 160));
 }
-check("בכרטיס האחרון: 'לפתוח דוכן', וקישור להורים לסיפור המלא",
-  await page.locator("[data-testid=what-start]").isVisible() && (await page.getAttribute("[data-testid=what-parents]", "href")) === "/story");
+{
+  const href = decodeURIComponent((await page.getAttribute("[data-testid=what-parents]", "href")) ?? "");
+  check("בכרטיס האחרון: 'לפתוח דוכן', ו'לשלוח להורים מה זה דוכן' בוואטסאפ",
+    await page.locator("[data-testid=what-start]").isVisible() && href.startsWith("https://wa.me/?text=") &&
+    href.includes("חנות קטנה באינטרנט") && href.includes("₪20 פעם אחת") && href.includes("כתרומה") && href.includes("duchan.app/story") &&
+    ((await page.textContent("[data-testid=what-parents]")) ?? "").includes("לשלוח להורים"), href.slice(0, 120));
+}
 check("אין 'הבא' בכרטיס האחרון", (await page.locator("[data-testid=what-next]").count()) === 0);
 await page.click("[data-testid=what-back]");
 check("'חזרה' חוזר כרטיס אחד", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "5");

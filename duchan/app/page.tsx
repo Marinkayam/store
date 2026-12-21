@@ -170,7 +170,37 @@ export default function Landing() {
       </section>
 
       </div>
-      <LegalLinks />
+      {/* לגוגל ולמי שמחפש "duchan" (מרינה, 12.2026): שם, כתובת ומה זה, בשורה אחת */}
+      <p className="mt-auto text-center text-[11.5px] text-[var(--faint)] pt-6 px-gutter" data-testid="home-seo-line">
+        <span dir="ltr">duchan.app</span> · דוכן: חנות קטנה באינטרנט לילדים ולבני נוער
+      </p>
+      <LegalLinks className="!mt-0 !pt-2" />
+      <script
+        type="application/ld+json"
+        // מה זה האתר, בשפה שגוגל מבין: שם, שמות נוספים שמחפשים, וחיפוש דוכן לפי מילת קוד
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "WebSite",
+                name: "דוכן",
+                alternateName: ["duchan", "duchan.app", "דוכן.app", "דוכן אפליקציה"],
+                url: "https://duchan.app/",
+                inLanguage: "he",
+                description: "ילדים ובני נוער פותחים חנות קטנה באינטרנט מהטלפון ומוכרים לחברים.",
+              },
+              {
+                "@type": "Organization",
+                name: "דוכן",
+                alternateName: "duchan",
+                url: "https://duchan.app/",
+                logo: "https://duchan.app/icon-512.png",
+              },
+            ],
+          }),
+        }}
+      />
 
       {pause && (
         <>
