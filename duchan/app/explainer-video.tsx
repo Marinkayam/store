@@ -23,6 +23,8 @@ const VIDEOS = {
   open: { file: "how-to-open", title: "איך פותחים את הדוכן?", length: "45 שניות" },
   products: { file: "how-to-add-products", title: "איך מוסיפים מוצרים, ומה אפשר לעשות?", length: "48 שניות" },
   parents: { file: "for-parents", title: "מה זה דוכן, מה לומדים בו, ואיך משלמים", length: "דקה" },
+  // מרינה, 12.2026: "מה זה המספר הזה", עם הסבר. הריל עם "לא הבנתי כלום" והסבר לאט
+  code: { file: "what-is-code", title: "מה זו מילת הקוד?", length: "49 שניות" },
 } as const;
 
 export default function ExplainerVideo({ which, className = "", compact = false }: { which: keyof typeof VIDEOS; className?: string; /** שורת קישור קטנה במקום כרטיס (מסכים עמוסים) */ compact?: boolean }) {
