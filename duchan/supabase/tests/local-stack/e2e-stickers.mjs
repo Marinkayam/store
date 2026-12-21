@@ -18,6 +18,8 @@ const loaded = await p.evaluate(async () => { const imgs = [...document.querySel
 check("וכולם נטענים ב-512×512", loaded === 14, String(loaded));
 const r = await fetch(`${BASE}/stickers/01-ding.webp`);
 check("קובץ WebP", r.status === 200 && (r.headers.get("content-type") ?? "").includes("webp"));
+const z = await fetch(`${BASE}/stickers/duchan-stickers.zip`);
+check("כל החבילה להורדה (zip)", z.status === 200 && (await p.getAttribute("[data-testid=stickers-zip]", "href")) === "/stickers/duchan-stickers.zip");
 check("בלי גלילה הצידה", !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
 await p.goto(`${BASE}/dashboard/settings`);
 await p.waitForSelector("[data-testid=settings-stickers-link]", { timeout: 15000 });
