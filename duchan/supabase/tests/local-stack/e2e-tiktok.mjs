@@ -39,9 +39,9 @@ await p.waitForURL("**/dashboard", { timeout: 20000 });
 await p.goto(`${BASE}/dashboard/settings#share`);
 await p.reload({ waitUntil: "networkidle" });
 await p.waitForSelector("[data-testid=share-more]", { timeout: 15000 });
-await p.click("[data-testid=share-more] summary");
-await p.waitForSelector("[data-testid=tiktok-entry]", { timeout: 15000 });
-check("בשיתוף: כניסה ל'לטיקטוק ולאינסטגרם'", ((await p.getAttribute("[data-testid=tiktok-entry]", "href")) ?? "") === "/dashboard/tiktok");
+// בלי לפתוח את "עוד דרכים לשתף": הכניסה לטיקטוק גלויה מיד
+await p.waitForSelector("[data-testid=tiktok-entry]", { state: "visible", timeout: 15000 });
+check("בשיתוף: כניסה ל'לטיקטוק ולאינסטגרם' גלויה בלי לפתוח קיפול", ((await p.getAttribute("[data-testid=tiktok-entry]", "href")) ?? "") === "/dashboard/tiktok");
 const shareLink = ((await p.textContent("[data-testid=share-link]")) ?? "").trim();
 await p.goto(`${BASE}/dashboard/tiktok`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-testid=tiktok-card]", { timeout: 15000 });
