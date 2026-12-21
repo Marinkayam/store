@@ -46,6 +46,7 @@ const shareLink = ((await p.textContent("[data-testid=share-link]")) ?? "").trim
 await p.goto(`${BASE}/dashboard/tiktok`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-testid=tiktok-card]", { timeout: 15000 });
 check("מסך טיקטוק: כתוב שזה מגיל 13", ((await p.textContent("[data-testid=tiktok-age]")) ?? "").includes("מגיל 13"));
+check("מתחת לכותרת: מתחת לגיל 18 טיקטוק לא מאפשר לינקים, ובאינסטגרם אין בעיה", ((await p.textContent("[data-testid=tiktok-links]")) ?? "").includes("מתחת לגיל 18") && ((await p.textContent("[data-testid=tiktok-links]")) ?? "").includes("באינסטגרם"));
 
 const shown = ((await p.textContent("[data-testid=tiktok-link]")) ?? "").trim();
 check("הלינק כתוב בגדול, קצר, בלי https", shown === `${host}/${store.slug}`, shown);
