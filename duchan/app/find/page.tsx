@@ -11,13 +11,13 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const { q = "" } = await searchParams;
   return {
     title: "מחפשים דוכן? כותבים את מילת הקוד · duchan.app",
-    description: "ראיתם דוכן בטיקטוק? כותבים כאן את מילת הקוד שלו (מילה ומספר, למשל פיל274) ומגיעים ישר לדוכן.",
+    description: "ראיתם דוכן בטיקטוק? כותבים כאן את מילת הקוד שלו (מילה וספרה, למשל פיל7) ומגיעים ישר לדוכן.",
     alternates: { canonical: "/find" },
     ...(q.trim() ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
-// duchan.app/find?q=פיל274 → הדוכן. גם מהשדה בדף הבית.
+// duchan.app/find?q=פיל7 → הדוכן. גם מהשדה בדף הבית.
 // לא מציגים רשימה ולא הצעות: רק מילת קוד מדויקת מגיעה לדוכן.
 export default async function FindPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
@@ -32,8 +32,8 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
       <h1 className="text-[24px] font-black leading-tight">{missed ? "לא מצאנו דוכן כזה" : "מחפשים דוכן?"}</h1>
       <p className="text-[14.5px] text-[var(--muted)] leading-relaxed max-w-xs" data-testid="find-hint">
         {missed
-          ? "כדאי לבדוק את מילת הקוד בסרטון: מילה ומספר, למשל פיל274."
-          : "כותבים את מילת הקוד מהסרטון: מילה ומספר, למשל פיל274."}
+          ? "כדאי לבדוק את מילת הקוד בסרטון: מילה וספרה, למשל פיל7."
+          : "כותבים את מילת הקוד מהסרטון: מילה וספרה, למשל פיל7."}
       </p>
       <FindForm initial={q} />
 
