@@ -2,7 +2,7 @@
 
 import Chevron from "@/app/chevron";
 import Icon, { type IconName } from "@/app/icons";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
  * "החנות שלי" — מסך הבית של ההגדרות.
@@ -62,7 +62,6 @@ export default function SettingsHub({
   /** בסוף "עוד הגדרות", אחרי הכל — לפעולות שלא צריכות לשבת על המסך הראשי */
   moreAfter?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   let i = 0;
   const delay = (): CSSProperties => ({ animationDelay: `${Math.min(i++, 12) * 45}ms` });
 
@@ -83,16 +82,12 @@ export default function SettingsHub({
 
       {(more.length > 0 || optional) && (
         <div className="fx-rise" style={delay()}>
-          <button
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            data-testid="hub-more"
-            className="w-full flex items-center justify-center gap-2 min-h-11 text-[14px] font-medium text-[var(--ink)]"
-          >
-            {open ? "פחות הגדרות" : "עוד הגדרות"}
-            <Chevron className={`transition-transform ${open ? "rotate-90" : "-rotate-90"}`} />
-          </button>
-          <div hidden={!open} className="flex flex-col gap-5 mt-3" data-testid="hub-more-panel">
+          {/* מרינה, 12.2026: "עוד הגדרות די מוחבא, אולי שייפתח בגלילה?" — פתוח
+              תמיד, כותרת ולא כפתור. גוללים ורואים הכול. */}
+          <h2 data-testid="hub-more" className="text-[14px] font-bold text-[var(--muted)] border-t border-[var(--line)] pt-4">
+            עוד הגדרות
+          </h2>
+          <div className="flex flex-col gap-5 mt-3" data-testid="hub-more-panel">
             {more.map((g) => (
               <Group key={g.title} g={g} onOpen={onOpen} />
             ))}

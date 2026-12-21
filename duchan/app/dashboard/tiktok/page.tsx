@@ -309,6 +309,17 @@ export default function TikTokPage() {
           </section>
         )}
 
+        {/* סטיקרים של דוכן (lib/stickers.ts) */}
+        <a href="/dashboard/stickers" className="flex items-center gap-3 border-t border-[var(--line)] pt-4" data-testid="tiktok-stickers-link">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/stickers/01-ding.webp" alt="" className="w-14 h-14 shrink-0" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-bold">סטיקרים של דוכן</span>
+            <span className="block text-[12.5px] text-[var(--muted)]">"דינג! הזמנה חדשה", "ארזתי לך!" ועוד, לוואטסאפ</span>
+          </span>
+          <span aria-hidden className="text-[var(--faint)]">←</span>
+        </a>
+
         {/* ── 3. הלינק ורעיונות לסרטון ── */}
         <div id="video">
           <TikTokCard store={store} onToast={showToast} />
