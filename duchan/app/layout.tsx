@@ -24,15 +24,17 @@ export const metadata: Metadata = {
     description: "חנות קטנה באינטרנט, של הילדים. מעלים מוצרים מהטלפון, שולחים לינק לחברים, וההזמנות מגיעות לוואטסאפ.",
     locale: "he_IL",
     type: "website",
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "דוכן" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "דוכן · duchan.app · פותחים חנות קטנה ומוכרים לחברים" }],
   },
-  twitter: { card: "summary", title: "דוכן · duchan.app", description: "פותחים חנות קטנה ומוכרים לחברים." },
+  twitter: { card: "summary_large_image", title: "דוכן · duchan.app", description: "פותחים חנות קטנה ומוכרים לחברים.", images: ["/og.png"] },
   formatDetection: { telephone: false },
   /* אימות ב-Google Search Console: מעתיקים את הקוד מהקונסול למשתנה הסביבה
      NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ב-Vercel (בלי שינוי קוד). */
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
-    : {}),
+  // ו-Bing: NEXT_PUBLIC_BING_SITE_VERIFICATION (הקוד של msvalidate.01)
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } } : {}),
+  },
   /* דרך metadata ולא <link> ידני: כך מקטע יכול להחליף אותו (סקוויש, חמ"ל)
      במקום ששני manifest-ים יישבו בדף והדפדפן ייקח את הראשון. */
   manifest: "/manifest.json",

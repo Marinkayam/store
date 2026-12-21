@@ -16,6 +16,23 @@ export const SITE_URL = (
   "http://localhost:3000"
 ).replace(/\/$/, "");
 
+/**
+ * דומיינים נוספים שמפנים ל-duchan.app (מרינה, 12.2026: ילדים מקלידים עם
+ * טעויות, או "דוכן" בעברית). דומיין נכנס לכאן רק אחרי שנקנה וחובר ב-Vercel;
+ * עד אז הרשימה לא עושה כלום. ההפניה ב-middleware.ts, עם אותו נתיב.
+ */
+export const ALT_HOSTS = new Set([
+  "www.duchan.app",
+  "xn--7dbesq.app", // דוכן.app
+  "xn--7dbesq.co.il", // דוכן.co.il
+  "xn--7dbesq.com", // דוכן.com
+  "dukhan.app",
+  "duhan.app",
+  "doochan.app",
+  "duchan.co.il",
+  "duchanapp.com",
+]);
+
 /** כתובת מוחלטת מנתיב יחסי. `absolute("/s/k3m9p")` */
 export const absolute = (path: string) =>
   `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;

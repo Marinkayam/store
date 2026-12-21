@@ -1,0 +1,50 @@
+// E2E: גוגל — דפי השיווק גלויים, הדוכנים לא.
+//   robots.txt + sitemap.xml (בלי אף דוכן), כותרות ותיאורים, שאלות נפוצות עם
+//   FAQPage, תמונת שיתוף, דוכן ו-/find?q= עם noindex.
+import pg from "pg";
+const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
+const db = new pg.Pool({ host: "/tmp", port: 5433, user: "postgres", database: "duchan" });
+const results = [];
+const check = (n, ok, d = "") => { results.push({ n, ok }); console.log(`${ok ? "PASS" : "FAIL"}: ${n}${d ? " — " + d : ""}`); };
+const get = async (p) => { const r = await fetch(BASE + p); return { status: r.status, text: await r.text(), type: r.headers.get("content-type") ?? "" }; };
+const robotsMeta = (html) => (html.match(/<meta name="robots" content="([^"]*)"/) ?? [])[1] ?? "";
+
+const robots = await get("/robots.txt");
+check("robots.txt: פתוח לכולם, האזור האישי חסום, ויש sitemap", robots.status === 200 && /Allow: \//.test(robots.text) && robots.text.includes("Disallow: /dashboard") && robots.text.includes("Disallow: /api/") && /Sitemap: .*\/sitemap\.xml/.test(robots.text));
+check("robots.txt לא חוסם את /s/ (צריך לראות את ה-noindex)", !/Disallow: \/s\//.test(robots.text));
+const sm = await get("/sitemap.xml");
+const urls = [...sm.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+check("sitemap: דף הבית, מה זה דוכן, שאלות נפוצות, הסיפור", ["/", "/what", "/faq", "/story"].every((u) => urls.includes(u)), urls.join(" "));
+const { rows: stores } = await db.query("select slug from stores");
+check("ואף דוכן לא נכנס ל-sitemap", !urls.some((u) => u.startsWith("/s/") || stores.some((s) => u === `/${s.slug}`)));
+
+const home = await get("/");
+check("דף הבית: כותרת עם 'דוכן' ו-duchan.app", /<title>[^<]*דוכן[^<]*duchan\.app[^<]*<\/title>/.test(home.text));
+{ const d = (home.text.match(/<meta name="description" content="([^"]*)"/) ?? [])[1] ?? ""; check("ותיאור עם 'חנות קטנה' ו'ילדים'", d.includes("חנות קטנה") && d.includes("ילדים"), d.slice(0, 60)); }
+check("ונתונים מובנים: WebSite עם alternateName duchan", home.text.includes('"@type":"WebSite"') && home.text.includes('"duchan"'));
+check("ודף הבית לא noindex", !robotsMeta(home.text).includes("noindex"));
+check("ותמונת שיתוף 1200×630", /<meta property="og:image" content="[^"]*\/og\.png"/.test(home.text) && home.text.includes('og:image:width" content="1200"'));
+const og = await fetch(BASE + "/og.png");
+check("og.png נטען", og.status === 200 && (og.headers.get("content-type") ?? "").includes("image/png"));
+
+const faq = await get("/faq");
+const items = (faq.text.match(/data-testid="faq-item"/g) ?? []).length;
+check("שאלות נפוצות: 10+ שאלות, עם FAQPage", faq.status === 200 && items >= 10 && faq.text.includes('"@type":"FAQPage"'), String(items));
+check("ושם מוסבר איך כותבים duchan.app ואיך מגיעים מטיקטוק", faq.text.includes("d-u-c-h-a-n") && faq.text.includes("מילת קוד"));
+check("עם canonical", faq.text.includes('rel="canonical" href="https://duchan.app/faq"') || /rel="canonical" href="[^"]*\/faq"/.test(faq.text));
+check("קישור לשאלות נפוצות בתחתית דף הבית", home.text.includes('href="/faq"'));
+
+const what = await get("/what");
+check("מה זה דוכן: כותרת משלו, לא noindex", /<title>מה זה דוכן\?/.test(what.text) && !robotsMeta(what.text).includes("noindex"));
+const { rows: [live] } = await db.query("select slug from stores where status='active' and activated_at is not null limit 1");
+const stall = await get(`/s/${live.slug}`);
+check("דוכן: noindex, nofollow", robotsMeta(stall.text).includes("noindex"));
+const findQ = await get("/find?q=" + encodeURIComponent("פיל999"));
+check("/find?q=: noindex", robotsMeta(findQ.text).includes("noindex"));
+const find = await get("/find");
+check("/find בלי חיפוש: גלוי", !robotsMeta(find.text).includes("noindex"));
+
+await db.end();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} עברו`);
+process.exit(failed.length ? 1 : 0);

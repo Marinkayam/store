@@ -7,6 +7,8 @@
 export default function LegalLinks({ className = "" }: { className?: string }) {
   return (
     <p className={`mt-auto pt-6 pb-5 text-center text-[12px] text-[var(--muted)] ${className}`} data-testid="legal-links">
+      <a href="/faq" className="underline">שאלות נפוצות</a>
+      {" · "}
       <a href="/terms" className="underline">תנאי שימוש</a>
       {" · "}
       <a href="/privacy" className="underline">מדיניות פרטיות</a>
