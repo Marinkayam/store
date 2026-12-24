@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Icon from "@/app/icons";
 import { WHATSNEW } from "@/lib/whatsnew";
 import CloseX from "@/app/close-x";
+import { PIN_DEVICE_KEY } from "@/lib/pin-client";
 
 /**
  * באנר "חדש בדוכן" בראש מסך ההזמנות (היה פופאפ שחוסם את המסך).
@@ -20,6 +21,8 @@ export default function WhatsNewBanner({ createdAt }: { createdAt: string }) {
     if (new Date(createdAt) >= new Date(WHATSNEW.releasedAt)) return;
     try {
       if (localStorage.getItem(key)) return;
+      // כבר בחרו קוד סודי במכשיר הזה — אין מה להציע
+      if (WHATSNEW.items[0]?.key === "pin" && localStorage.getItem(PIN_DEVICE_KEY)) return;
     } catch {
       return; // אין אחסון (גלישה פרטית) — לא מציגים, כדי שלא יחזור בכל כניסה
     }
@@ -33,6 +36,22 @@ export default function WhatsNewBanner({ createdAt }: { createdAt: string }) {
       localStorage.setItem(key, "1");
     } catch {}
   };
+
+  // פריט אחד: שורה אחת שהיא הקישור עצמו, בלי לפתוח כלום
+  const only = WHATSNEW.items.length === 1 ? WHATSNEW.items[0] : null;
+  if (only)
+    return (
+      <section className="bg-[#efe7f4] border-b border-[var(--line)] px-gutter flex items-center gap-1" data-testid="whatsnew-banner" aria-label={WHATSNEW.title}>
+        <a href={only.href} data-testid={`whatsnew-${only.key}`} className="flex-1 flex items-center gap-3 min-h-14 py-2">
+          <Icon name={only.icon} size={26} />
+          <span className="min-w-0">
+            <span className="block text-[14.5px] font-bold leading-tight">{only.title} ←</span>
+            <span className="block text-[12.5px] text-[var(--muted)] leading-snug mt-0.5">{only.text}</span>
+          </span>
+        </a>
+        <CloseX onClick={close} label="להסתיר" testid="whatsnew-close" />
+      </section>
+    );
 
   return (
     <section className="bg-[#efe7f4] border-b border-[var(--line)]" data-testid="whatsnew-banner" aria-labelledby="whatsnew-title">

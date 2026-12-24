@@ -18,16 +18,12 @@ import type { IconName } from "@/app/icons";
 export type WhatsNewItem = { key: string; icon: IconName; title: string; text: string; href: string; fresh?: boolean };
 
 export const WHATSNEW: { version: string; releasedAt: string; title: string; items: WhatsNewItem[] } = {
-  version: "2026-10-new",
-  releasedAt: "2026-10-05T00:00:00Z",
+  version: "2026-12-pin",
+  releasedAt: "2026-12-24T18:00:00Z",
   title: "חדש בדוכן!",
+  /* פריט אחד בלבד: הבאנר הוא שורה אחת שלוקחת ישר לשם. מי שכבר מחוברת לא עוברת
+     במסך הכניסה, ובלי השורה הזו היא תגלה את הקוד הסודי רק כשתתנתק. */
   items: [
-    { key: "stats", icon: "chart", title: "מי מסתכל על הדוכן", text: "כמה נכנסו, מאיפה, ומה הכי מעניין", href: "/dashboard/stats", fresh: true },
-    { key: "push", icon: "bell", title: "התראה על כל הזמנה", text: "הטלפון מצלצל כשמישהו מזמין", href: "/dashboard/settings#app", fresh: true },
-    { key: "kupa", icon: "coin", title: "המשחק של הדוכן", text: "מטבעות, אותות וחידות כסף", href: "/dashboard/kupa" },
-    { key: "drop", icon: "hourglass", title: "דרופ", text: "מוצר שנפתח בשעה שבוחרים", href: "/dashboard/products" },
-    { key: "mystery", icon: "gift", title: "מוצר בהפתעה", text: "בלי לגלות מה בפנים", href: "/dashboard/products" },
-    { key: "coupons", icon: "receipt", title: "קופונים", text: "קוד הנחה לחברים", href: "/dashboard/settings#coupons" },
-    { key: "team", icon: "heart", title: "דוכן משותף", text: "מנהלים את הדוכן עם חברים", href: "/dashboard/settings#team" },
+    { key: "pin", icon: "lock", title: "בוחרים קוד סודי", text: "ונכנסים בלי לחכות להודעה", href: "/pin?next=/dashboard", fresh: true },
   ],
 };
