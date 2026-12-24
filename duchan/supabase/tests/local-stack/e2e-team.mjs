@@ -143,10 +143,14 @@ check("הצטרפות: שותף/ה בצוות, עם אישור הורים", !!m1
 check("וההזמנה סומנה כמנוצלת", !!(await db.query("select accepted_at from store_invites where id=$1", [inv1.id])).rows[0].accepted_at);
 
 /* ── 4. השותף/ה עובד/ת בדוכן ── */
+const { rows: [prodX] } = await db.query("select id, name from products where store_id=$1 and deleted_at is null and options is null and (not track_stock or stock > 2) order by sort_order limit 1", [store.id]);
+// שם ייחודי: בדוכן הבדיקה יש כמה מוצרים באותו שם, והלחיצה פתחה מוצר אחר מזה שנבדק
+const prodXWas = prodX.name;
+prodX.name = `מוצר לשותפה ${prodX.id.slice(0, 4)}`;
+await db.query("update products set name=$2 where id=$1", [prodX.id, prodX.name]);
 await p1.page.goto(`${BASE}/dashboard/products`, { waitUntil: "networkidle" });
 const { rows: [{ n: prodCount }] } = await db.query("select count(*)::int n from products where store_id=$1 and deleted_at is null", [store.id]);
 check("השותף/ה רואה את המוצרים של הדוכן", (await p1.page.locator("[data-testid=product-row]").count()) === prodCount, String(prodCount));
-const { rows: [prodX] } = await db.query("select id, name from products where store_id=$1 and deleted_at is null and options is null and (not track_stock or stock > 2) order by sort_order limit 1", [store.id]);
 await p1.page.locator(`[data-testid=product-row]:has-text('${prodX.name}')`).first().click();
 await p1.page.waitForSelector("[data-testid=editor-close]");
 await p1.page.fill("input[aria-label='שם המוצר']", `${prodX.name} ✓`);
@@ -154,7 +158,7 @@ await p1.page.click("button:has-text('שמירה')");
 await p1.page.waitForSelector("[data-testid=editor-close]", { state: "detached", timeout: 15000 });
 const renamed = (await db.query("select name from products where id=$1", [prodX.id])).rows[0].name;
 check("השותף/ה עורך/ת מוצר ושומר/ת", renamed === `${prodX.name} ✓`, renamed);
-await db.query("update products set name=$2 where id=$1", [prodX.id, prodX.name]);
+await db.query("update products set name=$2 where id=$1", [prodX.id, prodXWas]);
 
 // הזמנה חדשה → השותף/ה מסמן/ת "שולם"
 const ordRes = await fetch(`${BASE}/api/orders`, {

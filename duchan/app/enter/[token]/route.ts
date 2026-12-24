@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { randomPassword } from "@/lib/otp";
+import { shouldOfferPin } from "@/lib/pin";
 import { logLoginEvent } from "@/lib/login-events";
 import { STALL_SVG, EMPTY_STALL_SVG } from "./stall-svg";
 
@@ -284,10 +285,13 @@ export async function POST(
   /* שותפה בדוכן (store_members) היא בעלת דוכן לכל דבר בכניסה: לדשבורד, לא
      לפתיחת דוכן חדש. איימי, 12.2026: נכנסה בקישור ונחתה ב"בונים דוכן" */
   const store = owned ?? member;
+  /* מי שנכנסת בקישור היא בדרך כלל מי שהסמס לא מגיע אליה: כאן בוחרים קוד סודי,
+     ובפעם הבאה לא צריך קישור חדש (0081) */
+  const withPin = async (to: string) => ((await shouldOfferPin(userId!, phone)) ? `/pin?offer=1&next=${encodeURIComponent(to)}` : to);
   if (forStore(_req) && invite?.token) {
-    return NextResponse.redirect(new URL(`/join/${invite.token}`, _req.nextUrl.origin), 303);
+    return NextResponse.redirect(new URL(await withPin(`/join/${invite.token}`), _req.nextUrl.origin), 303);
   }
-  const dest = forStore(_req) ? (store ? "/dashboard" : "/onboarding")
+  const dest = forStore(_req) ? (store ? await withPin("/dashboard") : "/onboarding")
     : profile ? "/squish/collection"
     : link.pilot_token ? "/squish"
     : store ? "/dashboard"

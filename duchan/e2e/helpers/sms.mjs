@@ -27,6 +27,8 @@ export async function verifyPhone(page, local) {
   await page.waitForSelector("input[aria-label='קוד אימות']", { timeout: 20000 });
   const code = await lastCode(local);
   if (!code) throw new Error(`לא נשלח קוד ל-${local}`);
+  // הצעת הקוד הסודי אחרי כניסה (app/pin) — e2e-pin.mjs בודק אותה בעצמו
+  await page.evaluate(() => { try { if (!localStorage.getItem("e2e-pin-offer")) localStorage.setItem("duchan-pin-later", String(Date.now() + 1e10)); } catch {} }).catch(() => {});
   await page.fill("input[aria-label='קוד אימות']", code);
   // פופאפ "מה חדש" מוצג לחנויות ותיקות וחוסם קליקים בבדיקות — מסמנים
   // "כבר ראיתי" כברירת מחדל. הבדיקה של הפופאפ עצמו מוחקת את הסימון.

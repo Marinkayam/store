@@ -32,6 +32,11 @@ export type LoginKind =
   | "verify_locked"   // יותר מדי ניסיונות
   | "verify_ok"       // נכנסה
   | "session_failed"  // הקוד נכון אבל הסשן לא נפתח
+  // קוד סודי (0081)
+  | "pin_set"
+  | "pin_ok"
+  | "pin_wrong"
+  | "pin_locked"
   // קישור כניסה מהחמ"ל
   | "link_minted"
   | "link_used"
@@ -101,6 +106,10 @@ export const KIND_LABEL: Record<LoginKind, string> = {
   verify_locked: "נחסמה אחרי יותר מדי קודים שגויים",
   verify_ok: "הקוד נכון, נכנסה",
   session_failed: "הקוד נכון, אבל הכניסה לא נפתחה",
+  pin_set: "בחרה קוד סודי",
+  pin_ok: "נכנסה עם הקוד הסודי",
+  pin_wrong: "טעתה בקוד הסודי",
+  pin_locked: "הקוד הסודי ננעל אחרי יותר מדי טעויות",
   link_minted: "נוצר לה קישור כניסה",
   link_used: "נכנסה בקישור",
   link_failed: "הקישור לא עבד",
@@ -112,6 +121,7 @@ export const KIND_TONE: Record<LoginKind, "ok" | "bad" | "neutral"> = {
   code_requested: "neutral", sms_sent: "neutral", sms_failed: "bad", help_clicked: "bad",
   verify_format: "bad", verify_none: "bad", verify_expired: "bad", verify_wrong: "bad",
   verify_locked: "bad", verify_ok: "ok", session_failed: "bad",
+  pin_set: "ok", pin_ok: "ok", pin_wrong: "bad", pin_locked: "bad",
   link_minted: "neutral", link_used: "ok", link_failed: "bad",
 };
 
@@ -148,7 +158,7 @@ export function diagnose(rows: EventRow[], now = Date.now()): Diagnosis {
     return { headline: "אין עדיין שום ניסיון כניסה למספר הזה", hint: "אם היא אומרת שניסתה, כנראה הקלידה מספר אחר — לחפש גם בלי הספרה הראשונה.", action: "none", state: "ok" };
   }
 
-  const isOk = (e: EventRow) => e.kind === "verify_ok" || e.kind === "link_used";
+  const isOk = (e: EventRow) => e.kind === "verify_ok" || e.kind === "link_used" || e.kind === "pin_ok" || e.kind === "pin_set";
   let lastOkIdx = -1;
   evs.forEach((e, i) => { if (isOk(e)) lastOkIdx = i; });
   const after = lastOkIdx >= 0 ? evs.slice(lastOkIdx + 1) : evs;
@@ -194,6 +204,15 @@ export function diagnose(rows: EventRow[], now = Date.now()): Diagnosis {
         action: "link", state: "bad",
       };
     }
+  }
+
+  // 3א. הקוד הסודי ננעל, ולא ביקשה הודעה במקומו
+  if (has("pin_locked").length && !requests.length) {
+    return {
+      headline: "טעתה בקוד הסודי יותר מדי פעמים",
+      hint: "הקוד הסודי נעול לשעה. היא יכולה להיכנס עם הודעה, או בקישור כניסה, ואז לבחור קוד סודי חדש.",
+      action: "link", state: "bad",
+    };
   }
 
   // 4. קודים שגויים, פג תוקף
@@ -267,6 +286,11 @@ export function diagnose(rows: EventRow[], now = Date.now()): Diagnosis {
       hint: `כנראה הסמס לא הגיע: בקרת הורים או סינון של חברת הסלולר, או מספר שגוי אצלה.${appHint} קישור כניסה עוקף את הסמס.`,
       action: "link", state: "bad",
     };
+  }
+
+  // 7. טעות או שתיים בקוד הסודי, בלי לבקש עזרה — לא תקועה
+  if (after.every((e) => e.kind === "pin_wrong")) {
+    return { headline: "טעתה בקוד הסודי", hint: "היא יכולה לנסות שוב, או להיכנס עם הודעה ולבחור קוד חדש.", action: "link", state: "ok" };
   }
 
   return { headline: "יש ניסיונות, אבל בלי דפוס ברור", hint: "לעבור על הציר למטה.", action: "none", state: "bad" };

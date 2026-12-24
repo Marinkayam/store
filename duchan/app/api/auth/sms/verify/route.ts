@@ -8,6 +8,7 @@ import { codeMatches, randomPassword, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 const OTP_MAX_WRONG_PER_HOUR = 10;
 import { PILOT_COOKIE } from "@/lib/squish-pilot";
 import { logLoginEvent } from "@/lib/login-events";
+import { shouldOfferPin } from "@/lib/pin";
 
 // POST /api/auth/sms/verify { phone, code } — מאמת את הקוד ופותח סשן.
 //
@@ -279,7 +280,9 @@ export async function POST(req: NextRequest) {
   }
 
   await logLoginEvent(req, { phone, kind: "verify_ok", detail: isNew ? "משתמשת חדשה" : null });
-  const res = NextResponse.json({ ok: true, isNew, hasStore, phone, ...(invite ? { invite } : {}) });
+  // להציע קוד סודי, כדי שבפעם הבאה לא יחכו לסמס (0081). רק למי שכבר יש דוכן.
+  const offerPin = (hasStore || !!invite) && (await shouldOfferPin(userId, phone));
+  const res = NextResponse.json({ ok: true, isNew, hasStore, phone, ...(invite ? { invite } : {}), ...(offerPin ? { offerPin } : {}) });
   // העוגייה סיימה את תפקידה — מכאן ההוכחה יושבת בדאטהבייס
   if (pilotToken) res.cookies.set(PILOT_COOKIE, "", { path: "/", maxAge: 0 });
   return res;

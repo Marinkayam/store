@@ -72,6 +72,7 @@ const TABLES = Object.keys(BACKUP);
 const SKIPPED: Record<string, string> = {
   login_events: "יומן כניסות, נמחק אחרי 30 יום",
   phone_otps: "קודים חד-פעמיים שפג תוקפם",
+  account_pins: "קודים סודיים מגובבים; אחרי שחזור נכנסים בסמס ובוחרים חדש",
   login_links: "קישורי כניסה חד-פעמיים, נמחקים אחרי 90 יום",
   admin_alerts: "התראות תפעוליות, נמחקות אחרי 90 יום",
   store_presence: "מי בדוכן ברגע זה, מתיישן תוך דקות",
