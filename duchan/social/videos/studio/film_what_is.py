@@ -64,7 +64,7 @@ if S == "C":
 # ── קופה: מטבעות נופלים לצנצנת, בפיזיקה אמיתית
 if S in "FG":
     J = Vector((-1.35, -2.6, 0)) if S == "F" else Vector((-1.62, -1.55, 0)); jr = jar(T); jr.location = J; jr.rotation_euler[2] = .12 if S == "F" else .3
-    src = coin_mesh(); src.data.transform(Matrix.Diagonal((1, 1, .62, 1))); n = 46 if S == "F" else 40; rng = random.Random(4); coins = []
+    src = coin_mesh(); src.data.transform(Matrix.Diagonal((1, 1, .62, 1))); n = 72 if S == "F" else 40; rng = random.Random(4); coins = []
     for i in range(n):
         o = src if i == 0 else link(bpy.data.objects.new("coin", src.data)); pre = i < (24 if S == "F" else n)
         o.location = J + Vector((rng.uniform(-.26, .26), rng.uniform(-.26, .26), .2 + i * .055 if pre else 2.55 + (i - 24) * .0 + 4)); o.rotation_euler = (rng.uniform(-.6, .6), rng.uniform(-.6, .6), rng.uniform(0, 6)); coins.append(o)
@@ -79,9 +79,11 @@ if S in "FG":
     rb(hull, "PASSIVE", "MESH", friction=.4, restitution=.25, use_margin=True, collision_margin=.004)
     for o in coins: rb(o, "ACTIVE", "CYLINDER", mass=.01, friction=.35, restitution=.32, use_margin=True, collision_margin=.003, linear_damping=.02, angular_damping=.05)
     pre = 70; total = pre + (f1 - f0) + 4; sc.frame_start = 1; sc.frame_end = total; rw.point_cache.frame_start = 1; rw.point_cache.frame_end = total; sc.gravity = (0, 0, -32); traj = []
-    drop = {24 + i: pre + round((.18 + i * .082) * FPS) for i in range(n - 24)} if S == "F" else {}
+    # כל מטבע מחכה בגובה אחר: באותו גובה הם התנגשו ועפו מחוץ לצנצנת. השחרור מתוזמן לפי ההגעה לפתח (z=1.2)
+    hold = lambda k: 3.6 + k * .14
+    drop = {24 + k: pre + round((.12 + k * .048 - math.sqrt((hold(k) - 1.2) / 16)) * FPS) for k in range(n - 24)} if S == "F" else {}
     for i, fr in drop.items():
-        o = coins[i]; o.rigid_body.kinematic = True; o.rigid_body.keyframe_insert("kinematic", frame=1); o.location = J + Vector((rng.uniform(-.13, .13), rng.uniform(-.13, .13), 3.6)); o.keyframe_insert("location", frame=1); o.keyframe_insert("location", frame=fr)
+        o = coins[i]; o.rigid_body.kinematic = True; o.rigid_body.keyframe_insert("kinematic", frame=1); o.location = J + Vector((rng.uniform(-.10, .10), rng.uniform(-.10, .10), hold(i - 24))); o.keyframe_insert("location", frame=1); o.keyframe_insert("location", frame=fr)
         o.rigid_body.keyframe_insert("kinematic", frame=fr - 1); o.rigid_body.kinematic = False; o.rigid_body.keyframe_insert("kinematic", frame=fr)
     for fr in range(1, total + 1):
         sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
