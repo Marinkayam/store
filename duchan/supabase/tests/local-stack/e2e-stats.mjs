@@ -145,27 +145,14 @@ try {
   /* ── 8. באנר "חדש בדוכן" ── */
   const { rows: [orig] } = await db.query("select created_at from stores where id=$1", [store.id]);
   await db.query("update stores set created_at='2026-01-01' where id=$1", [store.id]);
-  await owner.evaluate(() => localStorage.removeItem("duchan-whatsnew-2026-12-pin"));
   await owner.goto(`${BASE}/dashboard`);
-  await owner.waitForSelector("[data-testid=whatsnew-banner]", { timeout: 15000 });
-  const items = await owner.locator("[data-testid=whatsnew-banner] a").count();
-  check("דוכן ותיק שכבר מחובר: שורה אחת שמציעה לבחור קוד סודי", items === 1 &&
-    (await owner.getAttribute("[data-testid=whatsnew-pin]", "href")) === "/pin?next=/dashboard", String(items));
+  await owner.waitForSelector("[data-testid=stats-peek]", { timeout: 15000 });
+  await owner.waitForTimeout(800);
+  check("גם בדוכן ותיק אין באנר בראש ההזמנות", (await owner.locator("[data-testid=whatsnew-banner]").count()) === 0);
   check("שורת 'מי מסתכל' ב'עוד בדוכן', מתחת להזמנות", await owner.locator("[data-testid=orders-more] [data-testid=stats-peek]").isVisible());
   await owner.waitForFunction(() => /היום/.test(document.querySelector("[data-testid=stats-peek-text]")?.textContent ?? ""));
   check("…עם המספר של היום", ((await owner.textContent("[data-testid=stats-peek-text]")) ?? "").includes("נכנסו 4"));
   if (process.env.SHOTS) await owner.screenshot({ path: `${process.env.SHOTS}/whatsnew.png` });
-  await owner.click("[data-testid=whatsnew-close]");
-  await owner.reload();
-  await owner.waitForSelector("[data-testid=stats-peek]");
-  await owner.waitForTimeout(800);
-  check("אחרי סגירה הבאנר לא חוזר", (await owner.locator("[data-testid=whatsnew-banner]").count()) === 0);
-  await db.query("update stores set created_at=now() where id=$1", [store.id]);
-  await owner.evaluate(() => localStorage.removeItem("duchan-whatsnew-2026-12-pin"));
-  await owner.reload();
-  await owner.waitForSelector("[data-testid=stats-peek]");
-  await owner.waitForTimeout(800);
-  check("דוכן חדש לא מקבל את הבאנר", (await owner.locator("[data-testid=whatsnew-banner]").count()) === 0);
   await db.query("update stores set created_at=$1 where id=$2", [orig.created_at, store.id]);
 
   /* ── 9. החמ"ל ── */

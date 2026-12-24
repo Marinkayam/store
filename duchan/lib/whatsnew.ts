@@ -18,12 +18,10 @@ import type { IconName } from "@/app/icons";
 export type WhatsNewItem = { key: string; icon: IconName; title: string; text: string; href: string; fresh?: boolean };
 
 export const WHATSNEW: { version: string; releasedAt: string; title: string; items: WhatsNewItem[] } = {
-  version: "2026-12-pin",
+  version: "2026-12",
   releasedAt: "2026-12-24T18:00:00Z",
   title: "חדש בדוכן!",
-  /* פריט אחד בלבד: הבאנר הוא שורה אחת שלוקחת ישר לשם. מי שכבר מחוברת לא עוברת
-     במסך הכניסה, ובלי השורה הזו היא תגלה את הקוד הסודי רק כשתתנתק. */
-  items: [
-    { key: "pin", icon: "lock", title: "בוחרים קוד סודי", text: "ונכנסים בלי לחכות להודעה", href: "/pin?next=/dashboard", fresh: true },
-  ],
+  /* ריק = אין באנר. מרינה, 12.2026, על השורה "בוחרים קוד סודי" בראש ההזמנות:
+     "לא מובן, ופשוט מעמיס". את הקוד הסודי מציעים אחרי כניסה, והוא ב"הדוכן שלי". */
+  items: [],
 };
