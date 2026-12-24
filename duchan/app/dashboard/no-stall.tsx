@@ -10,11 +10,15 @@ import { supabaseBrowser } from "@/lib/supabase/client";
  */
 export default function NoStall() {
   const [hint, setHint] = useState<string | null>(null);
+  const [invite, setInvite] = useState<{ token: string; stall: string | null } | null>(null);
 
   useEffect(() => {
     fetch("/api/other-stall")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setHint(d?.hint ?? null))
+      .then((d) => {
+        if (d?.invite) setInvite({ token: d.invite, stall: d.stall ?? null });
+        else setHint(d?.hint ?? null);
+      })
       .catch(() => {});
   }, []);
 
@@ -22,6 +26,15 @@ export default function NoStall() {
     await supabaseBrowser().auth.signOut().catch(() => {});
     window.location.href = "/login";
   }
+
+  if (invite)
+    return (
+      <div className="px-gutter pt-10 pb-8 text-center flex flex-col items-center gap-2" data-testid="stall-invite">
+        <h1 className="text-[18px] font-bold">{invite.stall ? `הדוכן "${invite.stall}" מחכה לכם` : "דוכן מחכה לכם"}</h1>
+        <p className="text-[14px] text-[var(--muted)]">נשאר צעד אחד: לסמן שההורים יודעים, ולהצטרף.</p>
+        <a href={`/join/${invite.token}`} className="btn btn-primary w-full max-w-xs mt-3" data-testid="stall-invite-go">לדוכן שלי</a>
+      </div>
+    );
 
   if (hint)
     return (

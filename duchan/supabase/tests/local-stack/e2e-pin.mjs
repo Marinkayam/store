@@ -139,6 +139,35 @@ await l.goto(`${BASE}/pin?next=//evil.example`);
 await l.waitForSelector("[data-testid=pin-page]");
 check("next חיצוני לא עובר", (await l.getAttribute("a:has-text('חזרה')", "href")) === "/dashboard");
 
+/* ── 6ב. הוזמנה, יצאה לפני שהצטרפה, וחזרה לדשבורד ── */
+const G = "0527770099", GE = "972527770099";
+const { rows: [stall] } = await db.query("select id, display_name, owner_id from stores where owner_id=$1 order by created_at limit 1", [acct.user_id]);
+await db.query("delete from store_invites where phone=$1", [GE]);
+await db.query("insert into store_invites (store_id, phone, token, created_by, expires_at) values ($1,$2,$3,$4, now() + interval '1 day')",
+  [stall.id, GE, "e2epin" + Date.now().toString(36) + "abcdefghijkl", acct.user_id]);
+const w = await fresh(true);
+await w.goto(`${BASE}/login`);
+await verifyPhone(w, G);
+await w.waitForURL(/\/(pin|join)/, { timeout: 20000 });
+await w.goto(`${BASE}/dashboard`);
+await w.waitForSelector("[data-testid=stall-invite]", { timeout: 20000 });
+check("הזמנה שמחכה מופיעה בדשבורד, ולא 'להיכנס עם המספר של אבא'", ((await w.textContent("[data-testid=stall-invite]")) ?? "").includes(stall.display_name));
+await w.click("[data-testid=stall-invite-go]");
+await w.check("[data-testid=join-consent]", { timeout: 20000 });
+await w.click("[data-testid=join-submit]");
+await w.waitForURL(/\/pin\?offer=1/, { timeout: 20000 });
+await w.fill("input[aria-label='קוד סודי חדש']", "6183");
+await w.click("[data-testid=pin-save]");
+await w.click("[data-testid=pin-continue]");
+await w.waitForURL(/\/dashboard/, { timeout: 20000 });
+const w2 = await fresh();
+await w2.goto(`${BASE}/login`);
+const inG = await post(w2, "/api/auth/pin/login", { phone: G, pin: "6183" });
+check("הצטרפה, בחרה קוד, ונכנסת איתו לבד ממכשיר אחר", inG.status === 200 && inG.body.hasStore === true);
+await db.query("delete from store_members where phone=$1", [GE]);
+await db.query("delete from store_invites where phone=$1", [GE]);
+await db.query("delete from account_pins where user_id=(select user_id from phone_accounts where phone=$1)", [GE]);
+
 /* ── 7. המסד ── */
 const { rows: [g] } = await db.query(`select has_table_privilege('authenticated','account_pins','select') t1, has_table_privilege('anon','account_pins','select') t2,
   has_function_privilege('authenticated','pin_ok(uuid)','execute') f1, has_function_privilege('anon','pin_attempt(uuid)','execute') f2`);
