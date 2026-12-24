@@ -1,5 +1,6 @@
 "use client";
 
+import NoStall from "./no-stall";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { displayPhone, normalizePhone } from "@/lib/phone";
@@ -329,14 +330,7 @@ export default function OrdersPage() {
     : [];
 
   if (loading) return <div className="p-6 text-sm text-[var(--muted)]">רגע…</div>;
-  if (!store)
-    return (
-      <div className="p-8 text-center text-sm text-[var(--muted)] leading-relaxed">
-        עוד אין לכם דוכן.
-        <br />
-        <a href="/onboarding" className="underline text-[var(--ink)]">לפתוח דוכן ←</a>
-      </div>
-    );
+  if (!store) return <NoStall />;
 
   const link = typeof window !== "undefined" ? `${window.location.origin}${storePath(store.slug)}` : storePath(store.slug);
   const shareText = `פתחתי דוכן! 🛍️ בואו לראות מה יש אצלי:\n${link}`;
