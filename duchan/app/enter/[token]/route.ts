@@ -272,10 +272,21 @@ export async function POST(
      סקוויש קודם: הקישור נוצר בחמ"ל של סקוויש כדי שילדה תנסה את
      המועדון — גם אם במקרה יש לה דוכן על אותו מספר. ים נחתה ככה
      בדשבורד של דוכן במקום בסקווישים. הדוכן אחרון, לא ראשון. */
-  const [{ data: store }, { data: profile }] = await Promise.all([
+  const [{ data: owned }, { data: member }, { data: profile }, { data: invite }] = await Promise.all([
     db.from("stores").select("id").eq("owner_id", userId).limit(1).maybeSingle(),
+    db.from("store_members").select("store_id").eq("user_id", userId).limit(1).maybeSingle(),
     db.from("squish_profiles").select("id").eq("user_id", userId).limit(1).maybeSingle(),
+    /* הזמנה פתוחה לשותפות במספר הזה — כמו באימות הסמס, הקישור ממשיך לעמוד
+       ההצטרפות. מרינה, 12.2026: אן לא מקבלת סמס, והאבא שפתח לה את הדוכן בחו"ל */
+    db.from("store_invites").select("token").eq("phone", phone).is("accepted_at", null).is("cancelled_at", null)
+      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  /* שותפה בדוכן (store_members) היא בעלת דוכן לכל דבר בכניסה: לדשבורד, לא
+     לפתיחת דוכן חדש. איימי, 12.2026: נכנסה בקישור ונחתה ב"בונים דוכן" */
+  const store = owned ?? member;
+  if (forStore(_req) && invite?.token) {
+    return NextResponse.redirect(new URL(`/join/${invite.token}`, _req.nextUrl.origin), 303);
+  }
   const dest = forStore(_req) ? (store ? "/dashboard" : "/onboarding")
     : profile ? "/squish/collection"
     : link.pilot_token ? "/squish"
