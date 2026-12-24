@@ -6,6 +6,7 @@ import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import PhoneVerify from "../phone-verify";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { PIN_LATER_KEY, safeNext } from "@/lib/pin-client";
 
 // כניסה בסמס בלבד. אין סיסמה לזכור ואין מייל להקליד.
 //
@@ -25,7 +26,7 @@ function Login() {
     supabaseBrowser()
       .auth.getUser()
       .then(({ data }) => {
-        if (data.user) window.location.replace(params.get("next") ?? "/dashboard");
+        if (data.user) window.location.replace(safeNext(params.get("next")));
       })
       .catch(() => {});
   }, [params]);
@@ -35,13 +36,19 @@ function Login() {
       title="כניסה לדוכן"
       subtitle="מקלידים מספר, מקבלים קוד. זהו."
       cta="לשלוח לי קוד"
-      onVerified={({ hasStore, invite }) => {
+      allowPin
+      onVerified={({ hasStore, invite, offerPin }) => {
         // ניווט מלא ולא router.replace: הסשן נוצר בשרת ונשלח כעוגייה בתשובה
         // של ה-fetch. ניווט צד-לקוח לא טוען מחדש את הקליינט של Supabase,
         // והדשבורד עולה ריק כי הוא עדיין חושב שאף אחת לא מחוברת.
-        const next = params.get("next");
+        const raw = params.get("next");
+        const next = raw ? safeNext(raw) : null;
         // הזמנה לדוכן משותף שמחכה למספר הזה (0057)
-        window.location.assign(next ?? (hasStore ? "/dashboard" : invite ? `/join/${invite}` : "/onboarding"));
+        const to = next ?? (hasStore ? "/dashboard" : invite ? `/join/${invite}` : "/onboarding");
+        // פעם אחת אחרי כניסה בסמס מציעים קוד סודי, ובפעם הבאה נכנסים בלי הודעה
+        let later = false;
+        try { later = Number(localStorage.getItem(PIN_LATER_KEY) ?? 0) > Date.now(); } catch { /* אין אחסון */ }
+        window.location.assign(offerPin && !later ? `/pin?offer=1&next=${encodeURIComponent(to)}` : to);
       }}
     />
   );

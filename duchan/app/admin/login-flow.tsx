@@ -16,8 +16,6 @@ import { loginLinkWhatsapp } from "./no-sms-login";
  *     שורה: מה קרה, ציר זמן, וקישור כניסה בוואטסאפ.
  *   • חיפוש מספר (גם חלקי, וגם מספר לא תקין שהוקלד) → ציר זמן + מה עושים.
  *
- * כפתור הוואטסאפ הוא קישור רגיל (<a>), לא window.open אחרי await — בספארי
- * באייפון חלון שנפתח אחרי המתנה לשרת נחסם.
  */
 
 type Tone = "ok" | "bad" | "neutral";
@@ -89,7 +87,12 @@ function LinkActions({
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
 
+  /* לחיצה אחת: הקישור נוצר ווואטסאפ נפתח עם ההודעה. החלון נפתח מיד בלחיצה
+     וממולא אחרי שהשרת עונה — ספארי חוסם חלון שנפתח אחרי המתנה. אם נחסם בכל
+     זאת, נשאר הכפתור "לשלוח בוואטסאפ" על המסך. */
   async function mint() {
+    const w = window.open("", "_blank");
+    let opened = false;
     setBusy(true);
     setErr("");
     try {
@@ -102,7 +105,15 @@ function LinkActions({
       if (!res.ok || !d?.url) return setErr(d?.error ?? "יצירת הקישור נכשלה");
       setUrl(d.url);
       onMinted?.();
+      if (w) {
+        w.opener = null;
+        w.location.href = loginLinkWhatsapp(phone, d.url);
+        opened = true;
+      }
+    } catch {
+      setErr("אין חיבור. אפשר לנסות שוב");
     } finally {
+      if (!opened) w?.close();
       setBusy(false);
     }
   }
@@ -279,7 +290,7 @@ export default function LoginFlow() {
               {n.valid && (
                 <LinkActions
                   phone={n.phone}
-                  label={n.linkSentAt ? "קישור כניסה חדש" : "ליצור קישור כניסה"}
+                  label={n.linkSentAt ? "לשלוח קישור חדש בוואטסאפ" : "לשלוח קישור בוואטסאפ"}
                   testids={{ mint: "stuck-mint", whatsapp: "stuck-whatsapp" }}
                   onMinted={() => setTimeout(loadOverview, 1500)}
                 />
@@ -351,7 +362,7 @@ export default function LoginFlow() {
               <div className="mt-2" key={flow.phone}>
                 <LinkActions
                   phone={flow.phone}
-                  label={flow.openLink ? "קישור כניסה חדש" : flow.diagnosis.action === "link" ? "ליצור קישור כניסה" : "ליצור קישור כניסה בכל זאת"}
+                  label={flow.openLink ? "לשלוח קישור חדש בוואטסאפ" : flow.diagnosis.action === "link" ? "לשלוח קישור בוואטסאפ" : "לשלוח קישור בוואטסאפ בכל זאת"}
                   testids={{ mint: "login-mint", whatsapp: "login-whatsapp" }}
                   secondary={flow.diagnosis.action !== "link"}
                   onMinted={() => setTimeout(loadOverview, 1500)}

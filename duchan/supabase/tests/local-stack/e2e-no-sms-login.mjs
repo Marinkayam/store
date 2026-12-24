@@ -79,6 +79,8 @@ check("הקישור עדיין לא נוצל", l1.used_at === null);
 const girl = await phone();
 await girl.goto(`${BASE}${path}`);
 await girl.click("button:has-text('להיכנס')");
+// בדרך מציעים לבחור קוד סודי (0081), ו"לא עכשיו" ממשיך לדשבורד
+await girl.click("[data-testid=pin-later]", { timeout: 20000 }).catch(() => {});
 await girl.waitForURL("**/dashboard**", { timeout: 20000 }).catch(() => {});
 check("נחתה בדשבורד של הדוכן", new URL(girl.url()).pathname === "/dashboard", girl.url());
 const { rows: [l2] } = await db.query("select used_at from login_links where token=$1", [token]);

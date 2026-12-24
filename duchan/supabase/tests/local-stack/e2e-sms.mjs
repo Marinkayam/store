@@ -113,6 +113,8 @@ await back.fill("input[aria-label='מספר טלפון']", NUM);
 await back.click("button:has-text('לשלוח לי קוד')");
 await back.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
 await back.fill("input[aria-label='קוד אימות']", await lastCode(E164));
+// בדרך מציעים לבחור קוד סודי (0081)
+await back.click("[data-testid=pin-later]", { timeout: 20000 });
 await back.waitForURL("**/dashboard", { timeout: 25000 });
 // נכנסים לדוכן הקיים: בשם שמופיע ב"הדוכן שלי", ולא באונבורדינג
 let backOk = true;
@@ -165,6 +167,7 @@ if (tamar) {
   await old.click("button:has-text('לשלוח לי קוד')");
   await old.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
   await old.fill("input[aria-label='קוד אימות']", await lastCode("972501234567"));
+await old.click("[data-testid=pin-later]", { timeout: 20000 });
   await old.waitForURL("**/dashboard", { timeout: 25000 });
   const firstName = tamar.display_name.split(" ").pop();
   let oldOk = true;

@@ -14,7 +14,7 @@ import { useState } from "react";
 /** ההודעה בוואטסאפ עם קישור הכניסה — אחת לכל החמ"ל */
 export function loginLinkWhatsapp(phone: string, url: string): string {
   const to = phone.replace(/\D/g, "").replace(/^0/, "972");
-  const text = `היי! ראינו שהקוד בסמס לא הגיע 🙈\nהנה קישור כניסה לדוכן שלך 🛍️\n${url}\nלוחצים עליו ואז על "להיכנס" — בלי קוד. עובד פעם אחת, ל-24 שעות.`;
+  const text = `היי! ראינו שהקוד בסמס לא הגיע 🙈\nהנה קישור כניסה לדוכן שלך 🛍️\n${url}\nלוחצים עליו ואז על "להיכנס", בלי לחכות לקוד. עובד פעם אחת, ל-24 שעות.\nאחרי הכניסה בוחרים קוד סודי של 4 ספרות, ובפעם הבאה נכנסים איתו לבד.`;
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
 
