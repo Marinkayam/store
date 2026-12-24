@@ -18,6 +18,15 @@ export async function GET() {
   const { data: mine } = await db.from("phone_accounts").select("phone").eq("user_id", user.id);
   const phones = (mine ?? []).map((r) => r.phone as string).filter(Boolean);
   if (!phones.length) return NextResponse.json({ hint: null });
+  /* מחכה לה הזמנה לדוכן? זה קודם לכל. אן, 12.2026: נכנסה בקישור, יצאה ממסך
+     ההצטרפות לפני שלחצה "להצטרף", והיינו שולחים אותה להיכנס עם המספר של אבא */
+  const { data: inv } = await db.from("store_invites").select("token, stores(display_name)").in("phone", phones)
+    .is("accepted_at", null).is("cancelled_at", null).gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (inv?.token) {
+    const st = inv.stores as unknown as { display_name: string } | { display_name: string }[] | null;
+    return NextResponse.json({ hint: null, invite: inv.token, stall: (Array.isArray(st) ? st[0] : st)?.display_name ?? null });
+  }
   const { data: stalls } = await db.from("stores").select("id, owner_id").in("contact_phone", phones).neq("owner_id", user.id).limit(5);
   for (const s of stalls ?? []) {
     const { data: member } = await db.from("store_members").select("user_id").eq("store_id", s.id).eq("user_id", user.id).maybeSingle();

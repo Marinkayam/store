@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { MAX_PARTNERS, maskPhone, phoneOf } from "@/lib/team";
 import { notifyAdmins } from "@/lib/admin-notify";
+import { shouldOfferPin } from "@/lib/pin";
 
 /**
  * הצטרפות לדוכן משותף (0057).
@@ -106,5 +107,7 @@ export async function POST(req: NextRequest) {
       url: "/admin",
     }).catch(() => {})
   );
-  return NextResponse.json({ ok: true, storeId: inv.store_id });
+  // מי שהצטרפה עוד בלי קוד סודי: מציעים לבחור, כדי שתיכנס לבד בפעם הבאה (0081)
+  const offerPin = await shouldOfferPin(user.id, inv.phone);
+  return NextResponse.json({ ok: true, storeId: inv.store_id, ...(offerPin ? { offerPin } : {}) });
 }

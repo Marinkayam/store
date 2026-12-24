@@ -58,7 +58,7 @@ export default function JoinPage({ params }: { params: Promise<{ token: string }
         return;
       }
       pickStore(d.storeId);
-      window.location.assign("/dashboard");
+      window.location.assign(d.offerPin ? "/pin?offer=1&next=/dashboard" : "/dashboard");
     } catch {
       setError("אין חיבור לאינטרנט. אפשר לנסות שוב בעוד רגע.");
     } finally {
