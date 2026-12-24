@@ -73,7 +73,7 @@ function Pin() {
       ) : (
         <>
           <h1 className="t-title">{state.has ? "קוד סודי חדש" : "בוחרים קוד סודי"}</h1>
-          <p className="t-sub">4 ספרות שקל לזכור.<br />בפעם הבאה נכנסים איתן, בלי לחכות להודעה.</p>
+          <p className="t-sub">{state.has ? "כבר יש לכם קוד. החדש יחליף אותו." : "4 ספרות שקל לזכור."}<br />בפעם הבאה נכנסים איתן, בלי לחכות להודעה.</p>
           <div className="w-full py-1"><PinBoxes value={pin} onChange={(v) => { setPin(v); setErr(""); }} err={!!err} label="קוד סודי חדש" /></div>
           {err && <p role="alert" className="t-small text-[var(--danger)]">{err}</p>}
           <button onClick={save} disabled={busy || pin.length !== 4} className="btn btn-primary w-full disabled:opacity-30" data-testid="pin-save">
