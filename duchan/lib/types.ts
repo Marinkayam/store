@@ -46,6 +46,10 @@ export interface Store {
   ships: boolean;
   shipping_note: string | null;
   shipping_price: number | null;
+  /** איסוף עצמי (0082). null/true = יש, false = רק משלוח */
+  pickup?: boolean | null;
+  /** איפה אוספים. לא יוצא בדף הציבורי */
+  pickup_note?: string | null;
   order_intro: string | null;
   order_outro: string | null;
   promo_on: boolean;
@@ -207,6 +211,10 @@ export interface PublicStore {
   ships: boolean;
   shipping_note: string | null;
   shipping_price: number | null;
+  /** יש איסוף עצמי (0082). דוכן בלי משלוח תמיד עם איסוף */
+  pickup: boolean;
+  /** נכתב מקום לאיסוף. המקום עצמו חוזר רק אחרי ההזמנה (/api/orders) */
+  pickup_place: boolean;
   // נוסחי הפתיחה והסיום של הודעת ההזמנה שמגיעה אליה בוואטסאפ
   order_intro: string | null;
   order_outro: string | null;

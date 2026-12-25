@@ -100,6 +100,8 @@ psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0071_ord
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0072_city_review.sql >/dev/null 2>&1
 # ו-0081: הקודים הסודיים של השרת בלבד, בלי הרשאות לדפדפן
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0081_account_pins.sql >/dev/null 2>&1
+# ו-0082 אחרי 0070/0057: שלושתן מגדירות את guard_store_member_update, והאחרונה קובעת
+psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0082_pickup.sql >/dev/null 2>&1
 
 # ── PostgREST והשימים ──
 # קונטיינר חדש מגיע בלי הבינארי ובלי הקונפיג. מורידים גרסה קבועה,

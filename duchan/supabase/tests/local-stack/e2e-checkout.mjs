@@ -93,8 +93,8 @@ check("משלוח: מופיע 'לאן לשלוח?' עם עיר ורחוב", (awa
 check("ואין יותר כפתורי 'בניין / בית פרטי'", (await p.locator("button[aria-label='בניין'], button[aria-label='בית פרטי']").count()) === 0);
 await p.locator("[data-testid=ship-address]").scrollIntoViewIfNeeded();
 await p.screenshot({ path: `${SHOTS}/co-2-address.png` });
-await p.click("button:has-text('איסוף מהדוכן')");
-check("איסוף מהדוכן: הכתובת נעלמת", (await p.locator("[data-testid=ship-address]").count()) === 0);
+await p.click("button:has-text('איסוף עצמי')");
+check("איסוף עצמי: הכתובת נעלמת", (await p.locator("[data-testid=ship-address]").count()) === 0);
 await p.locator("[role=radio]:has-text('משלוח')").click();
 
 /* ── 4. כתובת ── */
@@ -176,7 +176,7 @@ await p.context().close();
 await config({ payout_bit_link: "https://www.bitpay.co.il/app/me/ABC123", payout_whatsapp: false });
 p = await buyerWithCart();
 await fillBuyer(p);
-await p.click("button:has-text('איסוף מהדוכן')");
+await p.click("button:has-text('איסוף עצמי')");
 await p.click("button[aria-label='תשלום בביט']");
 check("ביט עם לינק: 'יופיע כפתור לתשלום בביט'", ((await p.textContent("[data-testid=pay-next]")) ?? "").includes("יופיע כפתור"));
 await p.locator("button:has-text('שליחת ההזמנה')").click();
@@ -191,7 +191,7 @@ await p.context().close();
 await config({ payout_cash: true });
 p = await buyerWithCart();
 await fillBuyer(p);
-await p.click("button:has-text('איסוף מהדוכן')");
+await p.click("button:has-text('איסוף עצמי')");
 await p.click("button[aria-label='תשלום במזומן']");
 check("מזומן: 'משלמים במזומן כשמקבלים'", ((await p.textContent("[data-testid=pay-next]")) ?? "").includes("במזומן"));
 await p.locator("button:has-text('שליחת ההזמנה')").click();

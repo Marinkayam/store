@@ -174,11 +174,12 @@ await buyer.waitForSelector("[data-testid=coupon-applied]", { timeout: 8000 });
 const applied = (await buyer.textContent("[data-testid=coupon-applied]")) ?? "";
 check("הקוד הוחל (גם באותיות קטנות) עם 10% הנחה", applied.includes("SALE10") && applied.includes("10% הנחה"), applied);
 check("חסכתם ₪4 על ₪40", applied.includes("₪4"), applied);
-check("הסה״כ לתשלום ₪36", ((await buyer.textContent("[data-testid=order-total]")) ?? "").includes("₪36"));
+// בדוכן עם משלוח הסכום הכולל גדל, ו-₪36 מופיע בשורת "בלי משלוח" (0082)
+check("אחרי ההנחה ₪36", (((await buyer.locator("[data-testid=cart-shipping]").count()) ? await buyer.textContent("[data-testid=cart-shipping]") : await buyer.textContent("[data-testid=order-total]")) ?? "").includes("₪36"));
 check("פירוט: סכום המוצרים וקופון", ((await buyer.textContent("[data-testid=coupon-summary]")) ?? "").includes("₪40"));
 await buyer.screenshot({ path: "/tmp/coupon-checkout.png" });
 
-const pickup = buyer.locator("button:has-text('איסוף מהדוכן')");
+const pickup = buyer.locator("button:has-text('איסוף עצמי')");
 if (await pickup.count()) await pickup.click();
 await buyer.fill("input[aria-label='שם פרטי']", "מאיה").catch(async () => {
   await buyer.locator("input[placeholder='שם פרטי']").fill("מאיה");

@@ -4,7 +4,7 @@ import CloseX from "@/app/close-x";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { deliveryLine, formatPayPhone, payMethods, paymentLinkLine, payoutLine, payoutSummary, payoutTarget, type PayMethod } from "@/lib/payouts";
+import { deliveryLine, formatPayPhone, payMethods, paymentLinkLine, payoutLine, payoutSummary, payoutTarget, totalLines, type PayMethod } from "@/lib/payouts";
 import { BADGES, badgeFor } from "@/lib/badges";
 import Icon from "@/app/icons";
 import CategoryBar from "@/app/category-bar";
@@ -130,6 +130,10 @@ export default function StoreView({
   const [confirmed, setConfirmed] = useState<{
     orderNumber: number;
     total: number;
+    /** מתוך total. מעל 0 → "כולל משלוח" ליד הסכום */
+    shipFee: number;
+    /** איפה אוספים — חוזר מהשרת רק אחרי ההזמנה */
+    pickupPlace: string | null;
     waUrl: string;
     /** שיחת תשלום בוואטסאפ — כשהמוכרת הדליקה "לסגור תשלום בוואטסאפ" */
     waPayUrl: string | null;
@@ -241,7 +245,9 @@ export default function StoreView({
   // האם הקונה הזו רוצה משלוח או מסירה אישית — בחירה לכל הזמנה, לא הגדרה
   // קבועה של החנות. ברירת המחדל היא מה שהחנות מציעה, כי זו הסיבה שהיא
   // מוצגת מלכתחילה.
-  const [wantsShipping, setWantsShipping] = useState(true);
+  const [pickedShip, setWantsShipping] = useState(true);
+  /* דוכן שכיבה איסוף עצמי (0082) — רק משלוח, גם אם נבחר אחרת קודם */
+  const wantsShipping = pickedShip || !store.pickup;
 
   /**
    * בעלת/בעל החנות רואה אותה *וגם* את הדרך לניהול; קונים רואים חנות בלבד.
@@ -424,6 +430,10 @@ export default function StoreView({
   const [couponError, setCouponError] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
   const payable = coupon ? sumPrices([cartTotal, -coupon.discount]) : cartTotal;
+  /* המשלוח נכנס לסכום כבר בסל, לא רק אחרי השליחה */
+  const shipPrice = store.ships && typeof store.shipping_price === "number" && store.shipping_price > 0 ? store.shipping_price : 0;
+  const cartShip = store.ships && wantsShipping ? shipPrice : 0;
+  const pickupSub = [store.city, store.pickup_place ? "המקום יופיע אחרי ההזמנה" : "קובעים את המקום עם בעלי הדוכן"].filter(Boolean).join(" · ");
 
   async function applyCoupon(raw: string) {
     const code = raw.trim();
@@ -742,6 +752,7 @@ export default function StoreView({
         wantsShipping,
         note: store.shipping_note,
         price: store.shipping_price,
+        place: data.pickupPlace as string | null,
       });
       const shipLine = ship ? `\n${ship}` : "";
       /* המשלוח נכנס לסכום שמשלמים (12.2026). קודם הקונה ראתה "₪15" בשורת
@@ -765,7 +776,7 @@ export default function StoreView({
         (data.discount
           ? `סכום: ₪${formatPrice(data.subtotal)}\nקופון ${data.couponCode}: −₪${formatPrice(data.discount)}\n`
           : "") +
-        `סה"כ: ₪${formatPrice(payTotal)}${shipFee ? " (כולל משלוח)" : ""}` +
+        totalLines(Number(data.total), shipFee) +
         (note.trim() ? `\nהערה: ${note.trim()}` : "") +
         shipLine +
         (pay ? `\n${pay}` : "") +
@@ -796,13 +807,15 @@ export default function StoreView({
       const waPayUrl = store.payout_whatsapp
         ? `https://wa.me/${data.phone}?text=${encodeURIComponent(
             chosenPay === "bit" || chosenPay === "paybox"
-              ? `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(payTotal)}). בחרתי לשלם ב${chosenPay === "bit" ? "ביט" : "פייבוקס"} — לאן להעביר?`
-              : `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(payTotal)}). איך הכי נוח לך שאשלם?`
+              ? `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(payTotal)}${shipFee ? " כולל משלוח" : ""}). בחרתי לשלם ב${chosenPay === "bit" ? "ביט" : "פייבוקס"} — לאן להעביר?`
+              : `היי! שלחתי עכשיו הזמנה #${data.orderNumber} בדוכן שלך 🛍️ (סה"כ ₪${formatPrice(payTotal)}${shipFee ? " כולל משלוח" : ""}). איך הכי נוח לך שאשלם?`
           )}`
         : null;
       setConfirmed({
         orderNumber: data.orderNumber,
         total: payTotal,
+        shipFee,
+        pickupPlace: (data.pickupPlace as string | null) ?? null,
         waUrl: `https://wa.me/${data.phone}?text=${encodeURIComponent(msg)}`,
         waPayUrl,
         // יש מה לסגור עכשיו: יעד דיגיטלי, או שיחת תשלום שהמוכרת הדליקה.
@@ -1140,7 +1153,7 @@ export default function StoreView({
             <>
               <span aria-hidden>·</span>
               <span>
-                משלוח{typeof store.shipping_price === "number" ? ` ₪${formatPrice(store.shipping_price)}` : ""}
+                {store.pickup ? "משלוח" : "רק משלוח"}{typeof store.shipping_price === "number" ? ` ₪${formatPrice(store.shipping_price)}` : ""}
               </span>
             </>
           )}
@@ -1151,7 +1164,7 @@ export default function StoreView({
             className="s-r mt-3 mx-auto max-w-sm border-[1.5px] px-3 py-2 text-[12px] leading-relaxed text-start"
             style={{ borderColor: "currentColor", opacity: 0.75 }}
           >
-            <b>משלוחים:</b> {store.shipping_note}
+            <b>{store.pickup ? "משלוחים:" : "רק משלוח:"}</b> {store.shipping_note}
             {typeof store.shipping_price === "number" && ` · ₪${formatPrice(store.shipping_price)}`}
           </div>
         )}
@@ -1750,11 +1763,11 @@ export default function StoreView({
             </div>
           )}
 
-          {/* בחירה לכל הזמנה, לא רק הגדרת ברירת מחדל של החנות — קונה שרוצה
-              לאסוף בעצמה לא צריכה "לקבל" משלוח שהיא לא ביקשה. */}
-          {store.ships && (
-            <section className="mt-8">
-              <h3 className="text-[13.5px] font-bold mb-3">איך לקבל את ההזמנה?</h3>
+          {/* איך מקבלים. שתי הדרכים פתוחות → בוחרים, וליד כל אחת הסכום שלה.
+              רק אחת פתוחה → שורה אחת שאומרת את זה, בלי בחירה (0082). */}
+          <section className="mt-8" data-testid="delivery">
+            <h3 className="text-[13.5px] font-bold mb-3">איך לקבל את ההזמנה?</h3>
+            {store.ships && store.pickup ? (
               <PickRows
                 label="איך לקבל את ההזמנה"
                 value={wantsShipping ? "ship" : "pickup"}
@@ -1762,15 +1775,23 @@ export default function StoreView({
                 options={[
                   {
                     key: "ship",
-                    title: "משלוח",
-                    sub: [store.shipping_note || "עד הבית", typeof store.shipping_price === "number" ? `₪${formatPrice(store.shipping_price)}` : ""]
-                      .filter(Boolean).join(" · "),
+                    title: shipPrice ? `משלוח · ₪${formatPrice(shipPrice)}` : "משלוח",
+                    sub: store.shipping_note || (shipPrice ? "עד הבית" : "המחיר בתיאום"),
+                    side: shipPrice ? `₪${formatPrice(payable + shipPrice)}` : undefined,
                   },
-                  { key: "pickup", title: "איסוף מהדוכן", sub: "הכתובת תינתן בהזמנה" },
+                  { key: "pickup", title: "איסוף עצמי", sub: pickupSub, side: shipPrice ? `₪${formatPrice(payable)}` : undefined },
                 ]}
               />
-            </section>
-          )}
+            ) : (
+              <p className="text-[13.5px] leading-relaxed" data-testid="delivery-only">
+                {store.ships ? (
+                  <><b>רק משלוח{shipPrice ? ` · ₪${formatPrice(shipPrice)}` : ""}</b>{store.shipping_note ? ` · ${store.shipping_note}` : shipPrice ? "" : " · המחיר בתיאום"}</>
+                ) : (
+                  <><b>איסוף עצמי</b> · {pickupSub}</>
+                )}
+              </p>
+            )}
+          </section>
 
           {/* שם פרטי בלבד — אין כאן שם משפחה או גיל. הטלפון חובה מאז
               שההזמנה נקלטת במערכת: זו הדרך של המוכרת לחזור לקונה. */}
@@ -1963,9 +1984,15 @@ export default function StoreView({
                 <bdi dir="ltr">₪{formatPrice(dealSaved)}</bdi>
               </div>
             )}
+            {cartShip > 0 && (
+              <div className="flex flex-col gap-1 mb-1.5 text-[12.5px] opacity-75" data-testid="cart-shipping">
+                <div className="flex justify-between"><span>בלי משלוח</span><span>₪{formatPrice(payable)}</span></div>
+                <div className="flex justify-between"><span>משלוח</span><span>₪{formatPrice(cartShip)}</span></div>
+              </div>
+            )}
             <div className="flex justify-between items-baseline mb-2.5">
-              <span className="text-[13.5px] font-bold">סה"כ לתשלום</span>
-              <span className="text-[19px] font-bold" data-testid="order-total">₪{formatPrice(payable)}</span>
+              <span className="text-[13.5px] font-bold">{cartShip > 0 ? "סה\"כ כולל משלוח" : "סה\"כ לתשלום"}</span>
+              <span className="text-[19px] font-bold" data-testid="order-total">₪{formatPrice(payable + cartShip)}</span>
             </div>
             <button
               onClick={sendOrder}
@@ -2008,9 +2035,10 @@ export default function StoreView({
             ההזמנה נשלחה · נשאר לשלם
           </h2>
           <p className="text-[13px] opacity-75 mt-1 leading-relaxed">
-            הזמנה #{confirmed.orderNumber} · ₪{formatPrice(confirmed.total)}
+            הזמנה #{confirmed.orderNumber} · ₪{formatPrice(confirmed.total)}{confirmed.shipFee > 0 && " כולל משלוח"}
             {chosenPay === "bit" || chosenPay === "paybox" ? ` · ב${chosenPay === "bit" ? "ביט" : "פייבוקס"}` : ""}
           </p>
+          {confirmed.pickupPlace && <PickupPlace place={confirmed.pickupPlace} />}
           {!payTarget && confirmed.waPayUrl && (
             <p className="text-[13.5px] mt-3 leading-relaxed" data-testid="pay-whatsapp-explain">
               {chosenPay === "bit" || chosenPay === "paybox"
@@ -2109,8 +2137,9 @@ export default function StoreView({
           <OrderBadge />
           <h2 className="text-lg font-bold">ההזמנה נשלחה!</h2>
           <p className="text-[13.5px] opacity-75 mt-1">
-            הזמנה #{confirmed.orderNumber} · ₪{formatPrice(confirmed.total)}
+            הזמנה #{confirmed.orderNumber} · ₪{formatPrice(confirmed.total)}{confirmed.shipFee > 0 && " כולל משלוח"}
           </p>
+          {confirmed.pickupPlace && <PickupPlace place={confirmed.pickupPlace} />}
           <p className="text-[13px] opacity-70 mt-2 leading-relaxed">
             בעלי הדוכן קיבלו את הפרטים ויחזרו אליכם לטלפון שהשארתם.
           </p>
@@ -2187,6 +2216,16 @@ export default function StoreView({
  * לקופה: איך מקבלים ואיך משלמים. ברור יותר מזוג "גלולות" בלי כותרת:
  * רואים מה נבחר (עיגול מלא + מסגרת בצבע הדוכן) ומה כל אפשרות אומרת.
  */
+/** איפה אוספים. מופיע רק אחרי שההזמנה נשלחה */
+function PickupPlace({ place }: { place: string }) {
+  return (
+    <p className="text-[14px] mt-2" data-testid="pickup-place">
+      <Icon name="pin" size={16} tone="none" className="inline-block align-[-3px] me-1" />
+      איסוף עצמי: <b>{place}</b>
+    </p>
+  );
+}
+
 function PickRows({
   label,
   value,
@@ -2196,7 +2235,7 @@ function PickRows({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  options: { key: string; title: string; sub?: string; aria?: string }[];
+  options: { key: string; title: string; sub?: string; aria?: string; /** הסכום אם בוחרים בזה */ side?: string }[];
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-col gap-2">
@@ -2227,6 +2266,7 @@ function PickRows({
               <span className={`block text-[14px] ${on ? "font-bold" : "font-semibold"}`}>{o.title}</span>
               {o.sub && <span className="block text-[12px] opacity-75 mt-0.5 leading-snug">{o.sub}</span>}
             </span>
+            {o.side && <span className="shrink-0 text-[15px] font-bold">{o.side}</span>}
           </button>
         );
       })}

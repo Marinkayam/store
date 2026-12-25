@@ -342,7 +342,7 @@ export default function OrdersPage() {
           const wa = o.buyer_phone
             ? `https://wa.me/${o.buyer_phone}?text=${encodeURIComponent(
                 o.status === "sent"
-                  ? `היי${o.buyer_name ? ` ${o.buyer_name}` : ""}! קיבלתי את ההזמנה שלך (#${o.order_number} · ₪${formatPrice(Number(o.total) + shipFee(o))}) 💜 אפשר לסגור את התשלום — איך נוח לך?`
+                  ? `היי${o.buyer_name ? ` ${o.buyer_name}` : ""}! קיבלתי את ההזמנה שלך (#${o.order_number} · ₪${formatPrice(Number(o.total) + shipFee(o))}${shipFee(o) > 0 ? " כולל משלוח" : ""}) 💜 אפשר לסגור את התשלום — איך נוח לך?`
                   : `היי${o.buyer_name ? ` ${o.buyer_name}` : ""}! לגבי ההזמנה #${o.order_number} 💜`
               )}`
             : null;
@@ -447,7 +447,7 @@ export default function OrdersPage() {
                 {(o.wants_shipping != null || o.pay_method) && (
                   <p>
                     {o.wants_shipping != null && (
-                      <span>{o.wants_shipping ? `משלוח: ${o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "בלי כתובת"}` : "איסוף מהדוכן"}</span>
+                      <span>{o.wants_shipping ? `משלוח: ${o.ship_address ? `${o.ship_address}, ${o.ship_city ?? ""}` : "בלי כתובת"}` : "איסוף עצמי"}</span>
                     )}
                     {o.wants_shipping != null && o.pay_method && (o.wants_shipping ? <br /> : <span className="text-[var(--faint)]"> · </span>)}
                     {o.pay_method && <span>תשלום ב{PAY_LABEL[o.pay_method] ?? o.pay_method}</span>}
@@ -532,12 +532,13 @@ export default function OrdersPage() {
                 </div>
               )}
               {shipFee(o) > 0 && (
-                <div className="flex justify-between text-[12px] text-[var(--muted)] mb-1.5" data-testid="order-shipping-fee">
-                  <span>מוצרים ₪{formatPrice(o.total)} · משלוח ₪{formatPrice(shipFee(o))}</span>
+                <div className="flex flex-col gap-1 text-[13px] text-[var(--muted)] mb-1.5" data-testid="order-shipping-fee">
+                  <div className="flex justify-between"><span>בלי משלוח</span><span>₪{formatPrice(o.total)}</span></div>
+                  <div className="flex justify-between"><span>משלוח</span><span>₪{formatPrice(shipFee(o))}</span></div>
                 </div>
               )}
               <div className="flex justify-between items-baseline">
-                <span className="text-[13px] font-bold">{shipFee(o) > 0 ? "סה\"כ עם משלוח" : "סה\"כ"}</span>
+                <span className="text-[13px] font-bold">{shipFee(o) > 0 ? "סה\"כ כולל משלוח" : "סה\"כ"}</span>
                 <span className="text-[18px] font-bold" data-testid="order-total">₪{formatPrice(Number(o.total) + shipFee(o))}</span>
               </div>
             </div>
@@ -550,7 +551,7 @@ export default function OrdersPage() {
                 {o.status === "sent"
                   ? o.pay_method === "cash"
                     ? "הבא: מקבלים את הכסף ביד, כשמוסרים."
-                    : `הבא: בודקים בביט או בפייבוקס שהכסף הגיע${shipFee(o) > 0 ? ", כולל המשלוח" : ""}.`
+                    : `הבא: בודקים בביט או בפייבוקס שהגיעו ₪${formatPrice(Number(o.total) + shipFee(o))}${shipFee(o) > 0 ? ", כולל המשלוח" : ""}.`
                   : o.wants_shipping
                     ? "הבא: אורזים ושולחים בדואר. הכתובת והטלפון למעלה."
                     : "הבא: מוסרים את ההזמנה, עם הורה או חבר."}

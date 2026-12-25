@@ -71,7 +71,7 @@ export default function StaleOrders({
               <span className="text-[13.5px] font-bold truncate">
                 {o.buyer_name || "בלי שם"} <span className="font-normal text-[var(--muted)]">· <bdi>#{o.order_number}</bdi></span>
               </span>
-              <span className="text-[13.5px] font-bold shrink-0">₪{formatPrice(o.total)}</span>
+              <span className="text-[13.5px] font-bold shrink-0">₪{formatPrice(Number(o.total) + Number(o.shipping_fee ?? 0))}</span>
             </div>
             <div className="text-[12px] text-[var(--muted)] mt-0.5">{daysAgo(o.created_at)}</div>
             {confirmId === o.id ? (
