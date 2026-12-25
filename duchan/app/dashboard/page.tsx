@@ -22,7 +22,6 @@ import { storePath } from "@/lib/short-link";
 import FirstSteps from "./first-steps";
 import SafetyTips from "./safety-tips";
 import MarketEntry from "./market-entry";
-import WhatsNewBanner from "./whats-new-banner";
 import StatsPeek from "./stats-peek";
 
 // מסך ההזמנות — מסך הבית של הדשבורד.
@@ -711,8 +710,6 @@ export default function OrdersPage() {
         <WhatsNew />
       </header>
 
-      {/* מה חדש בדוכן — לדוכנים ותיקים, עד שסוגרים */}
-      <WhatsNewBanner createdAt={store.created_at} />
       {/* "מי מסתכל" עבר ל"עוד בדוכן", מתחת לרשימה: ההזמנות קודם */}
 
       {/* החנות עוד לא פורסמה. כשאין הזמנות זה צעד במסלול "ככה הדוכן מתחיל

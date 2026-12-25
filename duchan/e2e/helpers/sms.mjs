@@ -40,6 +40,8 @@ export async function verifyPhone(page, local) {
     // וגיליון "התשלום התקבל, הדוכן באוויר!" (app/dashboard/live-celebration.tsx),
     // שקופץ פעם אחת בדוכן שהופעל בשבועיים האחרונים ומכסה את המסך.
     try { localStorage.setItem("duchan-live-quiet", "1"); } catch {}
+    // וחלון "חדש בדוכן" (app/dashboard/updates-popup.tsx). e2e-updates.mjs בודק אותו
+    try { localStorage.setItem("duchan-updates-quiet", "1"); } catch {}
     // "עוד אפשרויות" בעורך המוצר פתוח — הבדיקות של צבעים, דרופים וקטגוריות
     // לוחצות שם. e2e-firststeps בודק את העורך הפשוט ומוחק את הסימון.
     try { localStorage.setItem("duchan-editor-more", "1"); } catch {}

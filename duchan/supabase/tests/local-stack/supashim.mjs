@@ -45,6 +45,8 @@ function session(user) {
     user: userJson(user),
   };
 }
+// auth.updateUser({ data }) — נשמר בזיכרון של השים (מה כבר ראו ב"חדש בדוכן")
+const userMeta = new Map();
 const userJson = (u) => ({
   id: u.id,
   aud: "authenticated",
@@ -52,7 +54,7 @@ const userJson = (u) => ({
   email: u.email,
   email_confirmed_at: new Date().toISOString(),
   app_metadata: { provider: "email" },
-  user_metadata: {},
+  user_metadata: userMeta.get(u.id) ?? {},
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
 });
@@ -114,6 +116,19 @@ const server = http.createServer(async (req, res) => {
       if (!claims?.sub || claims.exp < Date.now() / 1000) return json(res, 401, { msg: "invalid token" });
       const r = await db.query("select id, email from auth.users where id=$1", [claims.sub]);
       if (!r.rows.length) return json(res, 401, { msg: "user not found" });
+      return json(res, 200, userJson(r.rows[0]));
+    }
+
+    // לבדיקות בלבד: שוכח את user_metadata של כולם (e2e-updates.mjs)
+    if (url.pathname === "/__shim/reset-meta") { userMeta.clear(); return json(res, 200, {}); }
+
+    if (url.pathname === "/auth/v1/user" && req.method === "PUT") {
+      const token = (req.headers.authorization ?? "").replace("Bearer ", "");
+      const claims = token && verifyJwt(token);
+      if (!claims?.sub) return json(res, 401, { msg: "invalid token" });
+      const patch = await readBody(req);
+      if (patch.data) userMeta.set(claims.sub, { ...(userMeta.get(claims.sub) ?? {}), ...patch.data });
+      const r = await db.query("select id, email from auth.users where id=$1", [claims.sub]);
       return json(res, 200, userJson(r.rows[0]));
     }
 
