@@ -103,7 +103,7 @@ try {
   await buyer.waitForSelector("input[aria-label='מספר טלפון']", { timeout: 15000 });
   await buyer.fill("input[aria-label='השם שלכם'], input[aria-label='שם ושם משפחה']", "גל");
   await buyer.fill("input[aria-label='מספר טלפון']", "052-666-7777");
-  const pickup = buyer.locator("button:has-text('איסוף מהדוכן')");
+  const pickup = buyer.locator("button:has-text('איסוף עצמי')");
   if (await pickup.count()) await pickup.click();
   await buyer.check("[data-testid=gift-toggle] input");
   await buyer.fill("[data-testid=gift-note]", "מזל טוב!");

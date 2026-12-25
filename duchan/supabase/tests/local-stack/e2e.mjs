@@ -113,7 +113,7 @@ await buyer.fill("input[aria-label='השם שלכם'], input[aria-label='שם ו
 await buyer.fill("input[aria-label='מספר טלפון']", "052-000-1111");
 // אם החנות במצב משלוחים (ריצה קודמת השאירה אותו דלוק) — מסירה אישית,
 // אחרת ההזמנה תדרוש כתובת שהבדיקה הזו לא ממלאת
-const pickup = buyer.locator("button:has-text('איסוף מהדוכן')");
+const pickup = buyer.locator("button:has-text('איסוף עצמי')");
 if (await pickup.count()) await pickup.click();
 await buyer.fill("input[placeholder*='אפשר בורוד']", "אפשר בורוד?");
 await buyer.screenshot({ path: `${shots}/12-order-sheet.png` });

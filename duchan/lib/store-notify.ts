@@ -19,7 +19,9 @@ import { formatPrice } from "./money";
 export async function notifyStoreOrder(o: {
   storeId: string;
   orderNumber: number;
+  /** מה שהקונה משלם, כולל משלוח */
   total: number;
+  shipping?: boolean;
   itemCount: number;
 }): Promise<number> {
   try {
@@ -41,7 +43,7 @@ export async function notifyStoreOrder(o: {
       subs.filter((s) => team.has(s.user_id)),
       {
         title: `הזמנה חדשה בדוכן! #${o.orderNumber}`,
-        body: `${items} · ₪${formatPrice(o.total)}. נכנסים לראות מי הזמין.`,
+        body: `${items} · ₪${formatPrice(o.total)}${o.shipping ? " כולל משלוח" : ""}. נכנסים לראות מי הזמין.`,
         url: "/dashboard",
         tag: `order-${o.storeId}-${o.orderNumber}`,
       }

@@ -1,3 +1,4 @@
+import { redactContacts } from "@/lib/public-text";
 import { NextRequest, NextResponse, after } from "next/server";
 import { createHash } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -273,6 +274,12 @@ export async function POST(req: NextRequest) {
   // אמצעי תשלום — רק מהרשימה המוכרת ורק מה שהדוכן מקבל; ערך זר לא נכנס.
   const pay = ["bit", "paybox", "cash"].includes(payMethod ?? "") && accepts(payMethod!) ? payMethod! : null;
 
+  /* איסוף עצמי (0082). קריאה נפרדת: מסד בלי העמודות = יש איסוף, כמו תמיד */
+  const { data: pick } = await db.from("stores").select("pickup, pickup_note").eq("id", store.id).maybeSingle();
+  if (prefs?.ships && pick?.pickup === false && wantsShipping !== true) {
+    return NextResponse.json({ error: "בדוכן הזה יש רק משלוח. צריך למלא כתובת" }, { status: 400 });
+  }
+
   // משלוח דורש כתובת מובנית. הכל של הקונה, נראה רק למוכרת.
   const ships = wantsShipping === true && (!prefs || !!prefs.ships);
   /* מחיר המשלוח של הרגע הזה (0078). נשמר על ההזמנה, ונכנס לסכום שהקונה משלמת */
@@ -389,7 +396,8 @@ export async function POST(req: NextRequest) {
     notifyStoreOrder({
       storeId: store.id,
       orderNumber: placed,
-      total,
+      total: total + shippingFee,
+      shipping: shippingFee > 0,
       itemCount: snapshot.reduce((n, i) => n + i.qty, 0),
     })
   );
@@ -416,6 +424,8 @@ export async function POST(req: NextRequest) {
     items: snapshot,
     total,
     shippingFee,
+    // המקום לאיסוף נמסר רק אחרי הזמנה, ורק למי שבחר איסוף
+    pickupPlace: !ships && pick?.pickup_note ? redactContacts(String(pick.pickup_note)) : null,
     ...(coupon ? { subtotal, discount, couponCode: coupon.code } : {}),
   });
 }

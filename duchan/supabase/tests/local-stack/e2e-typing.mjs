@@ -92,6 +92,7 @@ async function sweep(page, screen) {
       : info.type === "number" || info.mode === "numeric" || info.mode === "decimal" ? "25"
       : info.type === "email" ? "a@b.co"
       : info.label.includes("קוד") ? "TYPE10"
+      : info.label === "מאיפה אוספים" ? "ליד הספרייה" // בלי מספרים בכוונה (0082)
       : "טל 12 שלום";
     const expected = info.max ? sample.slice(0, info.max) : sample;
     try {

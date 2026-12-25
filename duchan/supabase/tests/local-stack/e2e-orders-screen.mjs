@@ -49,11 +49,11 @@ check("מה שנמסר או בוטל בקבוצה מקופלת 'הסתיימו'"
 const sentCard = page.locator("[data-testid=order-card]", { hasText: `#${base + 3}` }).first();
 check("כפתור ברור: 'קיבלתי את הכסף', עם הצעד הבא במילים",
   ((await sentCard.locator("[data-testid=order-paid]").textContent()) ?? "").includes("קיבלתי כסף") &&
-  ((await sentCard.locator("[data-testid=order-next]").textContent()) ?? "").includes("שהכסף הגיע"));
+  ((await sentCard.locator("[data-testid=order-next]").textContent()) ?? "").includes("שהגיעו ₪"));
 /* 12.2026: מוכרת ששולחת בדואר צריכה את הטלפון של הקונה, אז הוא חזר לכרטיס */
 check("הטלפון של הקונה מופיע בכרטיס, עם קישור חיוג", ((await sentCard.locator("[data-testid=order-phone]").textContent()) ?? "").includes("050-111-9900") &&
   ((await sentCard.locator("[data-testid=order-phone] a").getAttribute("href")) ?? "").startsWith("tel:+972"));
-check("איסוף ותשלום בשורה אחת", ((await sentCard.locator("[data-testid=order-details]").textContent()) ?? "").includes("איסוף מהדוכן · תשלום בביט"));
+check("איסוף ותשלום בשורה אחת", ((await sentCard.locator("[data-testid=order-details]").textContent()) ?? "").includes("איסוף עצמי · תשלום בביט"));
 
 await sentCard.locator("[data-testid=order-paid]").click();
 await page.waitForTimeout(1500);

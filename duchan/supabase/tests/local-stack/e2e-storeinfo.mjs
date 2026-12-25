@@ -172,7 +172,7 @@ check("ההזמנה מאושרת במסך, וההודעה חיה בכפתור ה
 check("השורה הראשונה נושאת את שם הקונה ואת מספר ההזמנה",
   /נועה/.test(msg.split("\n")[0]) && /#\d+/.test(msg.split("\n")[0]), msg.split("\n")[0]);
 check("ההודעה מפרטת את מה שהוזמן", msg.includes("גרבי צבעים") && msg.includes("כחול"));
-check("ואת הסכום", /סה"כ: ₪\d+/.test(msg), msg.split("\n").find((l) => l.includes('סה"כ')) ?? "");
+check("ואת הסכום", /בלי משלוח: ₪\d+/.test(msg) && /סה"כ כולל משלוח: ₪\d+/.test(msg), msg.split("\n").find((l) => l.includes('סה"כ')) ?? "");
 check("ואומרת במה הקונה בחרה לשלם", msg.includes("בחרתי לשלם בפייבוקס"),
   msg.split("\n").find((l) => l.includes("בחרתי לשלם")) ?? "");
 check("ואת שיטת המסירה שהיא בחרה", /בחרתי לקבל ב/.test(msg),
@@ -215,7 +215,7 @@ await buyer2.waitForSelector("input[aria-label='השם שלכם'], input[aria-la
 await buyer2.fill("input[aria-label='השם שלכם'], input[aria-label='שם ושם משפחה']", "שירה");
 await buyer2.fill("input[aria-label='מספר טלפון']", "0520003333");
 // מסירה אישית — כדי לוודא שכתובת לא נדרשת כשאין משלוח
-await buyer2.click("button:has-text('איסוף מהדוכן')");
+await buyer2.click("button:has-text('איסוף עצמי')");
 await buyer2.click("button[aria-label='תשלום בביט']");
 await buyer2.waitForTimeout(400);
 await buyer2.click("button:has-text('שליחת ההזמנה')");

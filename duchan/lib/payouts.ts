@@ -172,18 +172,26 @@ export function paymentLinkLine(p: PayoutPrefs, chosen?: PayMethod | null): stri
 }
 
 /**
- * שורת המסירה: "בחרתי לקבל במשלוח".
+ * הסכום בהודעה ובמסך: בלי משלוח, המשלוח, וביחד. מוכרת, 12.2026: "שיהיה רשום
+ * בלי משלוח 40 ואז עם משלוח 70, כי כל פעם אני מתבלבלת".
+ */
+export function totalLines(total: number, shipFee: number): string {
+  return shipFee > 0
+    ? `בלי משלוח: ₪${formatPrice(total)}\nמשלוח: ₪${formatPrice(shipFee)}\nסה"כ כולל משלוח: ₪${formatPrice(total + shipFee)}`
+    : `סה"כ: ₪${formatPrice(total)}`;
+}
+
+/**
+ * שורת המסירה: "בחרתי לקבל במשלוח". המחיר לא חוזר כאן: הוא בפירוט הסכום.
  *
  * גם כאן זו בחירה של הקונה הזו ולא הגדרה של הדוכן. כשהדוכן לא מציע
  * משלוח בכלל אין שורה — לא הייתה בחירה.
  */
 export function deliveryLine(
-  opts: { ships: boolean; wantsShipping: boolean; note?: string | null; price?: number | null }
+  opts: { ships: boolean; wantsShipping: boolean; note?: string | null; price?: number | null; place?: string | null }
 ): string {
-  if (!opts.ships) return "";
-  if (!opts.wantsShipping) return "בחרתי איסוף מהדוכן";
-  const extra = [opts.note?.trim() || "בתיאום", opts.price ? `₪${formatPrice(opts.price)}` : ""]
-    .filter(Boolean)
-    .join(" · ");
-  return `בחרתי לקבל במשלוח · ${extra}`;
+  const place = opts.place?.trim();
+  if (!opts.ships && !place) return "";
+  if (!opts.ships || !opts.wantsShipping) return `בחרתי איסוף עצמי${place ? `: ${place}` : ""}`;
+  return ["בחרתי לקבל במשלוח", opts.note?.trim(), opts.price ? "" : "מחיר המשלוח בתיאום"].filter(Boolean).join(" · ");
 }

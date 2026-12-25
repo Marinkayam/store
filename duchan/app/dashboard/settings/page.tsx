@@ -10,7 +10,7 @@ import { THEMES, themeCssVars, themeOrDefault, type ThemeKey } from "@/lib/theme
 import { squareImage, scaledImage, mediaUrl, MediaError } from "@/lib/media";
 import { uploadBlob } from "@/lib/upload-client";
 import { displayPhone, normalizePhone } from "@/lib/phone";
-import { deliveryLine, isBitLink, isPayboxLink, isPayPhone, payMethods, payoutLabels, payoutLine } from "@/lib/payouts";
+import { deliveryLine, isBitLink, isPayboxLink, isPayPhone, payMethods, payoutLabels, payoutLine, totalLines } from "@/lib/payouts";
 import { COVERS, coverCss } from "@/lib/covers";
 import { lookCssVars, hasCustomBg, readablePlate, ALL_LOOK_FONTS_HREF, LOOKS, LOOK_KEYS, PATTERNS, PATTERN_KEYS, isLookKey, isPatternKey, lookOrBase, patternCss, storeBackground, type LookKey } from "@/lib/looks";
 import { ACTIVATION_PRICE, TEAM_FUND } from "@/lib/pricing";
@@ -49,7 +49,7 @@ const SECTIONS = {
   promo: { icon: "megaphone", title: "הודעה לקונים", intro: "מבצע, מתנה או עדכון. מופיע בדוכן מתחת לשם." },
   coupons: { icon: "gift", title: "קופונים", intro: "יוצרים כאן קוד הנחה, ושולחים אותו לחברים." },
   payment: { icon: "coins", title: "איך משלמים לי", intro: "מסמנים איך אפשר לשלם לכם." },
-  shipping: { icon: "box", title: "משלוחים", intro: "רק מסירה ביד, או גם משלוח, ובכמה." },
+  shipping: { icon: "box", title: "משלוח ואיסוף", intro: "איך ההזמנה מגיעה לקונים. מדליקים מה שמתאים לכם." },
   order: { icon: "chat", title: "איך מגיעה הזמנה", intro: "ככה נראית הזמנה שמגיעה אליכם בוואטסאפ. אין כאן מה למלא." },
   app: { icon: "bell", title: "אפליקציה בטלפון", intro: "הדוכן כאייקון במסך הבית, עם הוראות שמתאימות לטלפון שלכם." },
   details: { icon: "phone", title: "הפרטים שלי", intro: "" },
@@ -113,11 +113,14 @@ export default function SettingsPage() {
     ships: false,
     shipping_note: "",
     shipping_price: "" as string,
+    pickup: true,
+    pickup_note: "",
   });
   /* ההודעה לקונות — "מבצע החודש". נשמרת גם כשהיא כבויה, כדי שכיבוי
      לא ימחק מה שנכתב. */
   const [promo, setPromo] = useState({ promo_on: false, promo_title: "", promo_text: "" });
   const [toast, setToast] = useState("");
+  const [placeDigits, setPlaceDigits] = useState(false);
   const [dirty, setDirty] = useState(false);
   // איך הקונה משלמת לילדה. נפרד לגמרי מתשלום ההקמה לדוכן (activated_at / payment_*).
   const [payout, setPayout] = useState({
@@ -181,6 +184,8 @@ export default function SettingsPage() {
       ships: store.ships ?? false,
       shipping_note: store.shipping_note ?? "",
       shipping_price: store.shipping_price == null ? "" : String(store.shipping_price),
+      pickup: store.pickup !== false || !store.ships,
+      pickup_note: store.pickup_note ?? "",
     });
     setAvatarPreview(mediaUrl(store.avatar_key));
     setPayout({
@@ -330,8 +335,11 @@ export default function SettingsPage() {
       city_id: info.cityId,
       age: info.age !== "" && Number(info.age) >= 5 && Number(info.age) <= 18 ? Number(info.age) : null,
       ships: info.ships,
-      shipping_note: info.ships ? info.shipping_note.trim() || null : null,
-      shipping_price: info.ships && info.shipping_price !== "" ? Math.min(200, parsePrice(info.shipping_price) ?? 0) : null,
+      // נשמרים גם כשהמשלוח כבוי, כדי שהדלקה מחדש לא תתחיל מאפס
+      shipping_note: info.shipping_note.trim() || null,
+      shipping_price: info.shipping_price !== "" ? Math.min(200, parsePrice(info.shipping_price) ?? 0) : null,
+      pickup: info.pickup,
+      pickup_note: info.pickup_note.trim() || null,
       promo_on: promo.promo_on,
       promo_title: promo.promo_title.trim().slice(0, 40) || null,
       promo_text: promo.promo_text.trim().slice(0, 180) || null,
@@ -600,6 +608,13 @@ export default function SettingsPage() {
 
   const storeUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/s/${store.slug}`;
 
+  /** משלוח ואיסוף: אי אפשר לכבות את שניהם */
+  function setWays(ships: boolean, pickup: boolean) {
+    if (!ships && !pickup) return showToast("צריך להשאיר דרך אחת: משלוח או איסוף");
+    setInfo((i) => ({ ...i, ships, pickup }));
+    setDirty(true);
+  }
+
   /* שורת התשלום בהודעה מונה את כל מה שסומן, ולא את מה שהקונה בחרה:
      בשלב ההודעה עוד לא שילמו, אז מה שמועיל זה מה שהדוכן מקבל. */
   const payLabels = payoutLabels(payout);
@@ -780,8 +795,11 @@ export default function SettingsPage() {
       title: "הזמנות",
       rows: [
         {
-          key: "shipping", icon: "box", title: "משלוחים",
-          summary: info.ships ? (info.shipping_price !== "" ? `משלוח ₪${formatPrice(parsePrice(info.shipping_price))}` : "משלוח · המחיר בתיאום") : "מסירה ביד בלבד",
+          key: "shipping", icon: "box", title: "משלוח ואיסוף",
+          summary: [
+            info.ships && (info.shipping_price !== "" ? `משלוח ₪${formatPrice(parsePrice(info.shipping_price))}` : "משלוח"),
+            info.pickup && "איסוף עצמי",
+          ].filter(Boolean).join(" · "),
         },
         { key: "order", icon: "chat", title: "איך מגיעה הזמנה", summary: "מה קורה כשמישהו מזמין" },
       ],
@@ -1019,7 +1037,7 @@ export default function SettingsPage() {
                   <>
                     {localityName(info.cityId) && <span aria-hidden>·</span>}
                     <span>
-                      🚚 משלוח
+                      {info.pickup ? "משלוח" : "רק משלוח"}
                       {info.shipping_price !== "" ? ` ₪${formatPrice(parsePrice(info.shipping_price))}` : " בתיאום"}
                     </span>
                   </>
@@ -1626,45 +1644,81 @@ export default function SettingsPage() {
           )}
           {section === "shipping" && (
             <>
-        {/* משלוחים */}
+        {/* שתי דרכים, כל אחת עם הדלקה וכיבוי משלה (0082). אחת לפחות נשארת דלוקה */}
+        <p className="text-[13.5px] mb-4" data-testid="delivery-summary">
+          {info.ships && info.pickup ? "הקונים בוחרים: משלוח או איסוף עצמי." : info.ships ? "הקונים מקבלים רק במשלוח." : "הקונים מקבלים רק באיסוף עצמי."}
+        </p>
         <div>
-          <div className="text-[13px] font-bold">איך המוצרים מגיעים לקונים?</div>
-          <div className="text-[12px] text-[var(--muted)] mb-2.5">
-            {info.ships ? "המשלוח מופיע בדוכן ובהודעת ההזמנה." : "בדוכן כתוב שמוסרים ביד, ואת המסירה מתאמים בוואטסאפ."}
-          </div>
+          <div className="text-[14px] font-bold mb-2">משלוח</div>
           <Choice
             value={info.ships}
-            onChange={(v) => { setInfo({ ...info, ships: v }); setDirty(true); }}
-            on="גם משלוח"
-            off="רק מסירה ביד"
+            onChange={(v) => setWays(v, info.pickup)}
+            on="יש"
+            off="אין"
             label="יש משלוחים"
             testid="ships-choice"
           />
           {info.ships && (
             <>
-              <label className="block text-[12px] text-[var(--muted)] mt-2.5 mb-1">איך שולחים ולאן</label>
-              <textarea
-                value={info.shipping_note}
-                onChange={(e) => { setInfo({ ...info, shipping_note: e.target.value }); setDirty(true); }}
-                placeholder="שולחים בדואר לכל הארץ, מגיע תוך שבוע. באזור שלי אפשר גם למסור ביד."
-                maxLength={200}
-                rows={2}
-                aria-label="פרטי משלוח"
-                className="w-full border border-[var(--line)] px-3 py-2.5 text-[13px] resize-none"
-              />
-              <label className="block text-[12px] text-[var(--muted)] mt-2 mb-1">מחיר משלוח (₪)</label>
+              <label className="block text-[12.5px] text-[var(--muted)] mt-3 mb-1">כמה עולה המשלוח? (₪)</label>
               <input
                 value={info.shipping_price}
                 onChange={(e) => { setInfo({ ...info, shipping_price: typedPrice(e.target.value, 3) }); setDirty(true); }}
                 inputMode="decimal"
-                placeholder="למשל: 15 או 12.90"
+                placeholder="למשל: 15"
                 maxLength={6}
                 aria-label="מחיר משלוח"
-                className="w-full border border-[var(--line)] px-3 py-2.5 text-[13px]"
+                className="w-full border border-[var(--line)] px-3 py-2.5 text-[14px]"
               />
               <p className="text-[12px] text-[var(--muted)] mt-1">
-                אפשר להשאיר ריק. אז בדוכן כתוב רק שיש משלוח, ואת המחיר סוגרים בוואטסאפ.
+                {info.shipping_price !== "" && (parsePrice(info.shipping_price) ?? 0) > 0
+                  ? `נוסף לבד לסכום. הזמנה של ₪40 = ₪${formatPrice(40 + (parsePrice(info.shipping_price) ?? 0))} כולל משלוח.`
+                  : "ריק? מסכמים את המחיר עם הקונים בוואטסאפ."}
               </p>
+              <label className="block text-[12.5px] text-[var(--muted)] mt-3 mb-1">איך שולחים ולאן</label>
+              <textarea
+                value={info.shipping_note}
+                onChange={(e) => { setInfo({ ...info, shipping_note: e.target.value }); setDirty(true); }}
+                placeholder="בדואר לכל הארץ, מגיע תוך שבוע"
+                maxLength={200}
+                rows={2}
+                aria-label="פרטי משלוח"
+                className="w-full border border-[var(--line)] px-3 py-2.5 text-[14px] resize-none"
+              />
+            </>
+          )}
+        </div>
+        <div className="border-t border-[var(--line)] mt-5 pt-5">
+          <div className="text-[14px] font-bold mb-2">איסוף עצמי</div>
+          <Choice
+            value={info.pickup}
+            onChange={(v) => setWays(info.ships, v)}
+            on="יש"
+            off="אין"
+            label="יש איסוף עצמי"
+            testid="pickup-choice"
+          />
+          {info.pickup && (
+            <>
+              <label className="block text-[12.5px] text-[var(--muted)] mt-3 mb-1">מאיפה אוספים?</label>
+              <input
+                value={info.pickup_note}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPlaceDigits(/\d/.test(v));
+                  setInfo({ ...info, pickup_note: v.replace(/\d/g, "") });
+                  setDirty(true);
+                }}
+                placeholder="למשל: ליד הספרייה, בכניסה לקניון"
+                maxLength={80}
+                aria-label="מאיפה אוספים"
+                className="w-full border border-[var(--line)] px-3 py-2.5 text-[14px]"
+              />
+              {placeDigits ? (
+                <p role="alert" className="text-[12px] text-[var(--danger)] mt-1">בלי מספרים כאן. כתובת וטלפון מוסרים רק בוואטסאפ.</p>
+              ) : (
+                <p className="text-[12px] text-[var(--muted)] mt-1">מקום ציבורי, לא הכתובת של הבית. הקונים רואים אותו רק אחרי שהזמינו.</p>
+              )}
             </>
           )}
         </div>
@@ -1693,7 +1747,7 @@ export default function SettingsPage() {
 • סקוויש אבוקדו × 1 · ₪18
 • צמיד קשת × 2 · ₪30
 
-סה"כ: ₪48${shipExampleLine ? `\n${shipExampleLine}` : ""}${payExampleLine ? `\n${payExampleLine}` : ""}`}
+${totalLines(48, info.ships ? parsePrice(info.shipping_price) ?? 0 : 0)}${shipExampleLine ? `\n${shipExampleLine}` : ""}${payExampleLine ? `\n${payExampleLine}` : ""}`}
           </div>
           <p className="text-[12px] text-[var(--muted)] mt-2 leading-relaxed">
             {payLabels.length
