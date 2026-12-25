@@ -12,6 +12,7 @@ import { hasUnsaved, setUnsaved, UNSAVED_PROMPT } from "@/lib/unsaved";
 import KupaCelebrate from "./kupa/celebrate";
 import LiveCelebration from "./live-celebration";
 import HolidaySplash from "./holiday-splash";
+import UpdatesPopup from "./updates-popup";
 import { HanukkahGarland } from "@/app/hanukkah";
 import { SeasonGarland } from "@/app/seasonal";
 
@@ -87,6 +88,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <KupaCelebrate />
       {/* ספלאש של חג, פעם אחת בכל חג (holiday-splash.tsx) */}
       {store && <HolidaySplash store={store} />}
+      {store && <UpdatesPopup createdAt={store.created_at} />}
       <div ref={scroller} data-scroll-root className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-2">
         <HanukkahGarland />
         <SeasonGarland />
