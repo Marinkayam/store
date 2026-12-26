@@ -6,6 +6,7 @@ import { uploadBlob } from "@/lib/upload-client";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { parsePrice } from "@/lib/money";
 import { NAME_DEVICE_KEY } from "@/lib/pin-client";
+import { STORE_PICK_KEY } from "../dashboard/use-store";
 import HomeStall from "../home-stall";
 import HelpButton from "../help-button";
 import LegalLinks from "../legal-links";
@@ -61,7 +62,7 @@ export default function Onboarding() {
       }
       const s = await post("/api/stores", { displayName: title, ref });
       if (!s.ok) { setErr(s.data?.error ?? "לא הצלחנו לשמור. אפשר לנסות שוב."); return; }
-      try { sessionStorage.removeItem("duchan-draft"); } catch { /* אין אחסון */ }
+      try { sessionStorage.removeItem("duchan-draft"); localStorage.setItem(STORE_PICK_KEY, s.data.storeId); } catch { /* אין אחסון */ }
       setMade(s.data); setView("done");
     } catch {
       setErr("אין חיבור לאינטרנט. אפשר לנסות שוב בעוד רגע.");

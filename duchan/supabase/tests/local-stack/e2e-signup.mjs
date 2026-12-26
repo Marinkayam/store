@@ -56,7 +56,7 @@ await q.fill("input[aria-label='שם הדוכן']", "  הדברים  של טל! 
 await q.goto(`${BASE}/dashboard/settings`); await q.waitForSelector("[data-testid=settings-hero]");
 check("נכנסים לאותו דוכן, גם עם רווחים וסימן קריאה", ((await q.textContent("[data-testid=settings-hero]")) ?? "").includes(NAMES[0]));
 await q.goto(`${BASE}/pin`); await q.waitForSelector("[data-testid=password-page]");
-check("במסך הסיסמה רואים את שם הכניסה", ((await q.textContent("[data-testid=login-name]")) ?? "") === NAMES[0]);
+check("במסך הסיסמה רואים את שם הכניסה", (await q.inputValue("[data-testid=login-name]")) === NAMES[0]);
 await q.fill("input[aria-label='סיסמה']", HE); await q.click("[data-testid=password-save]"); await q.waitForSelector("[data-testid=password-saved]");
 const enter = async (pg_, name, password) => post(pg_, "/api/auth/login", { name, password });
 check("החליפו סיסמה: החדשה עובדת, גם בעברית, והישנה לא", (await enter(q, NAMES[0], HE)).s === 200 && (await enter(q, NAMES[0], PASS)).s === 400);

@@ -3,6 +3,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { checkParentToken } from "@/lib/parent-link";
+import { linkToken } from "@/lib/link-token";
 import { normalizePhone } from "@/lib/phone";
 import { codeMatches, randomPassword, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 
@@ -10,7 +11,7 @@ import { codeMatches, randomPassword, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 const OTP_MAX_WRONG_PER_HOUR = 10;
 import { PILOT_COOKIE } from "@/lib/squish-pilot";
 import { logLoginEvent } from "@/lib/login-events";
-import { shouldOfferPin } from "@/lib/pin";
+import { isAdminUser, shouldOfferPin } from "@/lib/pin";
 
 // POST /api/auth/sms/verify { phone, code } — מאמת את הקוד ופותח סשן.
 //
@@ -159,10 +160,18 @@ export async function POST(req: NextRequest) {
     const { error } = await db.from("stores").update({ contact_phone: phone }).eq("owner_id", attachTo.owner_id).eq("contact_phone", "");
     if (error) return failSession("שמירת המספר", "לא הצלחנו לשמור את המספר. לנסות שוב");
     /* המספר הופך גם לדרך הכניסה, אלא אם הוא כבר של חשבון אחר (הורה אחד,
-       שני ילדים): אז הוא רק המספר להזמנות, והכניסה נשארת עם מילת הדוכן. */
-    const { data: has } = await db.from("phone_accounts").select("phone").or(`phone.eq.${phone},user_id.eq.${attachTo.owner_id}`).limit(1);
+       שני ילדים): אז הוא רק המספר להזמנות, והכניסה נשארת עם השם והסיסמה. */
+    const { data: has } = await db.from("phone_accounts").select("phone, user_id").or(`phone.eq.${phone},user_id.eq.${attachTo.owner_id}`);
     if (!has?.length) await db.from("phone_accounts").insert({ phone, user_id: attachTo.owner_id });
     await logLoginEvent(req, { phone, kind: "verify_ok", detail: "מספר לדוכן" });
+    /* המספר של חשבון אחר שיש בו דוכן? שואלים אם גם הוא שלהם (0088). רק את מי
+       שמחוברים לדוכן, לא את ההורה מהלינק, ואף פעם לא לחשבון מנהלת. */
+    const other = has?.find((h) => h.phone === phone && h.user_id !== attachTo!.owner_id)?.user_id as string | undefined;
+    const { data: { user: now } } = await (await supabaseServer()).auth.getUser();
+    if (other && now?.id === attachTo.owner_id && !(await isAdminUser(other, [phone]))) {
+      const { data: st } = await db.from("stores").select("display_name").eq("owner_id", other).order("created_at", { ascending: true }).limit(1).maybeSingle();
+      if (st) return NextResponse.json({ ok: true, attached: true, phone, link: { token: linkToken(attachTo.owner_id, other), stall: st.display_name } });
+    }
     return NextResponse.json({ ok: true, attached: true, phone });
   }
 
@@ -311,7 +320,7 @@ export async function POST(req: NextRequest) {
 
   if (proved) after(() => notifyProved(userId!));
   await logLoginEvent(req, { phone, kind: "verify_ok", detail: isNew ? "משתמשת חדשה" : proved ? "המספר אומת" : null });
-  // להציע קוד סודי, כדי שבפעם הבאה לא יחכו לסמס (0081). רק למי שכבר יש דוכן.
+  // להציע שם וסיסמה, כדי שבפעם הבאה לא יחכו לסמס (0081). רק למי שכבר יש דוכן.
   const offerPin = (hasStore || !!invite) && (await shouldOfferPin(userId, phone));
   const res = NextResponse.json({ ok: true, isNew, hasStore, phone, ...(invite ? { invite } : {}), ...(offerPin ? { offerPin } : {}) });
   // העוגייה סיימה את תפקידה — מכאן ההוכחה יושבת בדאטהבייס

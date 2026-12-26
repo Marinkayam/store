@@ -60,6 +60,7 @@ try {
   await p.fill("input[aria-label='שם הדוכן']", NAME);
   // מרינה, 26.12.2026: "איך כל האתרים עובדים": שם וסיסמה, וזהו
   check("ההרשמה: רק שם וסיסמה, בלי גיל, עיר, טלפון או תיבת סימון", (await p.locator("main input").count()) === 2);
+  await db.query("delete from auth.users where id in (select user_id from login_names where name=$1)", [NAME]);
   await p.fill("input[aria-label='סיסמה']", "sunny-73");
   await p.click("[data-testid=ob-save]");
   await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });

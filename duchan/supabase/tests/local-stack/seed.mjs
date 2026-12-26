@@ -39,7 +39,7 @@ const page = await (await browser.newContext({ viewport: { width: 390, height: 8
 await page.goto(`${BASE}/onboarding`, { waitUntil: "networkidle" });
 await page.waitForTimeout(700);
 
-/* שם וקוד סודי, ואז מוצר ראשון עם תמונה. את המספר מצרפים ישר במסד. */
+/* שם וסיסמה, ואז מוצר ראשון עם תמונה. את המספר מצרפים ישר במסד. */
 const NAME = "החנות של תמר";
 await signupStall(page, NAME);
 await givePhone(NAME, PHONE);

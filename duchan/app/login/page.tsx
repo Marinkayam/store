@@ -9,7 +9,7 @@ import NameLogin from "../name-login";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PIN_LATER_KEY, NAME_DEVICE_KEY, safeNext } from "@/lib/pin-client";
 
-// כניסה עם מספר (סמס או קוד סודי), או עם שם הדוכן והסיסמה. אין מייל.
+// כניסה עם שם וסיסמה, או עם מספר טלפון וקוד בהודעה. אין מייל.
 //
 // מי שנרשמה בעבר במייל נכנסת כאן עם אותו מספר וואטסאפ שרשום בחנות שלה,
 // והשרת מחבר את המספר לחשבון הקיים. אין מסך "העברה" ואין מה להסביר לה.
@@ -18,6 +18,8 @@ function Login() {
   const params = useSearchParams();
   /** שם וסיסמה, אלא אם במכשיר הזה נכנסו עד היום עם מספר טלפון */
   const [byPhone, setByPhone] = useState<boolean | null>(null);
+  /** שכחו סיסמה: אחרי הקוד בהודעה בוחרים חדשה */
+  const [forgot, setForgot] = useState(false);
   useEffect(() => { try { setByPhone(!localStorage.getItem(NAME_DEVICE_KEY) && !!localStorage.getItem("duchan-last-phone")); } catch { setByPhone(false); } }, []);
 
   /**
@@ -36,7 +38,7 @@ function Login() {
   }, [params]);
 
   if (byPhone === null) return null;
-  if (!byPhone) return <NameLogin onIn={() => window.location.assign(safeNext(params.get("next")))} onPhone={() => setByPhone(true)} />;
+  if (!byPhone) return <NameLogin onIn={() => window.location.assign(safeNext(params.get("next")))} onPhone={(f) => { setForgot(f); setByPhone(true); }} />;
 
   return (
     <>
@@ -44,7 +46,6 @@ function Login() {
       title="כניסה לדוכן"
       subtitle="מקלידים מספר, מקבלים קוד. זהו."
       cta="לשלוח לי קוד"
-      allowPin
       onVerified={({ hasStore, invite, offerPin }) => {
         // ניווט מלא ולא router.replace: הסשן נוצר בשרת ונשלח כעוגייה בתשובה
         // של ה-fetch. ניווט צד-לקוח לא טוען מחדש את הקליינט של Supabase,
@@ -53,7 +54,8 @@ function Login() {
         const next = raw ? safeNext(raw) : null;
         // הזמנה לדוכן משותף שמחכה למספר הזה (0057)
         const to = next ?? (hasStore ? "/dashboard" : invite ? `/join/${invite}` : "/onboarding");
-        // פעם אחת אחרי כניסה בסמס מציעים קוד סודי, ובפעם הבאה נכנסים בלי הודעה
+        // פעם אחת אחרי כניסה בסמס מציעים שם וסיסמה, ובפעם הבאה נכנסים בלי הודעה
+        if (forgot && hasStore) { window.location.assign("/pin?next=/dashboard"); return; }
         let later = false;
         try { later = Number(localStorage.getItem(PIN_LATER_KEY) ?? 0) > Date.now(); } catch { /* אין אחסון */ }
         window.location.assign(offerPin && !later ? `/pin?offer=1&next=${encodeURIComponent(to)}` : to);

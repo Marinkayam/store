@@ -39,6 +39,7 @@ await db.query("delete from phone_otps");
    ונופלות על מה שהחבילה הזו השאירה מריצה קודמת. */
 await db.query("delete from stores where contact_phone = $1 or display_name = 'החנות של אורי'", [E164]);
 await db.query("delete from phone_accounts where phone = $1", [E164]);
+await db.query("delete from auth.users where id in (select user_id from login_names where name = 'החנות של אורי')");
 await db.query("delete from auth.users where email like $1", [`${E164}@%`]);
 
 /* ── 1. הרשמה מלאה בלי מייל ובלי סיסמה ── */
@@ -104,7 +105,7 @@ await back.fill("input[aria-label='מספר טלפון']", NUM);
 await back.click("button:has-text('לשלוח לי קוד')");
 await back.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
 await back.fill("input[aria-label='קוד אימות']", await lastCode(E164));
-// יש כבר קוד סודי מההרשמה, ולכן לא מציעים לבחור אחד
+// יש כבר סיסמה מההרשמה, ולכן לא מציעים לבחור אחד
 await back.waitForURL("**/dashboard", { timeout: 25000 });
 // נכנסים לדוכן הקיים: בשם שמופיע ב"הדוכן שלי", ולא באונבורדינג
 let backOk = true;

@@ -289,7 +289,7 @@ export async function POST(
   /* שותפה בדוכן (store_members) היא בעלת דוכן לכל דבר בכניסה: לדשבורד, לא
      לפתיחת דוכן חדש. איימי, 12.2026: נכנסה בקישור ונחתה ב"בונים דוכן" */
   const store = owned ?? member;
-  /* מי שנכנסת בקישור היא בדרך כלל מי שהסמס לא מגיע אליה: כאן בוחרים קוד סודי,
+  /* מי שנכנסת בקישור היא בדרך כלל מי שהסמס לא מגיע אליה: כאן בוחרים שם וסיסמה,
      ובפעם הבאה לא צריך קישור חדש (0081) */
   const withPin = async (to: string) => ((await shouldOfferPin(userId!, phone)) ? `/pin?offer=1&next=${encodeURIComponent(to)}` : to);
   if (forStore(_req) && invite?.token) {

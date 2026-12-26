@@ -4,10 +4,9 @@ import { supabaseAdmin } from "./supabase/admin";
 import { normalizePhone } from "./phone";
 
 /**
- * קוד סודי בן 4 ספרות (0081). הקוד עצמו לא נשמר, גם אנחנו לא רואות אותו:
- * scrypt עם מלח לכל חשבון, ועם מפתח השרת, כך שגיבוי שדלף לא מספיק לניחוש.
+ * הסיסמה (0081, 0087). היא עצמה לא נשמרת, גם אנחנו לא רואות אותה: scrypt עם
+ * מלח לכל חשבון, ועם מפתח השרת, כך שגיבוי שדלף לא מספיק לניחוש.
  */
-export const PIN_LEN = 4;
 
 function derive(pin: string, salt: string): Buffer {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -27,18 +26,9 @@ export function pinMatches(pin: string, salt: string, hash: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** קודים שמנחשים ראשונים: 1111, 1234, 4321, 1212, 2580, וארבע הספרות האחרונות של הטלפון */
-export function weakPin(pin: string, phones: string[]): boolean {
-  if (/^(\d)\1{3}$/.test(pin)) return true;
-  if (/^(\d\d)\1$/.test(pin)) return true;
-  if ("01234567890".includes(pin) || "09876543210".includes(pin)) return true;
-  if (pin === "2580" || pin === "0852") return true;
-  return phones.some((p) => p.endsWith(pin));
-}
-
 /**
- * מנהלות נכנסות רק בסמס או בקישור. החמ"ל רואה את כל הדוכנים, וארבע ספרות
- * לא מספיקות לשמור עליו.
+ * מנהלות נכנסות רק בסמס או בקישור. החמ"ל רואה את כל הדוכנים, וסיסמה
+ * של ילדים לא מספיקה לשמור עליו.
  */
 export async function isAdminUser(userId: string, phones: string[]): Promise<boolean> {
   const db = supabaseAdmin();
@@ -61,14 +51,11 @@ export async function phonesOf(userId: string): Promise<string[]> {
   return (data ?? []).map((r) => r.phone as string);
 }
 
-/** להציע לבחור קוד סודי אחרי כניסה? שגיאה = לא מציעים, הכניסה ממשיכה כרגיל. */
+/** להציע לבחור שם וסיסמה אחרי כניסה עם מספר? שגיאה = לא מציעים, הכניסה ממשיכה כרגיל. */
 export async function shouldOfferPin(userId: string, phone: string): Promise<boolean> {
   try {
-    const { data, error } = await supabaseAdmin().from("account_pins").select("fails_total").eq("user_id", userId).maybeSingle();
-    if (error) return false;
-    // יש קוד, אבל טעו בו ואז נכנסו בסמס או בקישור: כנראה נשכח, וזה הזמן לבחור חדש
-    if (data && data.fails_total === 0) return false;
-    return !(await isAdminUser(userId, [phone]));
+    const { data, error } = await supabaseAdmin().from("login_names").select("user_id").eq("user_id", userId).maybeSingle();
+    return !error && !data && !(await isAdminUser(userId, [phone]));
   } catch {
     return false;
   }
