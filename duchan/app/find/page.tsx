@@ -20,7 +20,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 // duchan.app/find?q=פיל7 → הדוכן. גם מהשדה בדף הבית.
-// שם דוכן → רשימה, אבל רק של דוכנים שהדליקו "שימצאו אותנו בחיפוש" (0084).
+// שם דוכן → רשימה של הדוכנים הפתוחים, חוץ ממי שכיבו "שימצאו אותנו בחיפוש" (0085).
 // אין רשימה בלי חיפוש, ואין הצעות: אי אפשר סתם לדפדף בדוכנים של ילדים.
 export default async function FindPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;

@@ -64,7 +64,7 @@ await p.goto(`${BASE}/dashboard?news=1`);
 await popup(p);
 await p.click("[data-testid=updates-go]");
 check("'להראות לי איפה' לוקח למסך של השינוי", await p.waitForURL((u) => u.href.endsWith(ITEMS[0].href), { timeout: 15000 }).then(() => true, () => false), ITEMS[0].href);
-if (ITEMS[0].id === "search") check("ושם רואים את 'שימצאו אותנו בחיפוש'", await p.waitForSelector("[data-testid=searchable]", { timeout: 15000 }).then(() => true, () => false));
+if (ITEMS[0].id.startsWith("search")) check("ושם רואים את 'שימצאו אותנו בחיפוש'", await p.waitForSelector("[data-testid=searchable]", { timeout: 15000 }).then(() => true, () => false));
 await p.goto(`${BASE}/dashboard/settings`);
 await p.click("[data-testid=settings-news-link]");
 await p.waitForSelector("[data-testid=news-page]");

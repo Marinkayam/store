@@ -321,7 +321,7 @@ export default function ParentView(p: {
               {busy ? "רגע…" : "שילמנו ✓"}
             </button>
             <p className="text-[12px] text-[var(--muted)] mt-2 leading-relaxed">
-              בלחיצה אתם גם מאשרים את פתיחת הדוכן.
+              בלחיצה אתם גם מאשרים את פתיחת הדוכן. דוכן פתוח נמצא כשמחפשים את השם שלו ב-duchan.app, ואפשר לכבות את זה.
             </p>
           </div>
         </section>

@@ -7,13 +7,13 @@ export const SEARCH_MIN = 2;
 const MAX = 12;
 
 /**
- * חיפוש דוכנים לפי שם (0084). רק דוכנים שהדליקו "שימצאו אותנו בחיפוש", פתוחים
- * ופעילים. יוצאים רק שם, אייקון וכמה מוצרים: לא עיר, לא טלפון, ולא מי הבעלים.
+ * חיפוש דוכנים לפי שם (0084, 0085). כל הדוכנים הפתוחים והפעילים, חוץ ממי שכיבו
+ * "שימצאו אותנו בחיפוש". בלי חיפוש אין רשימה, ולכל היותר 12 תוצאות. יוצאים רק שם, אייקון וכמה מוצרים: לא עיר, לא טלפון, ולא מי הבעלים.
  */
 export async function searchStalls(db: SupabaseClient, q: string): Promise<StallHit[]> {
   const words = q.normalize("NFC").replace(/[^\p{L}\p{N}\s'"׳״-]/gu, " ").trim().slice(0, 40).split(/\s+/).filter(Boolean).slice(0, 4);
   if (words.join("").length < SEARCH_MIN) return [];
-  let query = db.from("stores").select("id, slug, display_name, emoji, avatar_key").eq("searchable", true).eq("status", "active").not("activated_at", "is", null);
+  let query = db.from("stores").select("id, slug, display_name, emoji, avatar_key").or("searchable.is.null,searchable.eq.true").eq("status", "active").not("activated_at", "is", null);
   for (const w of words) query = query.ilike("display_name", `%${w.replace(/[\\%_]/g, "\\$&")}%`);
   const { data, error } = await query.order("display_name").limit(MAX);
   if (error || !data?.length) return [];
