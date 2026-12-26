@@ -85,7 +85,7 @@ if S == "C":                                                   # ── מצלמ
 if S == "D":                                                   # ── שם ומחיר, והוא בדוכן
     on_counter(); tags([(12, -.62), (9, .62)]); ph, pm = standing(V((.30, -2.0, .10)), -.06); mp, mix = screen(pm, f"{T}/editor.png", f"{T}/stall2.png")
     def f(t): mix.inputs[0].default_value = ease((t - 12.42) / .16); mix.inputs[0].keyframe_insert("default_value", frame=sc.frame_current)
-    upd.append(f); CAM = (V((.95, -4.75, 1.50)), V((.62, -4.25, 1.22)), V((.31, -2.0, .92)), V((.30, -2.0, .90)), 58, V((.3, -2.05, .9)), V((.3, -2.05, .9)), .36, (12, 13))
+    upd.append(f); CAM = (V((.95, -4.75, 1.50)), V((.62, -4.25, 1.22)), V((.31, -2.0, .92)), V((.30, -2.0, .90)), 58, V((.3, -2.05, .9)), V((.3, -2.05, .9)), 1.6, (12, 13))
 if S == "E":                                                   # ── מכוסה בבד, ההורים מאשרים, והבד עף
     on_counter(); tags([(12, -.62), (9, .62)]); lil = m_fabric("sheet", "#b79bdc", 120)
     cache = os.path.join(T, "cloth.npz"); NX, NY = 134, 116                # מ-cloth.py
@@ -129,7 +129,7 @@ if S == "G":                                                   # ── דינג
     upd.append(f); s2 = strawberry(.26); s2.location = (-.66, -2.30, 0); s2.rotation_euler = (0, 0, .5); b2 = bracelet(.24, 3); b2.location = (.80, -2.75, 0)
     def f(t):                                                  # התות קופץ משמחה
         d = t - hit - .18; h = .28 * abs(math.sin(d * 9)) * math.exp(-d * 2.6) if d > 0 else 0; s2.location[2] = h; key(s2, "location")
-    upd.append(f); CAM = (V((.30, -5.35, 3.05)), V((.12, -5.0, 2.65)), V((-.06, -2.50, .05)), V((-.05, -2.46, .05)), 54, V((-.05, -2.6, .05)), V((-.05, -2.6, .05)), .42, (22, 23))
+    upd.append(f); CAM = (V((.30, -5.35, 3.05)), V((.12, -5.0, 2.65)), V((-.06, -2.50, .05)), V((-.05, -2.46, .05)), 54, V((-.05, -2.6, .05)), V((-.05, -2.6, .05)), 1.4, (22, 23))
 if S == "H":                                                   # ── אורזים
     on_counter()[0].scale = (.0001,) * 3; tags([(12, -.62), (9, .62)]); bg = bag(T, (0, -2.3, 0), .10); B0 = 1.34
     for c in bg.children:
