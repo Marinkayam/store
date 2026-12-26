@@ -570,7 +570,7 @@ export default function SettingsPage() {
 
   async function logout() {
     const supa = supabaseBrowser();
-    await supa.auth.signOut();
+    await supa.auth.signOut({ scope: "local" });
     window.location.href = "/";
   }
 

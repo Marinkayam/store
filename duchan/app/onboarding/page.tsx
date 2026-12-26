@@ -28,7 +28,8 @@ export default function Onboarding() {
   const [view, setView] = useState<View>("name");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [taken, setTaken] = useState(false);
+  const [taken, setTaken] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<Made | null>(null);
@@ -47,7 +48,7 @@ export default function Onboarding() {
   async function create() {
     if (busy) return;
     if (!title) { setErr("לדוכן צריך שם"); return; }
-    setBusy(true); setErr(""); setTaken(false);
+    setBusy(true); setErr(""); setTaken(null);
     const post = async (url: string, body: unknown) => {
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       return { ok: r.ok, data: await r.json().catch(() => null) };
@@ -55,7 +56,7 @@ export default function Onboarding() {
     try {
       if (!signedIn) {
         const a = await post("/api/auth/signup", { name: title, password });
-        if (!a.ok) { setErr(a.data?.error ?? "לא הצלחנו לשמור. אפשר לנסות שוב."); setTaken(!!a.data?.taken); return; }
+        if (!a.ok) { setErr(a.data?.error ?? "לא הצלחנו לשמור. אפשר לנסות שוב."); if (a.data?.taken) setTaken(a.data.suggestions ?? []); return; }
         // החשבון נוצר. אם הדוכן עצמו ייכשל, "לנסות שוב" ממשיך מכאן ולא פותח חשבון נוסף
         setSignedIn(true);
         try { localStorage.setItem(NAME_DEVICE_KEY, title); } catch { /* אין אחסון */ }
@@ -104,7 +105,6 @@ export default function Onboarding() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--canvas)]">
-      <HelpButton context="פתיחת הדוכן" />
       <main className="flex-1 w-full max-w-md mx-auto px-gutter pt-8 pb-0 flex flex-col gap-4">
         {view === "name" && (
           <form onSubmit={(e) => { e.preventDefault(); create(); }} className="flex flex-col gap-4" data-testid="ob-form">
@@ -112,13 +112,21 @@ export default function Onboarding() {
             <h1 className="t-title text-center">פותחים דוכן</h1>
             <div>
               <label htmlFor="stall-name" className="t-small font-medium">שם הדוכן</label>
-              <input id="stall-name" name="username" value={name} onChange={(e) => { setName(e.target.value); setTaken(false); setErr(""); }} placeholder="למשל: הדברים של טל" aria-label="שם הדוכן" maxLength={40}
+              <input id="stall-name" name="username" value={name} onChange={(e) => { setName(e.target.value); setTaken(null); setErr(""); }} placeholder="למשל: הדברים של טל" aria-label="שם הדוכן" maxLength={40}
                 autoComplete="username" className="field w-full px-4 py-4 mt-1.5 text-[18px]" />
               <p className="t-small text-[var(--muted)] mt-1">כולם רואים אותו, אז בלי שם משפחה.</p>
             </div>
-            {!signedIn && <PasswordField value={password} onChange={(v) => { setPassword(v); setErr(""); }} isNew />}
+            {!signedIn && <PasswordField value={password} onChange={(v) => { setPassword(v); setErr(""); }} isNew sending={busy} />}
             {alert}
-            {taken && <a href="/login" className="t-small underline text-center -mt-2">זה הדוכן שלכם? כניסה</a>}
+            {taken && (
+              <div className="flex flex-col items-center gap-2 -mt-1" data-testid="name-ideas">
+                {taken.length > 0 && <p className="text-[15px]">אולי אחד מאלה?</p>}
+                <div className="flex flex-wrap justify-center gap-2">
+                  {taken.map((t) => <button key={t} type="button" onClick={() => { setName(t); setTaken(null); setErr(""); }} className="bg-white px-3 min-h-11 text-[15px] font-bold">{t}</button>)}
+                </div>
+                <a href="/login" className="t-small underline min-h-11 pt-2">זה הדוכן שלכם? כניסה</a>
+              </div>
+            )}
             <button type="submit" disabled={busy} data-testid="ob-save" className="btn btn-primary">{busy ? "פותחים…" : "לפתוח דוכן"}</button>
             {signedIn ? (
               <button type="button" onClick={async () => { await supabaseBrowser().auth.signOut({ scope: "local" }); setSignedIn(false); }} className="t-small text-[var(--muted)] underline min-h-11" data-testid="ob-other">
@@ -135,8 +143,16 @@ export default function Onboarding() {
             <HomeStall name={title} celebrate className="w-full max-w-[320px] mx-auto block" />
             <div>
               <h1 className="text-[28px] font-black leading-tight" data-testid="ob-done">יש לכם דוכן!</h1>
-              <p className="t-sub mt-1">נכנסים אליו מכל טלפון, עם השם והסיסמה.</p>
+              {!password && <p className="t-sub mt-1">הוא נשמר בחשבון שלכם.</p>}
             </div>
+            {password && (
+              <div className="border-y border-[var(--line)] py-3" data-testid="ob-details">
+                <p className="t-sub">כדאי לצלם מסך. ככה נכנסים מטלפון אחר:</p>
+                <p className="text-[17px] mt-2">שם: <b>{title}</b></p>
+                <p className="text-[17px]">סיסמה: <b dir="auto">{password.trim()}</b></p>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(`הדוכן שלי: https://duchan.app/login\nשם: ${title}\nסיסמה: ${password.trim()}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {})} className="underline text-[15px] min-h-11" data-testid="ob-copy">{copied ? "הועתק ✓" : "העתקה"}</button>
+              </div>
+            )}
             <button onClick={() => { setErr(""); setView("product"); }} className="btn btn-primary" data-testid="ob-add-product">להוסיף מוצר ראשון ←</button>
           </div>
         )}
@@ -144,6 +160,7 @@ export default function Onboarding() {
         {view === "product" && (
           <ProductStep p={p} set={(patch) => setP((c) => ({ ...c, ...patch }))} pick={pick} photoErr={err} busy={busy} onNext={addProduct} onSkip={() => window.location.assign("/dashboard")} />
         )}
+        <HelpButton context="פתיחת הדוכן" inline />
         <LegalLinks />
       </main>
     </div>

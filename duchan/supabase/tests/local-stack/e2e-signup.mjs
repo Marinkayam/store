@@ -35,7 +35,7 @@ check("השם מופיע על השלט", ((await p.textContent("main svg")) ?? "
 const PASS = "sunny-73", HE = "חתול כחול";
 await p.fill("input[aria-label='סיסמה']", "123456"); await p.click("[data-testid=ob-save]"); await p.waitForSelector("main [role=alert]");
 check("סיסמה קלה מדי לא מתקבלת", (await stall(NAMES[0])).length === 0);
-await p.fill("input[aria-label='סיסמה']", PASS); await p.click("button:has-text('להראות')"); await p.waitForTimeout(300); await shot(p, "1-name");
+await p.fill("input[aria-label='סיסמה']", PASS); await p.waitForTimeout(300); await shot(p, "1-name");
 check("הטלפון יציע לשמור את הסיסמה", (await p.getAttribute("#password", "autocomplete")) === "new-password" && (await p.getAttribute("#stall-name", "autocomplete")) === "username");
 await p.click("[data-testid=ob-save]"); await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 }); await p.waitForTimeout(900); await shot(p, "3-done");
 const [st] = await stall(NAMES[0]);
@@ -63,7 +63,7 @@ check("החליפו סיסמה: החדשה עובדת, גם בעברית, והי
 
 /* ── שם תפוס ── */
 { const t = await open("/onboarding"); await t.fill("input[aria-label='שם הדוכן']", "הדברים של-טל"); await t.fill("input[aria-label='סיסמה']", "other-55"); await t.click("[data-testid=ob-save]"); await t.waitForSelector("main [role=alert]");
-  check("שם תפוס: הודעה ברורה וקישור לכניסה", ((await t.textContent("main [role=alert]")) ?? "").includes("תפוס") && await t.locator("a:has-text('זה הדוכן שלכם?')").isVisible()); }
+  check("שם תפוס: הודעה ברורה וקישור לכניסה", ((await t.textContent("main [role=alert]")) ?? "").includes("תפוס") && await t.locator("[data-testid=name-ideas] a").isVisible()); }
 
 /* ── שומרים הגדרות בלי מספר ── */
 await q.goto(`${BASE}/dashboard/settings#details`); await q.reload({ waitUntil: "networkidle" });

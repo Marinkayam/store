@@ -31,7 +31,7 @@ const post = (p, u, body) => p.evaluate(async ([u, body]) => { const r = await f
 const mine = (p) => p.evaluate(async () => (await (await fetch("/api/auth/pin")).json()));
 
 /* ── דוכן ותיק: נכנסים עם מספר, ומציעים שם וסיסמה ── */
-const p = await open("/login", true); await verifyPhone(p, L); await p.waitForURL("**/onboarding", { timeout: 20000 });
+const p = await open("/login", true); await verifyPhone(p, L); await p.click("[data-testid=empty-to-new]", { timeout: 20000 }); await p.waitForURL("**/onboarding", { timeout: 20000 });
 await p.fill("input[aria-label='שם הדוכן']", OLD); await p.waitForSelector("[data-testid=ob-other]"); await p.click("[data-testid=ob-save]"); await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
 const q = await open("/login", true); await verifyPhone(q, L); await q.waitForURL(/\/pin\?offer=1/, { timeout: 20000 }); await q.waitForSelector("[data-testid=password-page]");
 check("אחרי כניסה עם מספר מציעים לבחור סיסמה, והשם כבר מלא", (await q.inputValue("[data-testid=login-name]")) === OLD);

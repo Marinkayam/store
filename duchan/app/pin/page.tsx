@@ -72,7 +72,7 @@ function Password() {
         <input id="login-name" name="username" value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} readOnly={has} autoComplete="username" maxLength={40} aria-label="שם הכניסה"
           className={`w-full px-4 mt-1.5 text-[18px] ${has ? "bg-transparent font-bold px-0" : "field py-4"}`} data-testid="login-name" />
       </div>
-      <PasswordField value={password} onChange={(v) => { setPassword(v); setErr(""); }} isNew />
+      <PasswordField value={password} onChange={(v) => { setPassword(v); setErr(""); }} isNew sending={busy} />
       {err && <p role="alert" className="t-small text-[var(--danger)] text-center">{err}</p>}
       <button type="submit" disabled={busy} className="btn btn-primary" data-testid="password-save">{busy ? "שומרים…" : "לשמור"}</button>
       {offer

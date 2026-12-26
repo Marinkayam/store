@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { hashPin, isAdminUser, phonesOf } from "@/lib/pin";
 import { logLoginEvent } from "@/lib/login-events";
-import { loginKey, passwordProblem } from "@/lib/login-name";
+import { cleanPassword, loginKey, passwordProblem } from "@/lib/login-name";
 import { phoneVerified } from "@/lib/phone-proof";
 
 // GET  /api/auth/pin                    → { has, phone, loginName, stall }  למי שמחוברים
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
   const db = supabaseAdmin();
   const { error } = await db.from("account_pins").upsert({
-    user_id: user.id, ...hashPin(password), fails: 0, fails_total: 0, locked_until: null, updated_at: new Date().toISOString(),
+    user_id: user.id, ...hashPin(cleanPassword(password)), fails: 0, fails_total: 0, locked_until: null, updated_at: new Date().toISOString(),
   });
   const { error: nameErr } = error || current ? { error: null } : await db.from("login_names").insert({ user_id: user.id, key, name });
   if (nameErr?.code === "23505") return NextResponse.json({ error: "השם הזה כבר תפוס. אפשר להוסיף לו מילה או מספר" }, { status: 409 });
@@ -59,6 +59,8 @@ export async function POST(req: NextRequest) {
     console.error("[password] save:", (error ?? nameErr)!.message);
     return NextResponse.json({ error: "לא הצלחנו לשמור. אפשר לנסות שוב" }, { status: 500 });
   }
+  // החליפו סיסמה קיימת: מי שנכנסו עם הישנה בטלפונים אחרים יוצאים
+  if (current) await (await supabaseServer()).auth.signOut({ scope: "others" }).catch(() => {});
   await logLoginEvent(req, { phone: phones[0] ?? `שם: ${key}`, kind: "pin_set" });
   return NextResponse.json({ ok: true });
 }

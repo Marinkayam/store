@@ -55,7 +55,8 @@ async function session(phone, { login = true } = {}) {
   if (login) {
     await page.goto(`${BASE}/login`);
     await verifyPhone(page, phone);
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 20000 });
+    // מספר בלי דוכן נשאר במסך הכניסה, עם "אין דוכן עם המספר הזה"
+    await page.waitForFunction(() => !location.pathname.startsWith("/login") || document.querySelector("[data-testid=no-stall-for-phone]"), null, { timeout: 20000 });
   }
   return { ctx, page };
 }
