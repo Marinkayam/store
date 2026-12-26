@@ -49,6 +49,18 @@ export async function verifyPhone(page, local) {
   }).catch(() => {});
 }
 
+/**
+ * המסך האחרון של ההקמה (12.2026): ההורים יודעים, מספר, ואז "עדיף קוד ב-SMS".
+ * הדרך הראשית היא קוד סודי בלי סמס, ו-e2e-signup.mjs בודק אותה.
+ */
+export async function signupSms(page, local) {
+  await page.waitForSelector("[data-testid=ob-save-step]", { timeout: 20000 });
+  await page.check("input[aria-label='ההורים שלי יודעים']");
+  await page.fill("input[aria-label='מספר טלפון']", local);
+  await page.click("[data-testid=ob-sms]");
+  await verifyPhone(page, local);
+}
+
 export async function closeHelper() {
   await db.end();
 }

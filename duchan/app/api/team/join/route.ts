@@ -1,3 +1,4 @@
+import { phoneVerified } from "@/lib/phone-proof";
 import { NextRequest, NextResponse, after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -74,6 +75,7 @@ export async function POST(req: NextRequest) {
   if (!myPhone || myPhone !== inv.phone) {
     return err(`ההזמנה נשלחה למספר ${maskPhone(inv.phone)}. צריך להיכנס עם המספר הזה`, 403, { wrongPhone: true });
   }
+  if (!(await phoneVerified(user.id))) return err("קודם מאמתים את המספר: נכנסים שוב, ולוחצים \"לשלוח לי קוד\"", 403, { unverified: true });
   if (!body.consent) return err("צריך לסמן שההורים יודעים ומאשרים", 400, { field: "consent" });
 
   const { data: store } = await db.from("stores").select("owner_id").eq("id", inv.store_id).maybeSingle();

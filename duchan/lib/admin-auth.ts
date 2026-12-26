@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "./supabase/server";
 import { supabaseAdmin } from "./supabase/admin";
 import { normalizePhone } from "./phone";
+import { phoneVerified } from "./phone-proof";
 
 /**
  * אדמין לפי admin_phones בדאטהבייס, ADMIN_PHONES או ADMIN_EMAILS.
@@ -35,6 +36,8 @@ export async function requireAdmin(): Promise<{ email: string } | null> {
     .eq("user_id", user.id)
     .maybeSingle();
   if (!acct?.phone) return null;
+  // מספר שרק נכתב בהרשמה עם קוד סודי, ולא אומת, לא פותח את החמ"ל (0086)
+  if (!(await phoneVerified(user.id))) return null;
 
   // הרשימה מנורמלת כדי ש-050-123-4567 ו-972501234567 יהיו אותו דבר
   const phones = list(process.env.ADMIN_PHONES)

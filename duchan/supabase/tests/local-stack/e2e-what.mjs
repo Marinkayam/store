@@ -36,17 +36,17 @@ const fits = await page.evaluate(() => {
 });
 check("כרטיס אחד במסך, וכפתור 'הבא' גלוי בלי לגלול", fits);
 const titles = [];
-for (let n = 0; n < 7; n++) {
+for (let n = 0; n < 5; n++) {
   titles.push((await page.textContent("[data-testid=what-slide] h1"))?.trim());
-  if (n < 6) {
+  if (n < 4) {
     await page.click("[data-testid=what-slide]");
     await page.waitForTimeout(350);
   }
 }
 check("כרטיס ראשון: מה זה דוכן, ואחריו מה אפשר למכור", titles[0]?.includes("מה זה דוכן") === true && titles[1]?.includes("מה אפשר למכור") === true);
 check("ואז מעצבים איך שבא לכם", titles[2]?.includes("מעצבים") === true);
-check("שבעה כרטיסים, כל אחד עם כותרת אחרת", new Set(titles).size === 7, titles.join(" | "));
-check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "6");
+check("חמישה כרטיסים, כל אחד עם כותרת אחרת", new Set(titles).size === 5, titles.join(" | "));
+check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "4");
 {
   const t = (await page.textContent("[data-testid=what-slide]")) ?? "";
   check("הכרטיס האחרון הוא סיכום 'אז מה עושים?': שלושה צעדים, ₪20 שמועברים כתרומה, והרווח שלכם",
@@ -62,7 +62,7 @@ check("נגיעה בכרטיס מתקדמת לבא", (await page.getAttribute("[
 }
 check("אין 'הבא' בכרטיס האחרון", (await page.locator("[data-testid=what-next]").count()) === 0);
 await page.click("[data-testid=what-back]");
-check("'חזרה' חוזר כרטיס אחד", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "5");
+check("'חזרה' חוזר כרטיס אחד", (await page.getAttribute("[data-testid=what-slide]", "data-slide")) === "3");
 await page.click("[data-testid=what-next]");
 await page.click("[data-testid=what-start]");
 await page.waitForURL("**/onboarding", { timeout: 15000 });
@@ -91,7 +91,7 @@ check("חץ שמכוון לכפתור בכרטיס האחרון", true);
   await f.click("[data-testid=before-open-what]");
   await f.waitForSelector("[data-testid=what-skip]", { timeout: 10000 });
   check("בכרטיסים: 'דילוג' למעלה", await f.locator("[data-testid=what-skip]").isVisible());
-  for (let k = 0; k < 6; k++) await f.click("[data-testid=what-next]");
+  for (let k = 0; k < 4; k++) await f.click("[data-testid=what-next]");
   const arrow = (await f.textContent("[data-testid=what-arrow]")) ?? "";
   check("בכרטיס האחרון: חץ 'עכשיו פותחים את הדוכן שלכם'", arrow.includes("עכשיו פותחים את הדוכן שלכם") && arrow.includes("↓"), arrow);
   await f.click("[data-testid=what-start]");

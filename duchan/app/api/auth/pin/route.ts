@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { hashPin, isAdminUser, phonesOf, weakPin } from "@/lib/pin";
 import { logLoginEvent } from "@/lib/login-events";
+import { phoneVerified } from "@/lib/phone-proof";
 
 // GET  /api/auth/pin          → { has, phone }   למי שמחוברת
 // POST /api/auth/pin { pin }  → שומר קוד סודי חדש (מחליף את הקודם)
@@ -20,7 +21,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "לא מחוברים" }, { status: 401 });
   const phones = await phonesOf(user.id);
   const { data } = await supabaseAdmin().from("account_pins").select("user_id").eq("user_id", user.id).maybeSingle();
-  return NextResponse.json({ has: !!data, phone: phones[0] ?? null }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ has: !!data, phone: phones[0] ?? null, verified: await phoneVerified(user.id) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest) {

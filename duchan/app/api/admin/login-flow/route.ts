@@ -141,8 +141,8 @@ export async function GET(req: NextRequest) {
   const recentFails: { reason: string; at: string; phone: string }[] = [];
   for (const [phone, rows] of byPhone) {
     const recent = rows.filter((r) => new Date(r.at).getTime() >= healthSince);
-    if (recent.some((r) => r.kind === "code_requested" || r.kind === "pin_ok" || r.kind === "pin_wrong" || r.kind === "phone_invalid" || r.kind === "sms_failed")) tried++;
-    if (recent.some((r) => r.kind === "verify_ok" || r.kind === "link_used" || r.kind === "pin_ok")) entered++;
+    if (recent.some((r) => r.kind === "code_requested" || r.kind === "pin_signup" || r.kind === "pin_ok" || r.kind === "pin_wrong" || r.kind === "phone_invalid" || r.kind === "sms_failed")) tried++;
+    if (recent.some((r) => r.kind === "verify_ok" || r.kind === "link_used" || r.kind === "pin_ok" || r.kind === "pin_signup")) entered++;
     const sf = recent.filter((r) => r.kind === "sms_failed");
     if (sf.length) smsFailed++;
     if (recent.some((r) => r.kind === "verify_wrong" || r.kind === "verify_locked")) wrong++;
@@ -184,7 +184,7 @@ export async function GET(req: NextRequest) {
     const cur = need.get(st.phone);
     // היומן אומר שהיא נכנסה *אחרי* הבקשה האחרונה? אז היא לא תקועה, גם אם
     // phone_otps עוד זוכר בקשות. כניסה ישנה יותר לא מבטלת תקיעה חדשה.
-    const lastOk = (ev ?? []).filter((e) => e.kind === "verify_ok" || e.kind === "link_used" || e.kind === "pin_ok").map((e) => e.at).sort().pop();
+    const lastOk = (ev ?? []).filter((e) => e.kind === "verify_ok" || e.kind === "link_used" || e.kind === "pin_ok" || e.kind === "pin_signup").map((e) => e.at).sort().pop();
     if (!cur && lastOk && lastOk > st.lastAt) continue;
     need.set(st.phone, {
       phone: st.phone,

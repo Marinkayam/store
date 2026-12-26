@@ -67,6 +67,8 @@ interface AdminStore {
   activated_at: string | null;
   parent_consent_at: string | null;
   payment_claimed_at: string | null;
+  /** המספר עוד לא אומת: אי אפשר לפתוח את הדוכן (0086) */
+  unverified?: boolean;
   payment_method: string | null;
   payment_ref: string | null;
   payment_amount: number | null;
@@ -250,12 +252,13 @@ export default function AdminView({ aiConfigured = false }: { aiConfigured?: boo
 
   // הפעלת חנות = פתיחת הלינק לשיתוף. הפעולה היחידה שגובה כסף בפועל.
   async function setActivation(storeId: string, activate: boolean, paymentAmount?: number) {
-    await fetch("/api/admin/stores", {
+    const r = await fetch("/api/admin/stores", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ storeId, activate, paymentAmount }),
     });
     refresh();
+    if (!r.ok) { showToast((await r.json().catch(() => null))?.error ?? "לא הצלחנו לשמור. אפשר לנסות שוב"); return; }
     if (detail?.store.id === storeId) openDetail(storeId);
     showToast(activate ? "הדוכן הופעל, הלינק פתוח" : "ההפעלה בוטלה");
   }
@@ -470,6 +473,11 @@ function SchemaWarning() {
                         תמיד. אם הוא חסר — זו חנות ותיקה, ושווה לדעת. */}
                     {s.parent_consent_at ? " · ההורים מאשרים" : " · בלי אישור הורים"}
                   </div>
+                  {s.unverified && (
+                    <div className="text-[12.5px] text-[var(--danger)]" data-testid="waiting-unverified">
+                      המספר עוד לא אומת. הם מאמתים בדף התשלום, או בקישור כניסה מלשונית &quot;כניסות&quot;.
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex gap-1.5 mt-2.5">

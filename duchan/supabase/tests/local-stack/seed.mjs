@@ -17,7 +17,7 @@ import { chromium } from "playwright";
 import pg from "pg";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { verifyPhone, closeHelper } from "./sms-helper.mjs";
+import { signupSms, closeHelper } from "./sms-helper.mjs";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
 const IMG = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "e2e", "fixtures", "square.png");
@@ -57,15 +57,12 @@ await page.click("[data-testid=ob-next]");
 await page.waitForTimeout(1100);
 
 /* שלב 3 — ההורים יודעים */
-await page.check("input[aria-label='ההורים שלי יודעים']");
-await page.click("button:has-text('הלאה, למספר הטלפון')");
-await page.waitForTimeout(1100);
 
 /* שלב 4 — אימות בסמס. זו גם ההרשמה: אין מייל ואין סיסמה. */
-await verifyPhone(page, PHONE);
+await signupSms(page, PHONE);
 /* האונבארדינג לא מעביר לדשבורד אלא למסך "נפתח דוכן" — הדוכן כבר קיים,
    והמסך הזה הוא מה שמוכיח את זה. */
-await page.waitForSelector("text=נפתח דוכן", { timeout: 40000 });
+await page.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
 await page.waitForTimeout(800);
 
 const { rows: [store] } = await db.query("select slug, contact_phone from stores where contact_phone=$1", [E164]);

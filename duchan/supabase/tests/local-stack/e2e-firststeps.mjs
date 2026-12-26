@@ -72,11 +72,12 @@ try {
     (await p.getAttribute("button[aria-label='ערכת לבנדר']", "aria-checked")) === "true" && ((await p.textContent("[data-testid=ob-preview]")) ?? "").includes("צמיד"));
   await p.click("[data-testid=ob-next]");
   const s4 = (await p.textContent("main")) ?? "";
-  check("שלב 4: ההורים, בלי גיל ועיר", s4.includes("ההורים יודעים?") && s4.includes("וכותבים לכם בוואטסאפ") &&
+  check("שלב 4: שומרים, מספר והורים יחד, בלי גיל ועיר", s4.includes("שומרים את הדוכן") && s4.includes("ההורים שלי יודעים") &&
     (await p.locator("input[aria-label='גיל'], input[aria-label='עיר']").count()) === 0);
-  check("בלי סימון ההורים אי אפשר להמשיך", await p.locator("button:has-text('הלאה, למספר הטלפון')").isDisabled());
+  await p.fill("input[aria-label='מספר טלפון']", LOCAL);
+  check("בלי סימון ההורים אי אפשר להמשיך", await p.locator("[data-testid=ob-to-pin]").isDisabled());
   await p.check("input[aria-label='ההורים שלי יודעים']");
-  await p.click("button:has-text('הלאה, למספר הטלפון')");
+  await p.click("[data-testid=ob-sms]");
   check("מסך הטלפון: בלי רשימת הסברים", await p.locator("[data-testid=phone-how]").count() === 0);
   await p.fill("input[aria-label='מספר טלפון']", LOCAL);
   await p.click("button:has-text('לשלוח לי קוד')");
@@ -101,7 +102,7 @@ try {
 
   const { rows: [m] } = await db.query("select msg from sms_outbox where recipient=$1 order by created_at desc limit 1", [LOCAL]);
   await p.fill("input[aria-label='קוד אימות']", m.msg.match(/\d{6}/)[0]);
-  await p.waitForSelector("text=נפתח דוכן", { timeout: 40000 });
+  await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
 
   /* ── מסך ההזמנות הראשון ──
      מרינה, 10.2026: "המסכים האלו עמוסים מאוד, לא ברורים" — בלי חגיגת

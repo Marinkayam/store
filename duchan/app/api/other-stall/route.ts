@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { phoneVerified } from "@/lib/phone-proof";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -17,7 +18,7 @@ export async function GET() {
   const db = supabaseAdmin();
   const { data: mine } = await db.from("phone_accounts").select("phone").eq("user_id", user.id);
   const phones = (mine ?? []).map((r) => r.phone as string).filter(Boolean);
-  if (!phones.length) return NextResponse.json({ hint: null });
+  if (!phones.length || !(await phoneVerified(user.id))) return NextResponse.json({ hint: null });
   /* מחכה לה הזמנה לדוכן? זה קודם לכל. אן, 12.2026: נכנסה בקישור, יצאה ממסך
      ההצטרפות לפני שלחצה "להצטרף", והיינו שולחים אותה להיכנס עם המספר של אבא */
   const { data: inv } = await db.from("store_invites").select("token, stores(display_name)").in("phone", phones)

@@ -12,7 +12,7 @@
 // ואחרי הבדיקה — מחזירים לכל שדה את מה שהיה בו.
 import { chromium, devices } from "playwright";
 import pg from "pg";
-import { verifyPhone } from "./sms-helper.mjs";
+import { verifyPhone, signupSms } from "./sms-helper.mjs";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
 const SHOTS = process.env.SHOTS ?? "/tmp";
@@ -212,11 +212,9 @@ await guest.click("[data-testid=ob-skip-product]");
 await guest.waitForTimeout(600);
 await guest.click("[data-testid=ob-next]");
 await guest.waitForTimeout(900);
-await guest.check("input[aria-label='ההורים שלי יודעים']");
-await guest.click("button:has-text('הלאה, למספר הטלפון')");
 await guest.waitForSelector("input[aria-label='מספר טלפון']", { timeout: 15000 });
 await sweep(guest, "אונבורדינג: טלפון");
-await verifyPhone(guest, NEW);
+await signupSms(guest, NEW);
 await guest.waitForURL("**/dashboard**", { timeout: 20000 }).catch(() => {});
 await guest.goto(`${BASE}/activate`, { waitUntil: "networkidle" });
 const parentHere = guest.locator("[data-testid=parent-here]");
