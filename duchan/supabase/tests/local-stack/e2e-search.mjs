@@ -29,6 +29,8 @@ if (SHOTS) await p.locator("[data-testid=searchable]").screenshot({ path: `${SHO
 
 let h;
 for (const q of [NAME, "זברה", "מתוקה זברה", "בדיקה"]) check(`מוצאים לפי "${q}"`, has(await find(q)));
+for (const q of ["זברע", "זברא מטוקה", "זיברה", "הזברה", "זברהמתוקה", "zcrv"]) check(`מוצאים גם עם טעות: "${q}"`, has(await find(q)));
+check("מילה אחרת לגמרי: לא נמצא", !has(await find("דינוזאור")));
 h = await find("זברה");
 check("אות אחת: לא מחזיר רשימה", !has(await find("ז")));
 check("תווים מיוחדים: לא מחזיר הכול", !(await find("%%%")).includes("find-result") && !(await find("___")).includes("find-result"));

@@ -1,5 +1,6 @@
 import { ACTIVATION_PRICE, GETS, GET_GROUPS, LEARNS } from "@/lib/pricing";
 import Icon from "@/app/icons";
+import { SITE_SAFETY } from "@/lib/safety";
 import PaybackCalc from "./payback-calc";
 
 // חלקי התוכן של מסך ההפעלה (/activate) ושל דף המחיר (/price). שניהם
@@ -128,21 +129,10 @@ export function AnchorTable() {
   );
 }
 
-const SAFETY: { icon: IconName; title: string; body: React.ReactNode }[] = [
-  // "אין שדה כתובת בשום מקום" כבר לא היה מדויק: מאז טופס המשלוח, קונה שמזמין
-  // משלוח ממלא כתובת. מה שנכון ונשאר נכון: הכתובת של הדוכן עצמו לא נשמרת.
-  { icon: "lock", title: "הכתובת של הדוכן לא מופיעה בשום מקום", body: "כתובת לאיסוף נמסרת רק בוואטסאפ, למי שהזמין." },
-  { icon: "search", title: "הדוכן לא מופיע בגוגל", body: "מגיעים אליו עם הלינק או מילת הקוד. מי שמחפשים את השם שלו ב-duchan.app מוצאים אותו, ואפשר לכבות." },
-  { icon: "link", title: "לינק אקראי, לא שם", body: <>בלי שם ובלי בית ספר, למשל <bdi dir="ltr">/s/k3m9p</bdi></> },
-  { icon: "camera", title: "תמונות בלי מיקום", body: "נתוני ה-GPS של הבית נמחקים אוטומטית." },
-  { icon: "coins", title: "לא נוגעים בכסף", body: "אין סליקה ואין עמלה. התשלום ישיר בין הצדדים." },
-  { icon: "chat", title: "בלי תגובות ודירוגים", body: "אין פרופיל ציבורי. הערוץ היחיד הוא וואטסאפ." },
-];
-
 export function SafetyList() {
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="safety">
-      {SAFETY.map((s, i) => (
+      {SITE_SAFETY.map((s, i) => (
         <div key={s.title} className="bg-white border border-[var(--line)] p-3 flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <IconTile name={s.icon} tone={TONES[i % TONES.length]} />

@@ -53,6 +53,14 @@ for (const u of guides) {
 }
 check("מדריך שלא קיים: 404", (await get("/guides/nope")).status === 404);
 check("ויש קישור למדריכים בתחתית דף הבית", home.text.includes('href="/guides"'));
+const safe = await get("/safety");
+check("דף בטיחות: 6 כללים, מי רואה מה, 105, במפת האתר ובתחתית", safe.status === 200 && ["לא נפגשים לבד", "קודים לא נותנים לאף אחד", "רק מי ששלח הזמנה מקבל", "105"].every((w) => safe.text.includes(w)) && urls.includes("/safety") && home.text.includes('href="/safety"'));
+{ // אותן הבטחות בכל מקום: כל משפט מ-lib/safety.ts מופיע גם במחיר וגם בסיפור
+  const price = (await get("/price")).text, story = (await get("/story")).text;
+  const titles = ["הורה מאשר", "הטלפון לא מופיע בדוכן", "אין כתובת בדוכן", "הדוכן לא מופיע בגוגל", "תמונות בלי מיקום", "הכסף לא עובר דרכנו"];
+  check("המחיר, הסיפור והבטיחות אומרים אותו דבר", titles.every((t) => price.includes(t) && story.includes(t) && safe.text.includes(t)), titles.filter((t) => !price.includes(t) || !story.includes(t)).join(", "));
+  check("ואין יותר 'כתובת לאיסוף נמסרת בוואטסאפ'", !price.includes("כתובת לאיסוף נמסרת"));
+}
 await db.end();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} עברו`);

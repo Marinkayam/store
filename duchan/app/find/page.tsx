@@ -28,12 +28,12 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
     const slug = await findStall(supabaseAdmin(), q);
     if (slug) redirect(storePath(slug));
   }
-  const hits = q.trim() ? await searchStalls(supabaseAdmin(), q) : [];
+  const { hits, more } = q.trim() ? await searchStalls(supabaseAdmin(), q) : { hits: [], more: false };
   const missed = !!q.trim() && !hits.length;
   return (
     <main className="min-h-screen bg-[var(--canvas)] flex flex-col items-center px-gutter pt-10 pb-12 text-center gap-4">
       {!hits.length && <HomeStall name={missed ? "?" : "דוכן"} className="w-full max-w-[260px] block" />}
-      <h1 className="text-[24px] font-black leading-tight">{missed ? "לא מצאנו דוכן כזה" : hits.length ? (hits.length === 1 ? "מצאנו דוכן אחד" : `מצאנו ${hits.length} דוכנים`) : "מחפשים דוכן?"}</h1>
+      <h1 className="text-[24px] font-black leading-tight">{missed ? "לא מצאנו דוכן כזה" : hits.length ? (hits.length === 1 ? "מצאנו דוכן אחד" : more ? "מצאנו הרבה דוכנים" : `מצאנו ${hits.length} דוכנים`) : "מחפשים דוכן?"}</h1>
       {!hits.length && (
         <p className="text-[14.5px] text-[var(--muted)] leading-relaxed max-w-xs" data-testid="find-hint">
           {missed
@@ -63,6 +63,7 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
           ))}
         </ul>
       )}
+      {more && <p className="text-[14px] text-[var(--muted)] leading-relaxed max-w-xs" data-testid="find-more">יש עוד. כדי למצוא דוכן מסוים, מוסיפים עוד מילה מהשם שלו.</p>}
 
       {/* מרינה, 12.2026: הבהרה למה יש לדוכן מילה בטיקטוק ואיך מקבלים אחת */}
       <section className="w-full max-w-sm text-right border-t border-[var(--line)] pt-5 mt-3 flex flex-col gap-4" data-testid="find-explain">
