@@ -8,6 +8,7 @@ import { useInView } from "./use-scene";
 import { ParentNote } from "./scenes";
 import { ACTIVATION_PRICE, DEAL_LABEL, FULL_PRICE, FUND_LINE, IS_LAUNCH } from "@/lib/pricing";
 import { BADGES } from "@/lib/badges";
+import { SITE_SAFETY } from "@/lib/safety";
 import { THEMES } from "@/lib/themes";
 
 /** כותרת פרק: כותרת דקה וגדולה, ומשפט אחד. (בלי שורת "פרק N" מעליה — מרינה, 11.2026: "תוריד את כל אלו") */
@@ -174,15 +175,6 @@ export function KupaSection() {
 
 /* ───────────────────────── בטוח ───────────────────────── */
 
-const SAFE: { icon: IconName; title: string; line: string }[] = [
-  { icon: "lock", title: "בלי הכתובת של הבית.", line: "לא מבקשים מבעלי הדוכן איפה הם גרים. מסירה מסכמים בוואטסאפ." },
-  { icon: "phone", title: "הטלפון לא בדוכן", line: "המספר לא מופיע בדף ולא בקוד שלו." },
-  { icon: "eye", title: "לא מופיע בגוגל", line: "מגיעים עם הלינק, או בחיפוש השם ב-duchan.app. אפשר לכבות." },
-  { icon: "heart", title: "ההורים מאשרים", line: "לפני שהדוכן נפתח להזמנות, צריך אישור של הורה." },
-  { icon: "camera", title: "תמונות נקיות", line: "התמונות מנוקות מהמיקום, והסרטונים בלי קול." },
-  { icon: "coins", title: "הכסף לא עובר דרכנו", line: "משלמים ישר לדוכן: ביט, פייבוקס או מזומן." },
-];
-
 export function SafetySection() {
   return (
     <section className="px-gutter py-24" style={{ background: "var(--ink)", color: "#FBF8F3" }} aria-labelledby="safe-title" data-testid="home-safety">
@@ -190,16 +182,17 @@ export function SafetySection() {
         <Head light title={<span id="safe-title">בטוח. באמת.</span>} sub="נועה רק רצתה למכור סקווישים. כל השאר בנוי מראש, כי הדוכן נועד לילדים." />
       </Reveal>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-px bg-white/15 max-w-4xl mx-auto mt-12 border border-white/15">
-        {SAFE.map((s, i) => (
+        {SITE_SAFETY.map((s, i) => (
           <Reveal key={s.title} i={i} className="bg-[var(--ink)] p-5">
             <span className="inline-flex text-[#FBF8F3]">
               <Icon name={s.icon} size={30} tone="var(--lavender-deep)" />
             </span>
             <div className="text-[16px] font-medium mt-2">{s.title}</div>
-            <p className="text-[13.5px] leading-relaxed mt-1 opacity-80">{s.line}</p>
+            <p className="text-[13.5px] leading-relaxed mt-1 opacity-80">{s.body}</p>
           </Reveal>
         ))}
       </div>
+      <p className="text-center mt-8 text-[15px]"><a href="/safety" className="underline">כל הבטיחות בעמוד אחד</a></p>
     </section>
   );
 }

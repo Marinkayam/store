@@ -77,7 +77,7 @@ try {
     const shown = await card.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
     const txt = shown ? await card.innerText() : "";
     check("הזמנה שמחכה: 'לפני שמוסרים הזמנה' עם שישה טיפים", shown && (await card.locator("li").count()) === 6);
-    check("לא להיפגש לבד, רק אחרי שהכסף הגיע, לוודא שהקונה אמין", ["לא נפגשים לבד", "רק אחרי שהכסף הגיע", "שהקונה אמין"].every((w) => txt.includes(w)));
+    check("לא להיפגש לבד, רק אחרי שהכסף הגיע, לשאול הורה על קונה לא מוכר", ["לא נפגשים לבד", "רק אחרי שהכסף הגיע", "לא מכירים את הקונה"].every((w) => txt.includes(w)));
     if (shown) await me.click("[data-testid=safety-ok]");
     await me.reload({ waitUntil: "networkidle" });
     await me.locator("[data-testid=safety-tips-line]").waitFor({ timeout: 15000 }).catch(() => {});

@@ -267,7 +267,7 @@ export default function Onboarding() {
         <div className="w-full flex flex-col gap-5">
           <div className="text-center">
             <h1 className="t-title">איך קוראים לדוכן?</h1>
-            <p className="t-sub mt-2">אפשר לשנות אחר כך.</p>
+            <p className="t-sub mt-2">כולם רואים את השם, אז בלי שם משפחה. אפשר לשנות אחר כך.</p>
           </div>
           <input
             value={draft.displayName}

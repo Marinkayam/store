@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SAFETY_TIPS } from "@/lib/safety";
 
 /**
  * לפני שמוסרים הזמנה: טיפים לבטיחות.
@@ -9,17 +10,8 @@ import { useEffect, useState } from "react";
  * איתו לבד, לוודא שהמזמין אמין, למסור את המוצר רק אחרי קבלת הכסף, ועוד
  * דברים". מופיע במסך ההזמנות כשיש הזמנה שמחכה. בפעם הראשונה ככרטיס פתוח
  * עם "הבנו", ואחר כך כשורה אחת שאפשר לפתוח שוב (כדי שלא יחפור).
- * הרשימה עצמה מוצגת גם להורים, בדף ההורה (app/parent).
+ * הרשימה עצמה ב-lib/safety.ts, ומוצגת גם להורים ובדף /safety.
  */
-
-export const SAFETY_TIPS: { title: string; body: string }[] = [
-  { title: "לא נפגשים לבד עם מי שהזמין", body: "מוסרים עם הורה או עם חבר, במקום שאתם מכירים. לא הולכים למקום שהקונה בחר." },
-  { title: "מוסרים רק אחרי שהכסף הגיע", body: "בודקים בעצמכם בביט או בפייבוקס שהכסף נכנס. צילום מסך של תשלום הוא לא הוכחה." },
-  { title: "מוודאים שהקונה אמין", body: "קונה שאתם לא מכירים? מראים את ההזמנה להורים לפני שעונים." },
-  { title: "לא שולחים פרטים אישיים", body: "לא כתובת, לא שם בית ספר ולא תמונות שלכם. לא צריך את זה כדי למכור." },
-  { title: "קוד שמגיע בסמס לא נותנים לאף אחד", body: "גם לא למי שאומר שהוא מדוכן. אנחנו אף פעם לא מבקשים קוד." },
-  { title: "משהו מרגיש מוזר? עוצרים ומספרים להורים", body: "מישהו לוחץ, מציע יותר כסף, מבקש להחזיר לו כסף או מבקש תמונה. מותר לבטל הזמנה." },
-];
 
 /**
  * איור לטיפים: מגן עם ✓, שקית הזמנה, לב וניצוצות, בצבעי האפליקציה.
@@ -127,6 +119,7 @@ export default function SafetyTips({ storeId }: { storeId: string }) {
       </summary>
       <div className="px-4 pb-4">
         <TipList />
+        <a href="/safety#help" className="inline-block text-[13px] underline mt-3" data-testid="safety-help-link">קרה משהו? מה עושים</a>
       </div>
     </details>
   );
@@ -169,6 +162,7 @@ export function ParentSafetyCard({ more }: { more?: React.ReactNode }) {
           ))}
         </ul>
         {more && <div className="mt-3">{more}</div>}
+        <a href="/safety#parents" className="inline-block text-[13px] underline mt-3" data-testid="parent-safety-page">מי רואה מה בדוכן, ומה עושים אם קרה משהו</a>
       </details>
     </section>
   );
