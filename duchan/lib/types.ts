@@ -47,7 +47,7 @@ export interface Store {
   shipping_note: string | null;
   shipping_price: number | null;
   /** איסוף עצמי (0082). null/true = יש, false = רק משלוח */
-  /** מופיע בחיפוש דוכנים לפי שם (0084). null = לא */
+  /** מופיע בחיפוש דוכנים לפי שם (0085). null = כן, false = כיבו */
   searchable?: boolean | null;
   pickup?: boolean | null;
   /** איפה אוספים. לא יוצא בדף הציבורי */

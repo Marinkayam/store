@@ -1,6 +1,6 @@
 // E2E: חיפוש דוכנים לפי שם (0084), ומונה הכניסות לאתר (0083).
-//   1. דוכן שלא הדליק לא נמצא, גם אם מחפשים את השם המדויק שלו.
-//   2. מדליקים רק אחרי סימון שההורים יודעים. ואז מוצאים, ונכנסים לדוכן.
+//   1. כל דוכן פתוח נמצא לפי השם, אבל רק כשמחפשים: בלי חיפוש אין רשימה.
+//   2. כל דוכן יכול לכבות, ולהדליק שוב.
 //   3. בתוצאות אין טלפון, עיר או כתובת, והדף noindex. דוכן סגור או מושהה לא נמצא.
 //   4. כניסה מגוגל נספרת פעם אחת ללשונית, ומי שהתחילו לבנות נזקפים לגוגל. החמ"ל מראה את זה.
 import { chromium } from "playwright";
@@ -16,23 +16,18 @@ await db.query("update stores set display_name=$2, searchable=null where id=$1",
 const find = async (q) => (await fetch(`${BASE}/find?q=${encodeURIComponent(q)}`)).text();
 const has = (h) => h.includes('data-testid="find-result"') && h.includes(NAME);
 
-let h = await find(NAME);
-check("דוכן שלא הדליק: לא נמצא", !has(h) && h.includes("לא מצאנו דוכן כזה"));
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
+const empty = await (await fetch(`${BASE}/find`)).text();
+check("בלי חיפוש: אין רשימה של דוכנים", !empty.includes("find-result") && !empty.includes(NAME));
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
 await p.goto(`${BASE}/login`); await verifyPhone(p, "0" + me.phone.slice(3)); await p.waitForURL(/dashboard/, { timeout: 20000 });
 await p.evaluate(() => { localStorage.setItem("duchan-updates-quiet", String(Date.now() + 9e8)); localStorage.setItem("duchan-cookies-ok", "1"); });
-const noParents = await p.evaluate(async (id) => (await fetch("/api/stores/searchable", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storeId: id, on: true }) })).status, me.id);
-check("בלי סימון ההורים: השרת מסרב", noParents === 400);
 await p.goto(`${BASE}/dashboard/settings#share`);
 await p.waitForSelector("[data-testid=searchable-switch]", { timeout: 20000 });
-await p.click("[data-testid=searchable-switch]");
-check("כפתור ההדלקה נעול עד שמסמנים", await p.locator("[data-testid=searchable-on]").isDisabled());
+check("דלוק כברירת מחדל, גם לדוכן ותיק", (await p.getAttribute("[data-testid=searchable-switch]", "aria-checked")) === "true");
 if (SHOTS) await p.locator("[data-testid=searchable]").screenshot({ path: `${SHOTS}/switch.png` });
-await p.check("[data-testid=searchable-parents]"); await p.click("[data-testid=searchable-on]");
-await p.waitForFunction(() => document.querySelector("[data-testid=searchable-switch]")?.getAttribute("aria-checked") === "true", null, { timeout: 15000 }).catch(() => {});
-check("נדלק ונשמר", (await db.query("select searchable from stores where id=$1", [me.id])).rows[0].searchable === true);
 
+let h;
 for (const q of [NAME, "זברה", "מתוקה זברה", "בדיקה"]) check(`מוצאים לפי "${q}"`, has(await find(q)));
 h = await find("זברה");
 check("אות אחת: לא מחזיר רשימה", !has(await find("ז")));
@@ -54,7 +49,10 @@ await db.query("update stores set status='active', activated_at=null where id=$1
 check("דוכן שעוד לא נפתח: לא נמצא", !has(await find("זברה")));
 await db.query("update stores set activated_at=$2 where id=$1", [me.id, me.activated_at]);
 await p.click("[data-testid=searchable-switch]"); await p.waitForTimeout(1500);
-check("מכבים, ולא נמצא יותר", !has(await find("זברה")));
+h = await find("זברה");
+check("מכבים, ולא נמצא יותר", !has(h) && h.includes("לא מצאנו דוכן כזה") && (await db.query("select searchable from stores where id=$1", [me.id])).rows[0].searchable === false);
+await p.click("[data-testid=searchable-switch]"); await p.waitForTimeout(1500);
+check("מדליקים, ושוב נמצא", has(await find("זברה")));
 
 // ── מונה הכניסות ──
 await db.query("delete from site_stats");

@@ -23,11 +23,11 @@ export const MAX_CARDS = 4;
 
 export const UPDATES: Update[] = [
   {
-    id: "search", at: "2026-12-26T18:30:00Z", art: "search",
-    title: "שימצאו אתכם לפי השם",
-    what: "חברים כותבים את שם הדוכן באתר duchan.app, ומוצאים אתכם. זה כבוי עד שמדליקים.",
-    why: "כי לא תמיד הלינק נמצא ליד.",
-    where: ["הדוכן שלי", "לשתף את הדוכן", "שימצאו אותנו בחיפוש"], href: "/dashboard/settings#share",
+    id: "search-all", at: "2026-12-26T17:45:00Z", art: "search",
+    title: "מוצאים אתכם לפי השם",
+    what: "חברים כותבים את שם הדוכן באתר duchan.app, והדוכן שלכם מופיע. רק כשמחפשים. ספרו גם להורים.",
+    why: "כדי שיגיעו אליכם גם בלי הלינק.",
+    where: ["הדוכן שלי", "לשתף את הדוכן", "שם אפשר גם לכבות"], href: "/dashboard/settings#share",
   },
   {
     id: "delivery", at: "2026-12-25T11:30:00Z", art: "delivery",

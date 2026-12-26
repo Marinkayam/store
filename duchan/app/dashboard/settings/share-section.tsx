@@ -160,7 +160,7 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
           לא מקופלת ב"עוד דרכים לשתף" */}
       <TikTokEntry />
 
-      <SearchableRow storeId={store.id} initial={store.searchable === true} onToast={onToast} />
+      <SearchableRow storeId={store.id} initial={store.searchable !== false} onToast={onToast} />
 
       {/* כל השאר — למי שרוצה */}
       <details className="border-t border-[var(--line)] group" data-testid="share-more">
