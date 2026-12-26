@@ -35,6 +35,7 @@ const BACKUP: Record<string, string[]> = {
   kupa_purchases: ["store_id", "item_key"],
   kupa_solved: ["store_id", "riddle_id"],
   store_views: ["store_id", "day"],
+  site_stats: ["day", "page", "source", "kind"],
   store_stats: ["store_id", "day", "hour", "source"],
   product_stats: ["store_id", "product_id", "day"],
   store_push_subscriptions: ["id"],

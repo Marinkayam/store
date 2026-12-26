@@ -5,11 +5,14 @@
 //   4. הכל נשאר ב"הדוכן שלי" ← "מה חדש בדוכן".
 import { chromium } from "playwright";
 import pg from "pg";
+import fs from "fs";
 import { verifyPhone } from "./sms-helper.mjs";
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777", SHOTS = process.env.SHOTS;
 const db = new pg.Pool({ host: "/tmp", port: 5433, user: "postgres", database: "duchan" });
 let pass = 0, total = 0;
 const check = (n, ok, d = "") => { total++; if (ok) pass++; console.log(`${ok ? "PASS" : "FAIL"}: ${n}${d ? " | " + d : ""}`); };
+// הפריטים עצמם מהקוד, כדי שעדכון חדש לא ישבור את הבדיקה
+const ITEMS = [...fs.readFileSync(new URL("../../../lib/updates.ts", import.meta.url), "utf8").matchAll(/id: "([a-z-]+)", at:[^\n]*\n[\s\S]*?href: "([^"]+)"/g)].map((m) => ({ id: m[1], href: m[2] }));
 const POP = "[data-testid=updates-popup]";
 const { rows: people } = await db.query("select pa.phone, s.id, s.created_at from phone_accounts pa join stores s on s.owner_id=pa.user_id where pa.phone not in (select phone from admin_phones) and (select count(*) from stores x where x.owner_id=pa.user_id)=1 order by s.created_at limit 2");
 const [me, other] = people;
@@ -43,7 +46,7 @@ for (let i = 0; i < 8; i++) {
   await p.click("[data-testid=updates-next]");
   if (last) break;
 }
-check("לכל היותר 4 כרטיסים, החדש ראשון", seen.length === 4 && seen[0] === "delivery" && new Set(seen).size === 4, seen.join(","));
+check("לכל היותר 4 כרטיסים, החדש ראשון", seen.join() === ITEMS.slice(0, 4).map((u) => u.id).join(), seen.join(","));
 check("'הבנתי' סוגר", (await p.locator(POP).count()) === 0);
 await p.waitForTimeout(800);
 await p.reload();
@@ -60,12 +63,12 @@ check("'דילוג' סוגר הכל", (await p.locator(POP).count()) === 0);
 await p.goto(`${BASE}/dashboard?news=1`);
 await popup(p);
 await p.click("[data-testid=updates-go]");
-await p.waitForURL(/settings#shipping/, { timeout: 15000 });
-check("'להראות לי איפה' לוקח למשלוח ואיסוף", await p.waitForSelector("[data-testid=pickup-choice]", { timeout: 15000 }).then(() => true, () => false));
+check("'להראות לי איפה' לוקח למסך של השינוי", await p.waitForURL((u) => u.href.endsWith(ITEMS[0].href), { timeout: 15000 }).then(() => true, () => false), ITEMS[0].href);
+if (ITEMS[0].id === "search") check("ושם רואים את 'שימצאו אותנו בחיפוש'", await p.waitForSelector("[data-testid=searchable]", { timeout: 15000 }).then(() => true, () => false));
 await p.goto(`${BASE}/dashboard/settings`);
 await p.click("[data-testid=settings-news-link]");
 await p.waitForSelector("[data-testid=news-page]");
-check("'מה חדש בדוכן': כל השינויים", (await p.locator("[data-testid=news-page] li").count()) === 5);
+check("'מה חדש בדוכן': כל השינויים", (await p.locator("[data-testid=news-page] li").count()) === ITEMS.length, String(ITEMS.length));
 if (SHOTS) { await p.waitForTimeout(900); await p.screenshot({ path: `${SHOTS}/u9-page.png` }); }
 await p.context().close();
 

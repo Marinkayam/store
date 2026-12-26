@@ -16,12 +16,19 @@
  *
  * בחלון קופצים לכל היותר MAX_CARDS. כל השאר ב"הדוכן שלי" ← "מה חדש בדוכן".
  */
-export type UpdateArt = "delivery" | "pin" | "word" | "stickers" | "photos";
+export type UpdateArt = "delivery" | "pin" | "word" | "stickers" | "photos" | "search";
 export type Update = { id: string; at: string; title: string; what: string; why: string; where: string[]; href: string; art: UpdateArt };
 
 export const MAX_CARDS = 4;
 
 export const UPDATES: Update[] = [
+  {
+    id: "search", at: "2026-12-26T18:30:00Z", art: "search",
+    title: "שימצאו אתכם לפי השם",
+    what: "חברים כותבים את שם הדוכן באתר duchan.app, ומוצאים אתכם. זה כבוי עד שמדליקים.",
+    why: "כי לא תמיד הלינק נמצא ליד.",
+    where: ["הדוכן שלי", "לשתף את הדוכן", "שימצאו אותנו בחיפוש"], href: "/dashboard/settings#share",
+  },
   {
     id: "delivery", at: "2026-12-25T11:30:00Z", art: "delivery",
     title: "משלוח ואיסוף, איך שבא לכם",

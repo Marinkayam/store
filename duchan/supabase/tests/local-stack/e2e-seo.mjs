@@ -44,6 +44,15 @@ check("/find?q=: noindex", robotsMeta(findQ.text).includes("noindex"));
 const find = await get("/find");
 check("/find בלי חיפוש: גלוי", !robotsMeta(find.text).includes("noindex"));
 
+const gl = await get("/guides");
+const guides = [...new Set([...gl.text.matchAll(/href="(\/guides\/[a-z-]+)"/g)].map((m) => m[1]))];
+check("מדריכים: 5 מדריכים, וכולם במפת האתר", guides.length === 5 && guides.every((u) => urls.includes(u)), guides.join(" "));
+for (const u of guides) {
+  const g = await get(u), title = (g.text.match(/<title>([^<]*)/) ?? [])[1] ?? "", desc = (g.text.match(/<meta name="description" content="([^"]*)"/) ?? [])[1] ?? "";
+  check(`${u}: כותרת עד 65, תיאור 70 עד 165, canonical, h1 אחד, Article`, g.status === 200 && title.length <= 65 && desc.length >= 70 && desc.length <= 165 && new RegExp(`rel="canonical" href="[^"]*${u}"`).test(g.text) && (g.text.match(/<h1/g) ?? []).length === 1 && g.text.includes('"@type":"Article"') && !robotsMeta(g.text).includes("noindex"), `${title.length}/${desc.length}`);
+}
+check("מדריך שלא קיים: 404", (await get("/guides/nope")).status === 404);
+check("ויש קישור למדריכים בתחתית דף הבית", home.text.includes('href="/guides"'));
 await db.end();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} עברו`);

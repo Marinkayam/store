@@ -165,7 +165,7 @@ export default function Landing() {
       {/* מרינה, 12.2026: בטיקטוק הלינק לא לחיץ. מי שראה דוכן בסרטון מגיע לכאן
           וכותב את מילת הקוד (lib/store-code.ts). */}
       <section className="w-full max-w-sm border-t border-[var(--line)] pt-4 flex flex-col items-center gap-2" data-testid="home-find">
-        <p className="t-small text-[var(--muted)]">ראיתם דוכן בטיקטוק? כתבו את מילת הקוד שלו</p>
+        <p className="t-small text-[var(--muted)]">מחפשים דוכן? כתבו שם או מילת קוד</p>
         <FindForm compact />
       </section>
 

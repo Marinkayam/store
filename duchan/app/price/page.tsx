@@ -6,7 +6,8 @@ import BackBar from "./back-bar";
 import StallHero from "@/app/stall-hero";
 
 export const metadata: Metadata = {
-  title: "מה מקבלים בדוכן",
+  title: "כמה עולה דוכן ומה מקבלים? · תשלום אחד, בלי עמלה · duchan.app",
+  alternates: { canonical: "/price" },
   description: "דוכן אמיתי, לינק לשיתוף, משחק עם מטבעות וחידות, וכל מה שצריך כדי למכור, בתשלום אחד.",
 };
 

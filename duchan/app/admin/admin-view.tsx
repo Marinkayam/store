@@ -23,6 +23,7 @@ import NoSmsLogin from "./no-sms-login";
 import LoginFlow from "./login-flow";
 import AdminPush from "./admin-push";
 import AdminStats from "./admin-stats";
+import SiteStats from "./site-stats";
 import AdminCities from "./admin-cities";
 import Icon from "@/app/icons";
 import { SQUISH_OPEN } from "@/lib/squish-open";
@@ -565,6 +566,7 @@ function SchemaWarning() {
             {/* צפיות: מקום אחד, עם בחירת טווח וחלוקה לדוכנים. קודם הן הופיעו
                 גם כמספר "כניסות · 7 ימים" וגם כרשימת "הכי נצפות השבוע". */}
             <AdminStats />
+            <SiteStats />
             {totals && (
               <div className="grid grid-cols-2 gap-2" data-testid="admin-kpis">
                 <Stat label="דוכנים באוויר" value={totals.live} sub={`${totals.drafts} טיוטות`} />
