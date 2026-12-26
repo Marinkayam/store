@@ -1264,6 +1264,8 @@ export default function StoreView({
             נבנה בדוכן
           </a>
           {" · "}
+          <a href="/find" className="underline" data-testid="stall-find">חיפוש דוכנים</a>
+          {" · "}
           <a href="/terms" className="underline">תנאים</a>
         </p>
       </div>

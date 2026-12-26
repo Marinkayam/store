@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { SHARE_TEXTS, inviteText, type ShareContext } from "@/lib/share-texts";
 import type { Store } from "@/lib/types";
 import TikTokEntry from "../tiktok/entry";
+import SearchableRow from "./searchable-row";
 import Chevron from "@/app/chevron";
 import { storePath } from "@/lib/short-link";
 import GiftBagsArt from "@/app/gift-bags-art";
@@ -158,6 +159,8 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
       {/* מרינה, 12.2026: מילת הקוד לטיקטוק חייבת להיות קלה למצוא, אז הכניסה
           לא מקופלת ב"עוד דרכים לשתף" */}
       <TikTokEntry />
+
+      <SearchableRow storeId={store.id} initial={store.searchable === true} onToast={onToast} />
 
       {/* כל השאר — למי שרוצה */}
       <details className="border-t border-[var(--line)] group" data-testid="share-more">

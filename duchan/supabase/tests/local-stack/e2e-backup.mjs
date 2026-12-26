@@ -55,6 +55,7 @@ const SAMPLE = {
 /* ערכים שהסכמה דורשת ואי אפשר לנחש מהסוג (אילוצי check) */
 const OTHER_USER = "(select id from auth.users order by id desc limit 1)";
 const OVERRIDE = {
+  site_stats: { kind: "'visit'" },
   coupons: { kind: "'percent'", code: "'BACKUP10'", value: "10", created_by: "'store'" },
   squish_connections: { connected_user_id: OTHER_USER },
   squish_blocks: { blocked_user_id: OTHER_USER },

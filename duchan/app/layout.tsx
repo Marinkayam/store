@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import SiteBeacon from "@/app/site-beacon";
+import { BUILD_PAGE, SITE_PAGES } from "@/lib/site-pages";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 import A11yMenu, { A11Y_BOOT } from "./a11y-menu";
@@ -58,6 +60,8 @@ export const viewport: Viewport = {
   colorScheme: "only light",
 };
 
+const SITE_PATHS = Object.keys(SITE_PAGES);
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="he" dir="rtl">
@@ -94,6 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             מדומיין זר. האירועים נשלחים דרך lib/squish-analytics.ts, שמסנן
             כל מה שאינו ברשימה לבנה. */}
         <Analytics />
+        <SiteBeacon pages={SITE_PATHS} build={BUILD_PAGE} />
       </body>
     </html>
   );

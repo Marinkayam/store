@@ -41,3 +41,12 @@ duhan · dukhan · duchen · duchn · dchan · duchna · ducahn · duhcan · doc
 
 ## דומיינים לבדוק
 דוכן.app (xn--7dbesq.app) · dukhan.app · duhan.app · doochan.app · duchanapp.com. תפוסים: duchan.co.il, דוכן.co.il. דומיין שנקנה מחברים ב-Vercel ← Domains ← Redirect to duchan.app; הרשימה ב-`lib/site.ts` (`ALT_HOSTS`) מפנה גם בלי זה.
+
+## איזה מדריך עונה על מה (duchan.app/guides)
+| מדריך | חיפושים |
+|---|---|
+| /guides/what-to-sell | מה ילדים יכולים למכור · רעיונות למכירה לילדים · מה למכור בחופש · מה למכור בפורים |
+| /guides/sell-squishies | איך למכור סקווישים · סקווישים למכירה · כמה עולה סקוויש משומש |
+| /guides/set-a-price | איך קובעים מחיר · כמה לבקש על צמיד · איך מחשבים רווח לילדים |
+| /guides/kids-business | איך פותחים עסק לילדים · עסק בגיל 12 · לפתוח חנות בגיל 11 |
+| /guides/for-parents | חינוך פיננסי לילדים · יזמות לילדים · הילד רוצה למכור באינטרנט |
