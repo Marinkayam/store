@@ -318,3 +318,52 @@ def bracelet(R=.27, seed=1, cols=("#b89ac8", "#f3c9d3", "#f2c94c", "#8ec5c0", "#
         a = 2 * math.pi * i / n; rr = R * (1 + .045 * math.sin(2 * a + .7)); r = math.pi * R / n * .985
         sphere("bead", r, (rr * math.cos(a), rr * math.sin(a), r), (1, 1, .92), ms[(i * 5 + (i // 6)) % len(ms)] if i % 4 else ms[4], root, 28)
     return root
+
+def butter(tex, L=.80):
+    """סקוויש חמאה: חפיסה צהובה רכה עם הדפס כחול (butter.png מ-butter_label.mjs)"""
+    root = empty("butter"); k = L / .80; W, H = .235 * k, .225 * k; n = 40
+    o = box("butterb", (L, W, H), (0, 0, 0), m_foam("butter", "#efc22c", "#f7d44c", .28, .5, .08), .045 * k, 6, root); o.data.transform(Matrix.Translation((0, 0, H / 2)))
+    plane("butterp", L * .90, L * .90 * .26, m_decal("butterp", f"{tex}/butter.png", .55), root, (0, -W / 2 - .0012, H * .50)); return root
+
+def cookies(R=.36, seed=2):
+    """צלחת עוגיות שוקולד צ'יפס. הילדים של root.cks הם העוגיות עצמן"""
+    root = empty("cookies"); rng = np.random.default_rng(seed)
+    lathe("plate", [(0, .012), (R * .62, .012), (R * .70, .018), (R * .98, .050), (R, .054), (R, .046), (R * .72, .004), (R * .62, 0), (0, 0)], N("plate").set(Base_Color=hexc("#f3ece2"), Roughness=.22, Coat_Weight=.5).m, parent=root).modifiers.new("s", "SUBSURF").render_levels = 1
+    m = N("dough"); v = m.coords(); m.l(m.ramp(m.noise(v, 7, 5, .6), [(.28, "#a9692c"), (.5, "#cf9048"), (.74, "#e6b36c")]), m.p.inputs["Base Color"]); m.set(Roughness=.72, Subsurface_Weight=.12, Subsurface_Scale=.02); m.bump(m.noise(v, 26, 6, .65), .55, .012)
+    ch = N("choc").set(Base_Color=hexc("#3a1d10"), Roughness=.34, Coat_Weight=.25).m; root["n"] = 0; r = R * .46; L = []
+    spots = [(-.42, -.30, 0, 0), (.44, -.26, 0, 0), (.02, .44, 0, 0), (-.03, -.06, 1, .10), (.24, .12, 2, -.16)]
+    for i, (x, y, lv, tl) in enumerate(spots):
+        c = empty("ck", (x * R, y * R, .020 + lv * r * .36)); c.parent = root; c.rotation_euler = (tl, tl * .6, i * 1.3); N1, N2 = 72, 26; P = []
+        for j in range(N2 + 1):
+            u = j / N2; rr = r * math.sin(math.pi * min(1, u * 1.0)) ** .42 if 0 < u < 1 else 0; z = r * .34 * (1 - math.cos(math.pi * u)) / 2
+            for q in range(N1):
+                a = 2 * math.pi * q / N1; w = 1 + .045 * math.sin(3 * a + i) + .025 * math.sin(7 * a + 2 * i); z2 = z * (1 + (.10 * math.sin(5 * a + i) * math.sin(math.pi * u) if u > .5 else 0)); P.append((rr * w * math.cos(a), rr * w * math.sin(a), z2))
+        fs = [(j * N1 + q, j * N1 + (q + 1) % N1, (j + 1) * N1 + (q + 1) % N1, (j + 1) * N1 + q) for j in range(N2) for q in range(N1)]; mesh("cookie", P, fs, m.m, True, c)
+        for q in range(11):
+            a = q * 2.4 + i; d = r * .80 * math.sqrt((q + .5) / 11); h = r * .34 * (1 - .30 * (d / r) ** 3)
+            o = sphere("chip", r * rng.uniform(.10, .155), (d * math.cos(a), d * math.sin(a), h - r * .02), (1, rng.uniform(.75, 1), .72), ch, c, 16); o.rotation_euler = (rng.uniform(-.4, .4), rng.uniform(-.4, .4), a)
+        L.append(c)
+    return root, L
+
+def challah(L=.95):
+    """חלה קלועה על קרש, עם שומשום"""
+    root = empty("challah"); k = L / .95; box("board", (L * 1.16, .46 * k, .035 * k), (0, 0, .0175 * k), m_wood("boardw", "#d8ab78", "#b98350", "#8a5a34", "x", 1.6, .5), .012 * k, 3, root)
+    bd = empty("bread", (0, 0, .035 * k)); bd.parent = root; balls = []; n = 120; T_ = 2.35
+    for s in range(3):
+        for i in range(n):
+            u = i / (n - 1); p = 2 * math.pi * (T_ * u + s / 3); e = math.sin(math.pi * (.06 + .88 * u)) ** .62
+            balls.append((((u - .5) * L * .92, .118 * k * e * math.sin(p), k * (.098 * e + .050 * e * math.sin(2 * p) + .01)), .076 * k * (.42 + .58 * e)))
+    vs, fs = [], []
+    for (x, y, z), r in balls:                                 # כדורים צפופים לאורך כל גדיל, מאוחדים לעור אחד
+        o = len(vs); a, b = 18, 9
+        vs += [(x + r * math.sin(math.pi * j / b) * math.cos(2 * math.pi * i / a), y + r * math.sin(math.pi * j / b) * math.sin(2 * math.pi * i / a), z + r * .92 * math.cos(math.pi * j / b)) for j in range(b + 1) for i in range(a)]
+        fs += [(o + j * a + i, o + (j + 1) * a + i, o + (j + 1) * a + (i + 1) % a, o + j * a + (i + 1) % a) for j in range(b) for i in range(a)]
+    m = N("crust"); v = m.coords(); g = m.n("NewGeometry"); xyz = m.n("SeparateXYZ"); m.l(g.outputs["Normal"], xyz.inputs[0]); mx = m.n("Math", operation="MULTIPLY_ADD"); m.l(xyz.outputs[2], mx.inputs[0]); mx.inputs[1].default_value = .42; mx.inputs[2].default_value = .28
+    ad = m.n("Math", operation="MULTIPLY_ADD"); m.l(m.noise(v, 6, 5, .6), ad.inputs[0]); ad.inputs[1].default_value = .42; m.l(mx.outputs[0], ad.inputs[2])
+    m.l(m.ramp(ad.outputs[0], [(.22, "#edc27c"), (.48, "#cf8436"), (.80, "#8f4614")]), m.p.inputs["Base Color"]); m.set(Roughness=.36, Coat_Weight=.45, Coat_Roughness=.22, Subsurface_Weight=.10, Subsurface_Scale=.02); m.bump(m.noise(v, 40, 5, .6), .16, .004)
+    o = mesh("braid", vs, fs, m.m); a = o.modifiers.new("r", "REMESH"); a.mode = "VOXEL"; a.voxel_size = .0085 * k; a.use_smooth_shade = True; b = o.modifiers.new("s", "SMOOTH"); b.factor = .5; b.iterations = 4; apply_mods(o); o.parent = bd
+    sm = m_plain("sesame", "#f6e3b8", .5); rng = random.Random(4); tree = o.data; pts = [(q.co.copy(), q.normal.copy()) for q in tree.vertices if q.normal.z > .55 and q.co.z > .10 * k]
+    base = sphere("ses", .0105 * k, (0, 0, 0), (.62, 1, .42), sm, bd, 10); base.hide_render = True
+    for co, nv in rng.sample(pts, min(150, len(pts))):
+        q = link(bpy.data.objects.new("ses", base.data), bd); q.scale = base.scale; q.location = co + nv * .002; q.rotation_euler = nv.to_track_quat("Z", "Y").to_euler(); q.rotation_euler.rotate_axis("Z", rng.uniform(0, 6))
+    return root
