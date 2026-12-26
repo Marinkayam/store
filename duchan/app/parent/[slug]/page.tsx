@@ -26,7 +26,7 @@ export default async function ParentPage({
   const { t } = await searchParams;
   const { data: store } = await supabaseAdmin()
     .from("stores")
-    .select("id, slug, display_name, activated_at, payment_claimed_at")
+    .select("id, slug, display_name, activated_at, payment_claimed_at, contact_phone")
     .eq("slug", slug)
     .maybeSingle();
   const valid = !!store && checkParentToken(store.id, t);
@@ -36,6 +36,8 @@ export default async function ParentPage({
       valid={valid}
       slug={slug}
       token={t ?? ""}
+      storeId={valid ? store!.id : ""}
+      needNumber={valid && !store!.contact_phone}
       name={valid ? store!.display_name : ""}
       state={!valid ? "invalid" : store!.activated_at ? "live" : store!.payment_claimed_at ? "pending" : "open"}
       storeHref={valid ? storePath(store!.slug) : "/"}

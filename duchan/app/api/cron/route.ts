@@ -30,6 +30,9 @@ const BACKUP: Record<string, string[]> = {
   orders: ["id"],
   coupons: ["id"],
   phone_accounts: ["phone"],
+  login_names: ["user_id"],
+  // מגובב, ועם מפתח השרת. בלי זה מי שנרשמו עם שם וסיסמה, בלי טלפון, לא ייכנסו אחרי שחזור
+  account_pins: ["user_id"],
   store_members: ["store_id", "user_id"],
   store_invites: ["id"],
   kupa_purchases: ["store_id", "item_key"],
@@ -73,7 +76,6 @@ const TABLES = Object.keys(BACKUP);
 const SKIPPED: Record<string, string> = {
   login_events: "יומן כניסות, נמחק אחרי 30 יום",
   phone_otps: "קודים חד-פעמיים שפג תוקפם",
-  account_pins: "קודים סודיים מגובבים; אחרי שחזור נכנסים בסמס ובוחרים חדש",
   login_links: "קישורי כניסה חד-פעמיים, נמחקים אחרי 90 יום",
   admin_alerts: "התראות תפעוליות, נמחקות אחרי 90 יום",
   store_presence: "מי בדוכן ברגע זה, מתיישן תוך דקות",

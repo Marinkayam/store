@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { normalizePhone } from "@/lib/phone";
 import { randomSlug } from "@/lib/slug";
 import { QUOTAS } from "@/lib/quotas";
 import { isLocalityId } from "@/lib/localities";
@@ -19,7 +18,6 @@ interface Body {
   coverPreset?: string;
   tagline?: string;
   theme?: string;
-  contactPhone?: string;
   age?: number;
   /** סמל יישוב מתוך רשימת היישובים (lib/localities.ts). אין טקסט חופשי. */
   cityId?: number;
@@ -71,10 +69,9 @@ export async function POST(req: NextRequest) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  const contactPhone = verified?.phone ?? normalizePhone(body.contactPhone ?? "");
-  if (!contactPhone) {
-    return NextResponse.json({ error: "צריך לאמת מספר טלפון קודם" }, { status: 400 });
-  }
+  /* בלי מספר (נרשמו עם שם וסיסמה): נשמר ריק, והדוכן לא נפתח להזמנות עד
+     שמוסיפים ומאמתים מספר. לא לוקחים מספר מגוף הבקשה. */
+  const contactPhone = (verified?.phone as string | undefined) ?? "";
 
   // המכסה עברה מאימייל לטלפון: אפשר להמציא כתובת מייל, קשה יותר להשיג מספר נוסף.
   // נספרים דוכנים שהמשתמש/ת *ראש* שלהם (חשבון = מספר מאומת אחד). לא לפי
@@ -86,7 +83,7 @@ export async function POST(req: NextRequest) {
     .eq("owner_id", user.id);
   if ((count ?? 0) >= QUOTAS.storesPerParentEmail) {
     return NextResponse.json(
-      { error: `אפשר לפתוח עד ${QUOTAS.storesPerParentEmail} דוכנים למספר אחד` },
+      { error: `אפשר לפתוח עד ${QUOTAS.storesPerParentEmail} דוכנים בחשבון אחד` },
       { status: 409 }
     );
   }
@@ -122,7 +119,7 @@ export async function POST(req: NextRequest) {
       ...(cityId ? { city_id: cityId } : {}),
       // נשמר רק אם יש כתובת אמיתית. בכניסה בסמס אין כזו, והכתובת הפנימית
       // @phone.duchan.app היא לא מייל שמישהי קוראת — אין טעם לשמור אותה.
-      parent_email: user.email?.endsWith("@phone.duchan.app") ? null : user.email?.toLowerCase() ?? null,
+      parent_email: /@(phone|stall)\.duchan\.app$/.test(user.email ?? "") ? null : user.email?.toLowerCase() ?? null,
       referred_by: referredBy,
       referral_source: referredBy ? "store" : "direct",
     };

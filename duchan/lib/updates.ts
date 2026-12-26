@@ -41,7 +41,7 @@ export const UPDATES: Update[] = [
     title: "נכנסים עם קוד סודי",
     what: "בוחרים 4 ספרות, ובפעם הבאה נכנסים איתן.",
     why: "כי ההודעה עם הקוד לא תמיד מגיעה.",
-    where: ["הדוכן שלי", "קוד סודי"], href: "/pin?next=/dashboard",
+    where: ["הדוכן שלי", "סיסמה וכניסה"], href: "/pin?next=/dashboard",
   },
   {
     id: "word", at: "2026-12-22T12:00:00Z", art: "word",

@@ -235,7 +235,8 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
      "קיבלנו, בודקים" לבד לא אמר מה קיבלנו ומה קורה עכשיו — לקוחה לא ידעה אם
      בכלל שילמה. אז זה מסלול של שלושה שלבים, עם מה שסומן (סכום, איך, מתי),
      מה קורה עכשיו (אנחנו בודקים, לא צריך לעשות כלום), ומה יקרה אחר כך. */
-  const wrongNumber = waOwner(`היי! המספר שרשום בדוכן "${store.display_name}" (${store.slug}) לא נכון. אפשר להחליף אותו?`);
+  const needNumber = !store.contact_phone || !!toVerify;
+  const numberDone = (phone: string) => { setToVerify(null); setStore((cur) => (cur ? { ...cur, contact_phone: phone } : cur)); };
   if (store.payment_claimed_at) {
     const methodLabel = METHODS.find((m) => m.key === store.payment_method)?.label ?? "דרך אחרת";
     const when = new Date(store.payment_claimed_at).toLocaleString("he-IL", {
@@ -258,15 +259,14 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
           <PaymentWait />
         </div>
 
-        {toVerify && (
+        {needNumber && (
           <section className="mt-6 pt-4 border-t border-[var(--line)]" data-testid="step-verify">
-            <div className="text-[16px] font-bold">נשאר לכם דבר אחד: לאמת את המספר</div>
-            <VerifyNumber phone={toVerify} helpHref={wrongNumber} onDone={() => setToVerify(null)} />
+            <VerifyNumber storeId={store.id} phone={toVerify} onDone={numberDone} />
           </section>
         )}
 
         <div className="mt-6 bg-white border border-[var(--line)] p-4" data-testid="payment-steps">
-          <div className="text-[14px] font-bold">{toVerify ? "ואז מחכים" : "לא צריך לעשות כלום"}</div>
+          <div className="text-[14px] font-bold">{needNumber ? "ואז מחכים" : "לא צריך לעשות כלום"}</div>
           <p className="text-[12.5px] text-[var(--muted)] leading-relaxed mt-0.5">
             לרוב זה לוקח כמה שעות. כשנאשר, המסך הזה יתחלף לבד. לא צריך לשלם שוב.
           </p>
@@ -357,7 +357,6 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
      2. פותחים את הדוכן: ₪X בביט, ואז "שילמנו". נפתח רק אחרי צעד 1.
      מה שירד: המחיר הגדול, "מה נפתח לכם", "תוך כמה מכירות זה חוזר", פרטי
      המשלחת וההערה להעתקה. ההסבר המלא נמצא בלינק להורים. */
-  const first = toVerify ? 2 : 1;
   return (
     <Shell>
       <div className="text-center">
@@ -368,26 +367,19 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
         </p>
       </div>
 
-      {toVerify && (
-        <section className="mt-6 pt-4 pb-2 border-t border-[var(--line)]" data-testid="step-verify">
-          <StepTitle n={1}>מאמתים את המספר</StepTitle>
-          <VerifyNumber phone={toVerify} helpHref={wrongNumber} onDone={() => setToVerify(null)} />
-        </section>
-      )}
-
       {/* צעד 1: בחירה אחת מתוך שתיים, בשני כפתורים. מרינה, 17.12.2026: "יש
           בעיה עם 1, שזה גדול ולא ברור" (תיבת סימון, קו, הסבר וכפתור ירוק,
           הכול יחד). אחרי שההורים מסכימים הצעד מצטמצם לשורה אחת עם ✓. */}
       {consentOn ? (
         <section className="mt-6 pt-3 pb-3 border-y border-[var(--line)] flex items-center justify-between gap-3" data-testid="step-consent">
-          <StepTitle n={first} done>ההורים מסכימים</StepTitle>
+          <StepTitle n={1} done>ההורים מסכימים</StepTitle>
           <button onClick={() => toggleConsent(false)} className="text-[12.5px] underline text-[var(--muted)] min-h-10" data-testid="consent-undo">
             ביטול
           </button>
         </section>
       ) : (
         <section className="mt-6 pt-4 pb-5 border-t border-[var(--line)]" data-testid="step-consent">
-          <StepTitle n={first}>ההורים מסכימים שיש לי דוכן</StepTitle>
+          <StepTitle n={1}>ההורים מסכימים שיש לי דוכן</StepTitle>
           <div className="grid grid-cols-2 gap-2 mt-3">
             <button
               onClick={() => toggleConsent(true)}
@@ -411,18 +403,26 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
         </section>
       )}
 
+      {/* צעד 2, רק למי שעוד אין מספר: מוסיפים אותו כשההורים כבר לידם */}
+      {needNumber && (
+        <section className="pt-4 pb-4 border-t border-[var(--line)]" data-testid="step-verify">
+          <StepTitle n={2} muted={!consentOn}>לאיזה מספר יכתבו הקונים?</StepTitle>
+          {consentOn && <div className="mt-2"><VerifyNumber bare storeId={store.id} phone={toVerify} onDone={numberDone} /></div>}
+        </section>
+      )}
+
       <section
         className="pt-4 pb-2 border-t border-[var(--line)]"
         data-testid="parent-stage"
       >
-        <StepTitle n={first + 1} muted={!consentOn}>
+        <StepTitle n={needNumber ? 3 : 2} muted={!consentOn || needNumber}>
           פותחים את הדוכן: <span data-testid="activation-price">₪{price}</span>, פעם אחת
         </StepTitle>
         {TEAM_FUND.active && (
           <p className="text-[13px] text-[var(--muted)] mt-1" data-testid="activation-donation">כל הכסף הולך לתרומה.</p>
         )}
-        {!consentOn ? (
-          <p className="text-[13px] text-[var(--muted)] mt-2">אחרי שההורים מסכימים.</p>
+        {!consentOn || needNumber ? (
+          <p className="text-[13px] text-[var(--muted)] mt-2">{consentOn ? "אחרי שמוסיפים מספר." : "אחרי שההורים מסכימים."}</p>
         ) : (
           <>
             <a

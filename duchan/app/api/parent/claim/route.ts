@@ -23,13 +23,14 @@ export async function POST(req: NextRequest) {
   const db = supabaseAdmin();
   const { data: store } = await db
     .from("stores")
-    .select("id, slug, display_name, activated_at, payment_claimed_at, parent_consent_at")
+    .select("id, slug, display_name, activated_at, payment_claimed_at, parent_consent_at, contact_phone")
     .eq("slug", slug)
     .maybeSingle();
   if (!store || !checkParentToken(store.id, body.t)) {
     return NextResponse.json({ error: "הלינק לא תקין. אפשר לבקש שישלחו אותו שוב" }, { status: 403 });
   }
   if (store.activated_at) return NextResponse.json({ ok: true, state: "live" });
+  if (!store.contact_phone) return NextResponse.json({ error: "קודם מוסיפים את המספר שהקונים יכתבו אליו" }, { status: 400 });
 
   const now = new Date().toISOString();
   const { error } = await db
