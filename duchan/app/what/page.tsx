@@ -68,30 +68,17 @@ export default function WhatIsPage() {
       bg: "#EDE4F5",
       /* מרינה, 17.12.2026: "מעצבים את הדוכן איך שבא לכם, ולעשות אנימציה של
          כל מיני דברים נחמדים שיש בעיצוב" */
-      title: "מעצבים את הדוכן איך שבא לכם",
-      line: "צבעים, רקעים, סגנונות ותמונה משלכם. ומוסיפים מוצרים מהטלפון, בכמה דקות.",
+      title: "מעצבים איך שבא לכם",
+      line: "צבעים, רקעים ותמונה משלכם. הכול מהטלפון, בכמה דקות.",
       art: <DesignShow />,
     },
     {
-      bg: "#E3F1E4",
-      title: "שולחים לינק לחברים",
-      line: "בוואטסאפ, בסטטוס או בכיתה. כל מי שנכנס רואה את הדוכן.",
-      art: <PhoneChat />,
-    },
-    {
+      /* היו כאן שלושה כרטיסים (לינק, הזמנה, מסירה). מרינה, 12.2026: "לזקק
+         טוב יותר את המסכים". הציור מראה את הסדר: פעמון, הזמנה, וואטסאפ. */
       bg: "#FFF1D6",
-      title: "דינג! הזמנה חדשה",
-      /* איך זה עובד באמת (מרינה: "לציין שההזמנה מגיעה לוואטסאפ? איך בעצם
-         זה עובד צריך לכתוב"): ההזמנה מגיעה ללשונית "הזמנות" באפליקציה, ומשם
-         מדברים עם הקונה בוואטסאפ */
-      line: "הקונה בוחר מוצרים ולוחץ \"שליחת ההזמנה\". ההזמנה מגיעה אליכם ללשונית \"הזמנות\", ומשם כותבים לקונה בוואטסאפ ומסכמים תשלום ומסירה.",
+      title: "דינג! חברים מזמינים",
+      line: "שולחים לינק לחברים, וההזמנות מגיעות אליכם. מסכמים בוואטסאפ, ומוסרים יחד עם הורה.",
       art: <OrderPing />,
-    },
-    {
-      bg: "#FCE4EC",
-      title: "מוסרים, ומקבלים את הכסף",
-      line: "הקונה משלם לכם בביט. מוסרים עם הורה או חבר, אף פעם לא לבד.",
-      art: <Handoff />,
     },
     {
       bg: "#F6F0E8",
@@ -218,8 +205,8 @@ export default function WhatIsPage() {
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[250px] h-[250px] rounded-full bg-white/55" aria-hidden />
           <div className="relative w-full flex justify-center [&>*]:max-h-[262px]">{s.art}</div>
         </div>
-        <h1 key={`t${i}`} className="what-in text-[32px] font-black leading-[1.15] mt-7">{s.title}</h1>
-        <div className="text-[17px] leading-relaxed mt-3 max-w-[19rem] text-[var(--ink)] opacity-85">{s.line}</div>
+        <h1 key={`t${i}`} className="what-in text-[32px] font-black leading-[1.15] mt-7 [text-wrap:balance]">{s.title}</h1>
+        <div className="text-[17px] leading-relaxed mt-3 max-w-[19rem] text-[var(--ink)] opacity-85 [text-wrap:pretty]">{s.line}</div>
       </button>
 
       <div className="relative z-10 w-full max-w-md mx-auto px-gutter pb-8 pt-2 flex flex-col gap-2">
@@ -318,25 +305,6 @@ function DesignShow() {
   );
 }
 
-function PhoneChat() {
-  return (
-    <div className="w-[180px] bg-[var(--ink)] p-2 pb-4" style={{ borderRadius: 26 }} aria-hidden>
-      <div className="bg-[#ECE5DD] p-3 flex flex-col gap-2 min-h-[200px] justify-end" style={{ borderRadius: 18 }}>
-        <div className="what-pop self-end bg-[#DCF8C6] px-2.5 py-1.5 text-[12px] text-right leading-snug" style={{ animationDelay: ".2s" }}>
-          תראו את הדוכן שלי!
-          <div className="text-[10.5px] text-[#2c7a3f] underline mt-0.5" dir="ltr">duchan.app/s/…</div>
-        </div>
-        <div className="what-pop self-start bg-white px-2.5 py-1.5 text-[12px]" style={{ animationDelay: ".9s" }}>
-          וואו! אני רוצה
-        </div>
-        <div className="what-pop self-start bg-white px-2.5 py-1.5 text-[12px]" style={{ animationDelay: "1.5s" }}>
-          גם אני!!
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function OrderPing() {
   return (
     <div className="flex flex-col items-center gap-3" aria-hidden>
@@ -358,30 +326,6 @@ function OrderPing() {
         היי! קיבלתי את ההזמנה. איך נוח לך לשלם?
       </div>
     </div>
-  );
-}
-
-function Handoff() {
-  return (
-    <svg viewBox="20 40 200 160" width="300" height="240" overflow="visible" aria-hidden>
-      {/* שקית עם מוצר עוברת מצד לצד */}
-      <g className="what-swing">
-        <rect x="88" y="70" width="64" height="70" rx="6" fill="#B39BD0" stroke="#3B3A36" strokeWidth="2.5" />
-        <path d="M104 70 q16 -26 32 0" fill="none" stroke="#3B3A36" strokeWidth="2.5" />
-        <circle cx="120" cy="105" r="13" fill="#F2C94C" stroke="#3B3A36" strokeWidth="2" />
-        <circle cx="115" cy="103" r="1.8" fill="#3B3A36" />
-        <circle cx="125" cy="103" r="1.8" fill="#3B3A36" />
-        <path d="M115 109 q5 4 10 0" stroke="#3B3A36" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      </g>
-      {/* מטבעות בדרך חזרה */}
-      {[0, 1, 2].map((n) => (
-        <g key={n} className="what-coin" style={{ animationDelay: `${n * 0.35}s` }}>
-          <circle cx={60 + n * 60} cy="168" r="11" fill="#F2C94C" stroke="#3B3A36" strokeWidth="2" />
-          <text x={60 + n * 60} y="172.5" textAnchor="middle" fontSize="12" fontWeight="700" fill="#3B3A36">₪</text>
-        </g>
-      ))}
-      <path d="M20 190 H220" stroke="#3B3A36" strokeWidth="2" strokeLinecap="round" opacity=".25" />
-    </svg>
   );
 }
 

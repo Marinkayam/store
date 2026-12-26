@@ -6,21 +6,23 @@ import { THEMES, themeOrDefault, type ThemeKey } from "@/lib/themes";
 import { squareImage, MediaError } from "@/lib/media";
 import { uploadBlob } from "@/lib/upload-client";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import PhoneVerify from "../phone-verify";
+import ProductStep from "./product-step";
+import SaveStep from "./save-step";
+import { clearDraft, readDraft, writeDraft } from "@/lib/draft-store";
 import Icon from "../icons";
 import HomeStall from "../home-stall";
 import HelpButton from "../help-button";
 import LegalLinks from "../legal-links";
-import { parsePrice, priceText, typedPrice } from "@/lib/money";
+import { parsePrice, priceText } from "@/lib/money";
 import { displayPhone } from "@/lib/phone";
 
-// חמישה מסכים, שאלה אחת בכל אחד: שם → מוצר ראשון → צבע → הורים → טלפון.
+// ארבעה מסכים, דבר אחד בכל אחד: שם → מוצר ראשון → צבע → שומרים (מספר וקוד סודי).
 //
 // הכל קורה לפני שמבקשים טלפון: הילד/ה רואה דוכן אמיתי עם המוצר שלו/ה,
 // ורק אז מחליט/ה אם למסור מספר. המוצר יושב בטיוטה ונוצר באמת אחרי
 // שהחשבון נפתח. תיאור, תמונת פרופיל ורקע — בהגדרות, אחר כך.
 
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4;
 
 /** מוצר שנוסף לפני שיש חשבון. התמונה יושבת כ-data URL בטיוטה ומועלית
  *  ל-R2 רק אחרי שהדוכן נוצר, כי לפני זה אין storeId לתלות בו קובץ. */
@@ -58,18 +60,20 @@ const EMPTY: Draft = {
   ref: null,
 };
 
-function loadDraft(): Draft {
-  try {
-    const raw = sessionStorage.getItem("duchan-draft");
-    if (raw) return { ...EMPTY, ...JSON.parse(raw) };
-  } catch {}
-  return EMPTY;
+/** resumed — חזרו לטיוטה מפעם קודמת, ולא התחילו עכשיו */
+function loadDraft(): { draft: Draft; resumed: boolean } {
+  let incoming: Partial<Draft> = {};
+  try { incoming = JSON.parse(sessionStorage.getItem("duchan-draft") ?? "{}"); } catch { /* אין אחסון */ }
+  const saved = readDraft<Draft>();
+  const base = incoming.displayName ? incoming : saved;
+  const draft = { ...EMPTY, ...base, ref: incoming.ref ?? base?.ref ?? null };
+  draft.step = Math.min(4, Math.max(1, draft.step)) as Step;
+  return { draft, resumed: !!base?.displayName };
 }
 
 /**
  * מד ההתקדמות ושורת החזרה — נצמד לראש המסך, לא צף באמצע.
- * משותף לארבעת מסכי הבנייה בלבד; מסך הטלפון לא נספר כ"עוד שלב",
- * הוא מה שקורה אחרי שכל השלושה נגמרו.
+ * משותף לארבעת המסכים.
  */
 function StepHeader({ step, onBack }: { step: 1 | 2 | 3 | 4; onBack: () => void }) {
   return (
@@ -108,9 +112,11 @@ export default function Onboarding() {
   const [created, setCreated] = useState<{ storeId: string; slug: string } | null>(null);
   /** מוצרים מהטיוטה שכבר נשמרו (לפי מקום), כדי שניסיון חוזר לא ישכפל אותם */
   const savedProducts = useRef(new Set<number>());
-  const productRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setDraft(loadDraft()), []);
+  const [resumed, setResumed] = useState<Step | null>(null);
+  useEffect(() => { const l = loadDraft(); setDraft(l.draft); setResumed(l.resumed ? l.draft.step : null); }, []);
+  const [savedPhone, setSavedPhone] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   /* מי שכבר מחוברת (למשל נכנסה בקישור מהחמ"ל כי הסמס לא הגיע אליה) לא
      צריכה קוד נוסף כדי לפתוח דוכן: המספר כבר אומת והסשן פתוח. בלי זה היא
      נתקעה בשלב האחרון מול קוד שלא מגיע (מרינה, 11.2026). */
@@ -123,15 +129,13 @@ export default function Onboarding() {
     });
   }, []);
   useEffect(() => {
-    if (draft && !result) sessionStorage.setItem("duchan-draft", JSON.stringify(draft));
+    if (draft && !result && draft.displayName) writeDraft(draft);
   }, [draft, result]);
 
   if (!draft) return null;
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d!, ...patch }));
   /** בהקמה יש מוצר אחד בלבד — הראשון. עוד מוצרים מוסיפים בדשבורד. */
   const first: DraftProduct = draft.products[0] ?? { name: "", price: "", imageData: null };
-  // 0 מותר: מוצר בחינם (מרינה, 11.2026). רק שדה ריק חוסם.
-  const productReady = !!first.name.trim() && parsePrice(first.price) !== null;
   const setFirst = (patch: Partial<DraftProduct>) =>
     setDraft((d) => {
       const cur = d!.products[0] ?? { name: "", price: "", imageData: null };
@@ -239,7 +243,7 @@ export default function Onboarding() {
         return;
       }
 
-      sessionStorage.removeItem("duchan-draft");
+      clearDraft();
       setResult({ slug: data.slug });
     } catch {
       setErr("אין חיבור לאינטרנט. אפשר לנסות שוב בעוד רגע.");
@@ -251,8 +255,7 @@ export default function Onboarding() {
   // הערכה שנבחרה, לצביעת התצוגה החיה של הדוכן
   const th = themeOrDefault(draft.theme);
 
-  // מסך הטלפון ומסך הסיום אינם חלק ממד ההתקדמות — הבנייה כבר נגמרה בהם
-  const barStep = !result && draft.step <= 4 ? (draft.step as 1 | 2 | 3 | 4) : null;
+  const barStep = result ? null : draft.step;
   const goBack = () =>
     draft.step === 1 ? (window.location.href = "/") : set({ step: (draft.step - 1) as Step });
 
@@ -262,12 +265,19 @@ export default function Onboarding() {
       {barStep && <StepHeader step={barStep} onBack={goBack} />}
 
       <main className="flex-1 w-full max-w-md mx-auto px-gutter pt-8 pb-0 flex flex-col gap-5">
-      {/* 1 — שם הדוכן */}
+      {resumed === draft.step && !result && (
+        <p className="text-center text-[14px] -mt-3" data-testid="ob-resumed">
+          שמרנו לכם את מה שהתחלתם.{" "}
+          <button onClick={() => { clearDraft(); setDraft({ ...EMPTY, ref: draft.ref }); setResumed(null); }} className="underline" data-testid="ob-restart">להתחיל מחדש</button>
+        </p>
+      )}
+      {/* 1 — שם הדוכן, על השלט של הדוכן */}
       {draft.step === 1 && !result && (
-        <div className="w-full flex flex-col gap-5">
+        <div className="w-full flex flex-col gap-4">
+          <HomeStall name={draft.displayName.trim() || "הדוכן שלכם"} className="w-full max-w-[250px] mx-auto block -mt-3" />
           <div className="text-center">
             <h1 className="t-title">איך קוראים לדוכן?</h1>
-            <p className="t-sub mt-2">כולם רואים את השם, אז בלי שם משפחה. אפשר לשנות אחר כך.</p>
+            <p className="t-sub mt-1">כולם רואים את השם, אז בלי שם משפחה.</p>
           </div>
           <input
             value={draft.displayName}
@@ -276,14 +286,11 @@ export default function Onboarding() {
             aria-label="שם הדוכן"
             maxLength={40}
             autoFocus
-            className="field w-full px-4 py-4 text-center t-body"
+            enterKeyHint="next"
+            onKeyDown={(e) => e.key === "Enter" && draft.displayName.trim() && set({ step: 2 })}
+            className="field w-full px-4 py-4 text-center text-[19px]"
           />
-          <button
-            disabled={!draft.displayName.trim()}
-            onClick={() => set({ step: 2 })}
-            data-testid="ob-next"
-            className="btn btn-primary"
-          >
+          <button disabled={!draft.displayName.trim()} onClick={() => set({ step: 2 })} data-testid="ob-next" className="btn btn-primary">
             הלאה ←
           </button>
         </div>
@@ -294,76 +301,7 @@ export default function Onboarding() {
           לעשות". קודם המסך הזה ערבב עיצוב, תיאור, תמונת פרופיל, 8 רקעים,
           6 ערכות וטופס מוצר — הכל באותו גלילה. */}
       {draft.step === 2 && !result && (
-        <div className="w-full flex flex-col gap-4">
-          <div className="text-center">
-            <h1 className="t-title">מה מוכרים ראשון?</h1>
-            <p className="t-sub mt-2">תמונה, שם ומחיר. את השאר מוסיפים אחר כך.</p>
-          </div>
-
-          <input ref={productRef} type="file" accept="image/*" hidden
-            onChange={(e) => e.target.files?.[0] && pickProductPhoto(e.target.files[0])} />
-
-          <button
-            onClick={() => productRef.current?.click()}
-            data-testid="ob-photo"
-            className="w-full aspect-[4/3] border-[1.5px] border-dashed border-[var(--line)] bg-white flex flex-col items-center justify-center gap-2 overflow-hidden"
-          >
-            {first.imageData ? (
-              <img src={first.imageData} alt="התמונה של המוצר" className="w-full h-full object-cover" />
-            ) : (
-              <>
-                <Icon name="camera" size={40} />
-                <span className="t-body font-medium">לצלם או לבחור תמונה</span>
-              </>
-            )}
-          </button>
-          {photoErr && <p className="t-small text-[var(--danger)] text-center">{photoErr}</p>}
-
-          <input
-            value={first.name}
-            maxLength={40}
-            aria-label="שם המוצר"
-            placeholder="מה זה? למשל: סקוויש חד-קרן"
-            onChange={(e) => setFirst({ name: e.target.value })}
-            className="field w-full px-4 py-4 t-body"
-          />
-          <div className="relative">
-            <input
-              value={first.price}
-              inputMode="decimal"
-              aria-label="מחיר המוצר"
-              placeholder="כמה זה עולה?"
-              onChange={(e) => setFirst({ price: typedPrice(e.target.value, 4) })}
-              className="field w-full px-4 py-4 pl-10 t-body"
-            />
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 t-body text-[var(--muted)]" aria-hidden>₪</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFirst({ price: first.price === "0" ? "" : "0" })}
-            aria-pressed={first.price === "0"}
-            data-testid="ob-price-free"
-            className={`self-start -mt-2 min-h-11 px-4 t-small font-medium border ${first.price === "0" ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)] bg-white"}`}
-          >
-            {first.price === "0" ? "בחינם ✓" : "בחינם"}
-          </button>
-
-          <button
-            disabled={!productReady}
-            onClick={() => set({ step: 3 })}
-            data-testid="ob-next"
-            className="btn btn-primary"
-          >
-            הלאה ←
-          </button>
-          <button
-            onClick={() => set({ products: [], step: 3 })}
-            data-testid="ob-skip-product"
-            className="btn btn-tertiary t-small -mt-2"
-          >
-            אוסיף מוצר אחר כך
-          </button>
-        </div>
+        <ProductStep p={first} set={setFirst} pick={pickProductPhoto} photoErr={photoErr} onNext={() => set({ step: 3 })} onSkip={() => set({ products: [], step: 3 })} />
       )}
 
       {/* 3 — צבע. רק שש ערכות, עם הדוכן עצמו מעליהן שמשתנה מיד.
@@ -426,49 +364,11 @@ export default function Onboarding() {
         </div>
       )}
 
-      {/* 4 — ההורים. לפני שמוזן מספר טלפון או שנוצר חשבון, לא אחרי.
-          זו לא אותה הצהרה כמו זו שב-/activate: שם מאשרים לפרסם את הדוכן,
-          כאן רק שההורים יודעים שנפתח דוכן. */}
+      {/* 4 — שומרים: ההורים יודעים, מספר, וקוד סודי (0086). בלי לחכות לסמס. */}
       {draft.step === 4 && !result && (
-        <div className="w-full flex flex-col gap-5">
-          <div className="text-center">
-            <h1 className="t-title">ההורים יודעים?</h1>
-            <p className="t-sub mt-2 leading-relaxed">
-              בדוכן אנשים אמיתיים מזמינים מכם וכותבים לכם בוואטסאפ.
-              <br />
-              לכן ההורים צריכים לדעת שפתחתם דוכן.
-            </p>
-          </div>
-          <label
-            className="flex items-center gap-3 cursor-pointer bg-white px-4 py-4 border-[1.5px]"
-            style={{ borderColor: draft.parentAware ? "var(--olive)" : "var(--line)" }}
-          >
-            <input
-              type="checkbox"
-              checked={draft.parentAware}
-              onChange={(e) => set({ parentAware: e.target.checked })}
-              aria-label="ההורים שלי יודעים"
-              className="w-6 h-6 shrink-0 accent-[var(--olive)]"
-            />
-            <span className="t-body font-medium">ההורים שלי יודעים</span>
-          </label>
-          <button
-            disabled={!draft.parentAware}
-            onClick={() => set({ step: 5 })}
-            data-testid="ob-next"
-            className="btn btn-primary"
-          >
-            הלאה, למספר הטלפון ←
-          </button>
-        </div>
-      )}
-
-      {/* 4 — מספר וקוד. לא נספר כ"שלב 4 מתוך 3" בכוונה: זה לא עוד שלב
-          בבניית הדוכן, זה מה שקורה אחרי שהוא כבר בנוי. */}
-      {draft.step === 5 && !result && (
         <div className="w-full flex flex-col gap-3">
           {busy ? (
-            <p className="text-sm text-center py-10">פותחים את הדוכן…</p>
+            <p className="t-body text-center py-10" role="status">שומרים את הדוכן…</p>
           ) : created ? (
             <button onClick={save} data-testid="ob-retry" className="btn btn-primary">
               לנסות שוב
@@ -477,27 +377,23 @@ export default function Onboarding() {
             <div className="flex flex-col gap-3" data-testid="ob-signed-in">
               <h2 className="t-title text-center">אתם כבר מחוברים</h2>
               <p className="t-sub text-center">
-                ההזמנות יגיעו בוואטסאפ למספר <bdi dir="ltr">{displayPhone(signedIn)}</bdi>.
+                הדוכן יישמר בחשבון של <bdi dir="ltr">{displayPhone(signedIn)}</bdi>.
               </p>
-              <button onClick={save} data-testid="ob-open-signed" className="btn btn-primary">
-                לפתוח את הדוכן ←
+              <label className="flex items-center gap-3 cursor-pointer min-h-12">
+                <input type="checkbox" checked={draft.parentAware} onChange={(e) => set({ parentAware: e.target.checked })} aria-label="ההורים שלי יודעים" className="w-7 h-7 shrink-0 accent-[var(--olive)]" />
+                <b className="text-[16px]">ההורים שלי יודעים שפתחתי דוכן</b>
+              </label>
+              <button onClick={save} disabled={!draft.parentAware} data-testid="ob-open-signed" className="btn btn-primary disabled:opacity-30">
+                לשמור את הדוכן ←
               </button>
               <button onClick={() => setOtherPhone(true)} className="btn btn-tertiary t-small">
                 מספר אחר?
               </button>
             </div>
           ) : (
-            <PhoneVerify
-              title="המספר שלכם"
-              subtitle="לכאן יגיעו ההזמנות בוואטסאפ. נשלח אליו קוד ב-SMS."
-              cta="לשלוח לי קוד"
-              onVerified={save}
-            />
+            <SaveStep parentAware={draft.parentAware} setParentAware={(v) => set({ parentAware: v })} onSaved={(ph) => { setSavedPhone(ph); return save(); }} />
           )}
-          {err && <p className="text-xs text-[var(--danger)] text-center">{err}</p>}
-          <button onClick={() => set({ step: 4 })} className="btn btn-tertiary t-small">
-            → חזרה
-          </button>
+          {err && <p role="alert" className="t-small text-[var(--danger)] text-center">{err}</p>}
         </div>
       )}
 
@@ -510,11 +406,11 @@ export default function Onboarding() {
               המסך הזה לעיצוב). קודם: כרטיס חנות קטן עם מוצר חתוך באמצע. */}
           <div className="text-center">
             <HomeStall name={draft.displayName} celebrate className="w-full max-w-[340px] mx-auto block -mt-2" />
-            <h1 className="text-[26px] font-black leading-tight mt-1">נפתח דוכן!</h1>
+            <h1 className="text-[26px] font-black leading-tight mt-1" data-testid="ob-done">הדוכן שלכם נשמר!</h1>
             <p className="t-sub mt-1.5">
               {draft.products.length
-                ? "הוא עדיין סגור. אפשר להוסיף עוד מוצרים, ואז לפתוח אותו."
-                : "הוא עדיין סגור. מעלים מוצר אחד, ואז אפשר לפתוח אותו."}
+                ? "מוסיפים עוד מוצרים, ואז פותחים אותו להזמנות."
+                : "מוסיפים מוצר ראשון, ואז פותחים אותו להזמנות."}
             </p>
           </div>
 
@@ -532,6 +428,19 @@ export default function Onboarding() {
           ) : (
             <div className="border-[1.5px] border-dashed border-[#D3D5DC] py-5 text-center t-small text-[var(--muted)]">
               כאן יופיע המוצר הראשון
+            </div>
+          )}
+
+          {savedPhone && (
+            <div className="text-center text-[15px] leading-relaxed" data-testid="ob-how-back">
+              חוזרים אליו מכל טלפון: <b>duchan.app</b>, כניסה,<br />המספר <b dir="ltr">{savedPhone}</b> והקוד הסודי.
+              <button
+                onClick={() => navigator.clipboard?.writeText(`הכניסה לדוכן שלי: https://duchan.app/login\nהמספר: ${savedPhone}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {})}
+                className="block mx-auto underline text-[14px] min-h-11"
+                data-testid="ob-copy"
+              >
+                {copied ? "הועתק ✓" : "להעתיק את פרטי הכניסה"}
+              </button>
             </div>
           )}
 

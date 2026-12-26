@@ -34,6 +34,8 @@ export type LoginKind =
   | "session_failed"  // הקוד נכון אבל הסשן לא נפתח
   // קוד סודי (0081)
   | "pin_set"
+  | "pin_signup"      // נרשמו עם מספר וקוד סודי, בלי סמס (0086)
+  | "signup_taken"    // ניסו להירשם עם מספר שכבר יש לו חשבון
   | "pin_ok"
   | "pin_wrong"
   | "pin_locked"
@@ -110,6 +112,8 @@ export const KIND_LABEL: Record<LoginKind, string> = {
   pin_ok: "נכנסה עם הקוד הסודי",
   pin_wrong: "טעתה בקוד הסודי",
   pin_locked: "הקוד הסודי ננעל אחרי יותר מדי טעויות",
+  pin_signup: "נרשמה עם מספר וקוד סודי, בלי סמס",
+  signup_taken: "ניסתה להירשם, ולמספר כבר יש חשבון",
   link_minted: "נוצר לה קישור כניסה",
   link_used: "נכנסה בקישור",
   link_failed: "הקישור לא עבד",
@@ -122,6 +126,7 @@ export const KIND_TONE: Record<LoginKind, "ok" | "bad" | "neutral"> = {
   verify_format: "bad", verify_none: "bad", verify_expired: "bad", verify_wrong: "bad",
   verify_locked: "bad", verify_ok: "ok", session_failed: "bad",
   pin_set: "ok", pin_ok: "ok", pin_wrong: "bad", pin_locked: "bad",
+  pin_signup: "ok", signup_taken: "neutral",
   link_minted: "neutral", link_used: "ok", link_failed: "bad",
 };
 
@@ -158,7 +163,7 @@ export function diagnose(rows: EventRow[], now = Date.now()): Diagnosis {
     return { headline: "אין עדיין שום ניסיון כניסה למספר הזה", hint: "אם היא אומרת שניסתה, כנראה הקלידה מספר אחר — לחפש גם בלי הספרה הראשונה.", action: "none", state: "ok" };
   }
 
-  const isOk = (e: EventRow) => e.kind === "verify_ok" || e.kind === "link_used" || e.kind === "pin_ok" || e.kind === "pin_set";
+  const isOk = (e: EventRow) => e.kind === "verify_ok" || e.kind === "link_used" || e.kind === "pin_ok" || e.kind === "pin_set" || e.kind === "pin_signup";
   let lastOkIdx = -1;
   evs.forEach((e, i) => { if (isOk(e)) lastOkIdx = i; });
   const after = lastOkIdx >= 0 ? evs.slice(lastOkIdx + 1) : evs;

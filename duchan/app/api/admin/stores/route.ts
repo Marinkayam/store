@@ -1,3 +1,4 @@
+import { phoneVerified } from "@/lib/phone-proof";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -97,6 +98,10 @@ export async function PATCH(req: NextRequest) {
   // והיא נעשית כאן בלבד — לבעלות אין דרך לכתוב activated_at (טריגר במיגרציה 0008).
   if (body.activate !== undefined) {
     if (body.activate) {
+      /* המספר חייב להיות מאומת לפני שקונים מקבלים אותו (0086) */
+      const { data: st } = await db.from("stores").select("owner_id").eq("id", body.storeId).maybeSingle();
+      if (st?.owner_id && !(await phoneVerified(st.owner_id as string)))
+        return NextResponse.json({ error: "המספר של הדוכן עוד לא אומת. שולחים קישור כניסה בוואטסאפ, ואחרי שנכנסים בו אפשר לפתוח", unverified: true }, { status: 409 });
       patch.activated_at = new Date().toISOString();
       patch.status = "active";
       if (Number.isFinite(body.paymentAmount)) {

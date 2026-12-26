@@ -52,7 +52,6 @@ await p.waitForTimeout(600);
 await p.click("[data-testid=ob-next]");
 await p.waitForTimeout(1000);
 await p.check("input[aria-label='ההורים שלי יודעים']");
-await p.click("button:has-text('הלאה, למספר הטלפון')");
 await p.waitForSelector("input[aria-label='מספר טלפון']", { timeout: 15000 });
 const body = await p.textContent("body");
 check("the save screen asks for nothing but a phone",
@@ -60,6 +59,7 @@ check("the save screen asks for nothing but a phone",
 await p.screenshot({ path: `${shots}/80-phone-step.png` });
 
 await p.fill("input[aria-label='מספר טלפון']", NUM);
+await p.click("[data-testid=ob-sms]");
 await p.click("button:has-text('לשלוח לי קוד')");
 await p.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
 check("a code is requested and the code screen opens",
@@ -82,7 +82,7 @@ check("the failed attempt is counted server-side", att[0].attempts >= 1, `attemp
 const code = await lastCode(E164);
 check("an sms actually went out with a 6-digit code", !!code, code ? "נשלח" : "לא נשלח");
 await p.fill("input[aria-label='קוד אימות']", code);
-await p.waitForSelector("text=נפתח דוכן", { timeout: 40000 });
+await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
 check("the store is created straight after verification",
   (await db.query("select 1 from stores where display_name='החנות של אורי'")).rowCount === 1);
 await p.screenshot({ path: `${shots}/82-saved.png` });
@@ -132,7 +132,7 @@ await back.screenshot({ path: `${shots}/83-returning.png` });
 {
   const sent = (await db.query("select count(*)::int n from sms_outbox")).rows[0].n;
   await back.goto(`${BASE}/onboarding`, { waitUntil: "networkidle" });
-  await back.evaluate(() => sessionStorage.removeItem("duchan-draft"));
+  await back.evaluate(() => { sessionStorage.removeItem("duchan-draft"); localStorage.removeItem("duchan-draft-saved"); });
   await back.reload({ waitUntil: "networkidle" });
   await back.waitForSelector("input[aria-label='שם הדוכן']", { timeout: 15000 });
   await back.fill("input[aria-label='שם הדוכן']", "עוד דוכן של אורי");
@@ -142,14 +142,13 @@ await back.screenshot({ path: `${shots}/83-returning.png` });
   await back.waitForTimeout(600);
   await back.click("[data-testid=ob-next]");
   await back.waitForTimeout(1000);
-  await back.check("input[aria-label='ההורים שלי יודעים']");
-  await back.click("button:has-text('הלאה, למספר הטלפון')");
   await back.waitForSelector("[data-testid=ob-signed-in]", { timeout: 15000 });
+  await back.check("input[aria-label='ההורים שלי יודעים']");
   const t = await back.textContent("[data-testid=ob-signed-in]");
   check("signed in: the last step says so and shows the verified number, with no code box",
     t.includes("כבר מחוברים") && t.replace(/\D/g, "").includes("0521110001") && (await back.locator("input[aria-label='מספר טלפון']").count()) === 0, t);
   await back.click("[data-testid=ob-open-signed]");
-  await back.waitForSelector("text=נפתח דוכן", { timeout: 40000 });
+  await back.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
   const { rows: [second] } = await db.query("select contact_phone, owner_id from stores where display_name='עוד דוכן של אורי'");
   check("signed in: the store opens without another sms, on the verified number",
     second?.contact_phone === E164 && second?.owner_id === acct.user_id && (await db.query("select count(*)::int n from sms_outbox")).rows[0].n === sent);

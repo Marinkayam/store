@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync } from "fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { verifyPhone } from "./sms-helper.mjs";
+import { verifyPhone, signupSms } from "./sms-helper.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
@@ -460,6 +460,8 @@ await friend.screenshot({ path: `${shots}/47-referred-landing.png` });
 
 /* אונבורדינג מלא של החברה, דרך המסכים האמיתיים */
 await friend.click("a[href='/onboarding'], button:has-text('לפתוח דוכן')");
+// "רגע לפני שפותחים דוכן" קופץ למי שהגיעו דרך חבר (12.2026)
+await friend.click("[data-testid=before-open-skip]", { timeout: 8000 }).catch(() => {});
 await friend.waitForURL("**/onboarding");
 await friend.waitForTimeout(900);
 await friend.fill("input[aria-label='שם הדוכן']", "החנות של נועה");
@@ -473,11 +475,8 @@ await friend.click("[data-testid=ob-next]");
 await friend.waitForTimeout(900);
 await friend.click("[data-testid=ob-next]");
 await friend.waitForTimeout(1100);
-await friend.check("input[aria-label='ההורים שלי יודעים']");
-await friend.click("button:has-text('הלאה, למספר הטלפון')");
-await friend.waitForTimeout(1100);
-await verifyPhone(friend, "0529998877");
-await friend.waitForSelector("text=נפתח דוכן", { timeout: 40000 });
+await signupSms(friend, "0529998877");
+await friend.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
 
 const { rows: [noa] } = await db.query("select * from stores where contact_phone = '972529998877'");
 check("הדוכן שהופנה רושם מי הביא אותו",

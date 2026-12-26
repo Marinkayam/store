@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { provePhone, notifyProved } from "@/lib/phone-proof";
+import { after, NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
@@ -196,6 +197,9 @@ export async function POST(req: NextRequest) {
   const pilotToken = req.cookies.get(PILOT_COOKIE)?.value;
 
   const supa = await supabaseServer();
+  /* נרשמו עם קוד סודי ועכשיו מאמתים (0086) */
+  const { data: { user: current } } = await supa.auth.getUser();
+  const proved = await provePhone(userId, phone, current?.id === userId);
 
   /**
    * פתיחת הסשן, בלי לגעת בסיסמה.
@@ -279,7 +283,8 @@ export async function POST(req: NextRequest) {
     invite = inv?.token ?? null;
   }
 
-  await logLoginEvent(req, { phone, kind: "verify_ok", detail: isNew ? "משתמשת חדשה" : null });
+  if (proved) after(() => notifyProved(userId!));
+  await logLoginEvent(req, { phone, kind: "verify_ok", detail: isNew ? "משתמשת חדשה" : proved ? "המספר אומת" : null });
   // להציע קוד סודי, כדי שבפעם הבאה לא יחכו לסמס (0081). רק למי שכבר יש דוכן.
   const offerPin = (hasStore || !!invite) && (await shouldOfferPin(userId, phone));
   const res = NextResponse.json({ ok: true, isNew, hasStore, phone, ...(invite ? { invite } : {}), ...(offerPin ? { offerPin } : {}) });

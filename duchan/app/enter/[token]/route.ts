@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { provePhone, notifyProved } from "@/lib/phone-proof";
+import { after, NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { randomPassword } from "@/lib/otp";
@@ -238,6 +239,9 @@ export async function POST(
 
   /* ── פתיחת סשן — magic link שנצרך כאן בשרת, כמו באימות סמס ── */
   const supa = await supabaseServer();
+  /* הקישור נשלח לוואטסאפ של המספר הזה, ולכן הוא גם מאמת אותו (0086) */
+  const { data: { user: current } } = await supa.auth.getUser();
+  if (await provePhone(userId, phone, current?.id === userId)) after(() => notifyProved(userId!));
   let signedIn = false;
   try {
     const { data: gen, error: linkErr } = await db.auth.admin.generateLink({ type: "magiclink", email });
