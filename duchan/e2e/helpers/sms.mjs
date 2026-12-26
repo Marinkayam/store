@@ -16,6 +16,7 @@ export async function verifyPhone(page, local) {
   await db.query("delete from phone_otps where phone = $1", ["972" + local.replace(/^0/, "")]);
   // מילוי לפני ההידרציה של React נמחק כשהיא מסיימת, והכפתור נשאר מושבת.
   // ממלאים, מוודאים שהערך נשאר, ואם לא — ממלאים שוב.
+  await phoneLogin(page);
   const field = page.locator("input[aria-label='מספר טלפון']");
   await field.waitFor({ state: "visible", timeout: 20000 });
   for (let i = 0; i < 5; i++) {
@@ -49,16 +50,27 @@ export async function verifyPhone(page, local) {
   }).catch(() => {});
 }
 
-/**
- * המסך האחרון של ההקמה (12.2026): ההורים יודעים, מספר, ואז "עדיף קוד ב-SMS".
- * הדרך הראשית היא קוד סודי בלי סמס, ו-e2e-signup.mjs בודק אותה.
- */
-export async function signupSms(page, local) {
-  await page.waitForSelector("[data-testid=ob-save-step]", { timeout: 20000 });
-  await page.check("input[aria-label='ההורים שלי יודעים']");
-  await page.fill("input[aria-label='מספר טלפון']", local);
-  await page.click("[data-testid=ob-sms]");
-  await verifyPhone(page, local);
+/** נרשמים: שם וסיסמה במסך אחד (12.2026). מסתיים ב"יש לכם דוכן!". */
+export async function signupStall(page, name, password = "sunny-73") {
+  await page.waitForSelector("[data-testid=ob-form]", { timeout: 20000 });
+  await page.waitForTimeout(400); // הידרציה
+  await page.fill("input[aria-label='שם הדוכן']", name);
+  await page.fill("input[aria-label='סיסמה']", password);
+  await page.click("[data-testid=ob-save]");
+  await page.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
+}
+
+/** מסך הכניסה נפתח עם שם וסיסמה. עוברים לכניסה עם מספר, כמו דוכנים ותיקים. */
+export async function phoneLogin(page) {
+  await page.waitForSelector("[data-testid=to-phone-login], input[aria-label='מספר טלפון'], input[aria-label='קוד אימות']", { timeout: 20000 });
+  if (await page.locator("[data-testid=to-phone-login]").count()) await page.click("[data-testid=to-phone-login]");
+}
+
+/** כאילו כבר הוסיפו ואימתו מספר (הדרך האמיתית נבדקת ב-e2e-signup.mjs) */
+export async function givePhone(name, local) {
+  const phone = "972" + local.replace(/^0/, "");
+  const { rows: [st] } = await db.query("update stores set contact_phone=$2 where id=(select id from stores where display_name=$1 order by created_at desc limit 1) returning owner_id", [name, phone]);
+  await db.query("insert into phone_accounts (phone, user_id) values ($1,$2) on conflict do nothing", [phone, st.owner_id]);
 }
 
 export async function closeHelper() {

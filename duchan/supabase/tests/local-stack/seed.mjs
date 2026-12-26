@@ -17,7 +17,7 @@ import { chromium } from "playwright";
 import pg from "pg";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { signupSms, closeHelper } from "./sms-helper.mjs";
+import { signupStall, givePhone, closeHelper } from "./sms-helper.mjs";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
 const IMG = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "e2e", "fixtures", "square.png");
@@ -39,30 +39,17 @@ const page = await (await browser.newContext({ viewport: { width: 390, height: 8
 await page.goto(`${BASE}/onboarding`, { waitUntil: "networkidle" });
 await page.waitForTimeout(700);
 
-/* שלב 1 — השם */
-await page.fill("input[aria-label='שם הדוכן']", "החנות של תמר");
-await page.click("[data-testid=ob-next]");
-await page.waitForTimeout(900);
-
-/* שלב 2 — מוצר ראשון */
+/* שם וקוד סודי, ואז מוצר ראשון עם תמונה. את המספר מצרפים ישר במסד. */
+const NAME = "החנות של תמר";
+await signupStall(page, NAME);
+await givePhone(NAME, PHONE);
+await page.click("[data-testid=ob-add-product]");
 await page.setInputFiles("input[type=file]", IMG);
-await page.waitForTimeout(1500);
+await page.waitForSelector("[data-testid=ob-card] img");
 await page.fill("input[aria-label='שם המוצר']", "סקוויש חד-קרן");
 await page.fill("input[aria-label='מחיר המוצר']", "15");
-await page.click("[data-testid=ob-next]");
-await page.waitForTimeout(900);
-
-/* שלב 3 — צבע */
-await page.click("[data-testid=ob-next]");
-await page.waitForTimeout(1100);
-
-/* שלב 3 — ההורים יודעים */
-
-/* שלב 4 — אימות בסמס. זו גם ההרשמה: אין מייל ואין סיסמה. */
-await signupSms(page, PHONE);
-/* האונבארדינג לא מעביר לדשבורד אלא למסך "נפתח דוכן" — הדוכן כבר קיים,
-   והמסך הזה הוא מה שמוכיח את זה. */
-await page.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
+await page.click("[data-testid=ob-save-product]");
+await page.waitForURL("**/dashboard", { timeout: 40000 });
 await page.waitForTimeout(800);
 
 const { rows: [store] } = await db.query("select slug, contact_phone from stores where contact_phone=$1", [E164]);

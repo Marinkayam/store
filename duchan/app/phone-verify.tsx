@@ -42,6 +42,7 @@ export default function PhoneVerify({
   allowPin = false,
   initialPhone,
   fixed = false,
+  attach,
 }: {
   title: string;
   subtitle: string;
@@ -53,6 +54,8 @@ export default function PhoneVerify({
   initialPhone?: string;
   /** המספר של החשבון, שמאמתים אותו: רואים אותו ואי אפשר לשנות (0086) */
   fixed?: boolean;
+  /** מוסיפים את המספר לדוכן שאין לו, במקום להיכנס איתו */
+  attach?: { storeId: string; token?: string };
 }) {
   const [step, setStep] = useState<"phone" | "code" | "pin">("phone");
   const [pin, setPin] = useState("");
@@ -85,12 +88,12 @@ export default function PhoneVerify({
   useEffect(() => {
     try {
       const last = localStorage.getItem("duchan-last-phone");
-      if (last && !initialPhone) setPhone(last);
+      if (last && !initialPhone && !attach) setPhone(last);
       setPinFirst(allowPin && localStorage.getItem(PIN_DEVICE_KEY) === "1");
     } catch {
       /* דפדפן שחוסם אחסון מקומי — פשוט לא ממלאים מראש */
     }
-  }, [allowPin, initialPhone]);
+  }, [allowPin, initialPhone, !!attach]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ספירה לאחור לכפתור "לא קיבלתי" — בלי זה היא לוחצת שוב ושוב ומקבלת שגיאה
   useEffect(() => {
@@ -160,7 +163,7 @@ export default function PhoneVerify({
       const res = await fetch("/api/auth/sms/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code: value }),
+        body: JSON.stringify({ phone, code: value, attach }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -248,7 +251,7 @@ export default function PhoneVerify({
     return (
       <>
       <div className="w-full flex flex-col gap-3">
-        <h1 className="t-title text-center">{title}</h1>
+        {title && <h1 className="t-title text-center">{title}</h1>}
         <p className="t-sub text-center">{subtitle}</p>
         {fixed ? (
           <p className="text-[22px] font-bold text-center tabular-nums py-1" dir="ltr" data-testid="fixed-phone">{displayPhone(phone.replace(/\D/g, "").replace(/^0/, "972"))}</p>

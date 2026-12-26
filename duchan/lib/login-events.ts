@@ -34,7 +34,7 @@ export type LoginKind =
   | "session_failed"  // הקוד נכון אבל הסשן לא נפתח
   // קוד סודי (0081)
   | "pin_set"
-  | "pin_signup"      // נרשמו עם מספר וקוד סודי, בלי סמס (0086)
+  | "pin_signup"      // נרשמו עם שם וסיסמה (0087)
   | "signup_taken"    // ניסו להירשם עם מספר שכבר יש לו חשבון
   | "pin_ok"
   | "pin_wrong"
@@ -108,11 +108,11 @@ export const KIND_LABEL: Record<LoginKind, string> = {
   verify_locked: "נחסמה אחרי יותר מדי קודים שגויים",
   verify_ok: "הקוד נכון, נכנסה",
   session_failed: "הקוד נכון, אבל הכניסה לא נפתחה",
-  pin_set: "בחרה קוד סודי",
-  pin_ok: "נכנסה עם הקוד הסודי",
-  pin_wrong: "טעתה בקוד הסודי",
+  pin_set: "בחרה סיסמה או קוד סודי",
+  pin_ok: "נכנסה עם סיסמה או קוד סודי",
+  pin_wrong: "טעתה בסיסמה או בקוד הסודי",
   pin_locked: "הקוד הסודי ננעל אחרי יותר מדי טעויות",
-  pin_signup: "נרשמה עם מספר וקוד סודי, בלי סמס",
+  pin_signup: "נרשמה עם שם וסיסמה",
   signup_taken: "ניסתה להירשם, ולמספר כבר יש חשבון",
   link_minted: "נוצר לה קישור כניסה",
   link_used: "נכנסה בקישור",

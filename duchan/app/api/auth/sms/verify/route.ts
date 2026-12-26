@@ -2,6 +2,7 @@ import { provePhone, notifyProved } from "@/lib/phone-proof";
 import { after, NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
+import { checkParentToken } from "@/lib/parent-link";
 import { normalizePhone } from "@/lib/phone";
 import { codeMatches, randomPassword, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 
@@ -22,7 +23,7 @@ import { shouldOfferPin } from "@/lib/pin";
 const syntheticEmail = (phone: string) => `${phone}@phone.duchan.app`;
 
 export async function POST(req: NextRequest) {
-  let body: { phone?: string; code?: string };
+  let body: { phone?: string; code?: string; attach?: { storeId?: string; token?: string } };
   try {
     body = await req.json();
   } catch {
@@ -37,6 +38,20 @@ export async function POST(req: NextRequest) {
   }
 
   const db = supabaseAdmin();
+
+  /* מוסיפים מספר לדוכן שנפתח בלי מספר: ראש הדוכן, או ההורה מהלינק שלו.
+     בודקים הרשאה לפני שנוגעים בקוד. */
+  let attachTo: { id: string; owner_id: string } | null = null;
+  if (body.attach) {
+    const id = String(body.attach.storeId ?? "");
+    const { data: st } = /^[0-9a-f-]{36}$/.test(id)
+      ? await db.from("stores").select("id, owner_id, contact_phone").eq("id", id).maybeSingle()
+      : { data: null };
+    const { data: { user: me } } = await (await supabaseServer()).auth.getUser();
+    const allowed = !!st?.owner_id && !st.contact_phone && (me?.id === st.owner_id || checkParentToken(st.id, body.attach.token));
+    if (!allowed) return NextResponse.json({ error: "לא הצלחנו לשמור את המספר. אפשר לרענן ולנסות שוב" }, { status: 403 });
+    attachTo = { id: st.id as string, owner_id: st.owner_id as string };
+  }
 
   /*
    * כל הקודים החיים של המספר, לא רק האחרון.
@@ -139,6 +154,17 @@ export async function POST(req: NextRequest) {
     await logLoginEvent(req, { phone, kind: "session_failed", detail: step });
     return NextResponse.json({ error: msg }, { status: 500 });
   };
+
+  if (attachTo) {
+    const { error } = await db.from("stores").update({ contact_phone: phone }).eq("owner_id", attachTo.owner_id).eq("contact_phone", "");
+    if (error) return failSession("שמירת המספר", "לא הצלחנו לשמור את המספר. לנסות שוב");
+    /* המספר הופך גם לדרך הכניסה, אלא אם הוא כבר של חשבון אחר (הורה אחד,
+       שני ילדים): אז הוא רק המספר להזמנות, והכניסה נשארת עם מילת הדוכן. */
+    const { data: has } = await db.from("phone_accounts").select("phone").or(`phone.eq.${phone},user_id.eq.${attachTo.owner_id}`).limit(1);
+    if (!has?.length) await db.from("phone_accounts").insert({ phone, user_id: attachTo.owner_id });
+    await logLoginEvent(req, { phone, kind: "verify_ok", detail: "מספר לדוכן" });
+    return NextResponse.json({ ok: true, attached: true, phone });
+  }
 
   // מי המשתמשת:
   // 1. מספר שכבר אומת בעבר

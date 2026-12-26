@@ -19,6 +19,7 @@ import { payoutSummary } from "@/lib/payouts";
 import { ACTIVATION_PRICE } from "@/lib/pricing";
 import { formatPrice, parsePrice, typedPrice } from "@/lib/money";
 import AdminCoupons from "./admin-coupons";
+import PinReset from "./pin-reset";
 import NoSmsLogin from "./no-sms-login";
 import LoginFlow from "./login-flow";
 import AdminPush from "./admin-push";
@@ -475,7 +476,7 @@ function SchemaWarning() {
                   </div>
                   {s.unverified && (
                     <div className="text-[12.5px] text-[var(--danger)]" data-testid="waiting-unverified">
-                      המספר עוד לא אומת. הם מאמתים בדף התשלום, או בקישור כניסה מלשונית &quot;כניסות&quot;.
+                      {s.contact_phone ? "המספר עוד לא אומת. הם מאמתים בדף הפתיחה." : "עוד אין מספר טלפון. מוסיפים אותו בדף הפתיחה."}
                     </div>
                   )}
                 </div>
@@ -981,7 +982,7 @@ function SchemaWarning() {
                 </button>
               </div>
               <div className="mt-2">
-                <NoSmsLogin key={detail.store.id} phone={displayPhone(detail.store.contact_phone)} compact />
+                {detail.store.contact_phone ? <NoSmsLogin key={detail.store.id} phone={displayPhone(detail.store.contact_phone)} compact /> : <PinReset key={detail.store.id} storeId={detail.store.id} />}
               </div>
               <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[var(--line)]">
                 <span className="text-[12px] flex-1">

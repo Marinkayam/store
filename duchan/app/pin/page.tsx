@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Icon from "@/app/icons";
 import PinBoxes from "@/app/pin-boxes";
+import PasswordField from "@/app/password-field";
 import { PIN_DEVICE_KEY, PIN_LATER_KEY, safeNext } from "@/lib/pin-client";
 
 /**
@@ -15,7 +16,7 @@ function Pin() {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const offer = params.get("offer") === "1";
-  const [state, setState] = useState<{ has: boolean } | null>(null);
+  const [state, setState] = useState<{ has: boolean; loginName?: string | null } | null>(null);
   const [pin, setPin] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,7 @@ function Pin() {
   }, [next, offer]);
 
   async function save() {
-    if (busy || pin.length !== 4) return;
+    if (busy || (!state?.loginName && pin.length !== 4)) return;
     setBusy(true);
     setErr("");
     try {
@@ -60,6 +61,18 @@ function Pin() {
   }
 
   if (!state) return null;
+
+  if (state.loginName)
+    return (
+      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="w-full max-w-sm flex flex-col gap-4" data-testid="password-page">
+        <h1 className="t-title text-center" data-testid={done ? "password-saved" : undefined}>{done ? "הסיסמה הוחלפה" : "סיסמה חדשה"}</h1>
+        <p className="t-sub text-center">שם הכניסה שלכם: <b data-testid="login-name">{state.loginName}</b></p>
+        {!done && <><input type="hidden" name="username" autoComplete="username" value={state.loginName} readOnly /><PasswordField value={pin} onChange={(v) => { setPin(v); setErr(""); }} isNew /></>}
+        {err && <p role="alert" className="t-small text-[var(--danger)] text-center">{err}</p>}
+        {done ? <a href={next} className="btn btn-primary">המשך</a> : <button type="submit" disabled={busy} className="btn btn-primary" data-testid="password-save">{busy ? "שומרים…" : "לשמור"}</button>}
+        {!done && <a href={next} className="t-small text-[var(--muted)] underline min-h-11 inline-flex items-center justify-center">חזרה</a>}
+      </form>
+    );
 
   return (
     <div className="w-full max-w-sm flex flex-col items-center gap-4 text-center" data-testid="pin-page">

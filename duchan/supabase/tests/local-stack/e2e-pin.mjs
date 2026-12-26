@@ -8,7 +8,7 @@
 //   6. הטבלה סגורה לדפדפן, והפונקציות לא נקראות מבחוץ.
 import { chromium } from "playwright";
 import pg from "pg";
-import { verifyPhone } from "./sms-helper.mjs";
+import { verifyPhone, phoneLogin } from "./sms-helper.mjs";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
 const db = new pg.Pool({ host: "/tmp", port: 5433, user: "postgres", database: "duchan" });
@@ -65,6 +65,7 @@ const before = await smsCount();
 const q = await fresh();
 await q.goto(`${BASE}/login`);
 await q.waitForTimeout(800);
+await phoneLogin(q);
 await q.fill("input[aria-label='מספר טלפון']", local);
 await q.click("[data-testid=use-pin]");
 await q.fill("input[aria-label='קוד סודי']", "7391");

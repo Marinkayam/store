@@ -56,33 +56,27 @@ try {
   /* ── אונבורדינג ── */
   await p.clock.install();
   await p.goto(`${BASE}/onboarding`);
-  await p.fill("input[aria-label='שם הדוכן']", "הדוכן של שלב ראשון");
-  await p.click("[data-testid=ob-next]");
-  // מרינה, 10.2026: "איזה עמוס זה ולא מובן מה לעשות" — שאלה אחת בכל מסך
-  check("שלב 2: רק המוצר הראשון", (await p.textContent("h1")) === "מה מוכרים ראשון?" &&
-    (await p.locator("textarea[aria-label='תיאור הדוכן']").count()) === 0 && (await p.locator("button[aria-label^='ערכת']").count()) === 0);
-  check("בלי שם ומחיר אי אפשר להמשיך", await p.locator("[data-testid=ob-next]").isDisabled());
+  const NAME = "הדוכן של שלב ראשון";
+  await p.fill("input[aria-label='שם הדוכן']", NAME);
+  // מרינה, 26.12.2026: "איך כל האתרים עובדים": שם וסיסמה, וזהו
+  check("ההרשמה: רק שם וסיסמה, בלי גיל, עיר, טלפון או תיבת סימון", (await p.locator("main input").count()) === 2);
+  await p.fill("input[aria-label='סיסמה']", "sunny-73");
+  await p.click("[data-testid=ob-save]");
+  await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
+  await p.click("[data-testid=ob-add-product]");
+  check("בלי שם ומחיר אי אפשר להוסיף מוצר", await p.locator("[data-testid=ob-save-product]").isDisabled());
   await p.fill("input[aria-label='שם המוצר']", "צמיד");
-  check("שם בלי מחיר — עדיין לא", await p.locator("[data-testid=ob-next]").isDisabled());
+  check("שם בלי מחיר: עדיין לא", await p.locator("[data-testid=ob-save-product]").isDisabled());
   await p.fill("input[aria-label='מחיר המוצר']", "8");
-  await p.click("[data-testid=ob-next]");
-  check("שלב 3: רק צבע — 12 ערכות (11.2026: עוד צבעים עם שמות כיפיים)", (await p.textContent("h1")) === "באיזה צבע הדוכן?" && (await p.locator("button[aria-label^='ערכת']").count()) === 12);
-  await p.click("button[aria-label='ערכת לבנדר']");
-  check("הדוכן משתנה מיד, עם המוצר שהוסיפו",
-    (await p.getAttribute("button[aria-label='ערכת לבנדר']", "aria-checked")) === "true" && ((await p.textContent("[data-testid=ob-preview]")) ?? "").includes("צמיד"));
-  await p.click("[data-testid=ob-next]");
-  const s4 = (await p.textContent("main")) ?? "";
-  check("שלב 4: שומרים, מספר והורים יחד, בלי גיל ועיר", s4.includes("שומרים את הדוכן") && s4.includes("ההורים שלי יודעים") &&
-    (await p.locator("input[aria-label='גיל'], input[aria-label='עיר']").count()) === 0);
+  await p.click("[data-testid=ob-save-product]");
+  await p.waitForURL("**/dashboard", { timeout: 40000 });
+  /* מסך הקוד בהודעה: במספר שמוסיפים כשפותחים את הדוכן */
+  await p.goto(`${BASE}/activate`);
+  await p.click("[data-testid=consent-here]");
   await p.fill("input[aria-label='מספר טלפון']", LOCAL);
-  check("בלי סימון ההורים אי אפשר להמשיך", await p.locator("[data-testid=ob-to-pin]").isDisabled());
-  await p.check("input[aria-label='ההורים שלי יודעים']");
-  await p.click("[data-testid=ob-sms]");
-  check("מסך הטלפון: בלי רשימת הסברים", await p.locator("[data-testid=phone-how]").count() === 0);
-  await p.fill("input[aria-label='מספר טלפון']", LOCAL);
-  await p.click("button:has-text('לשלוח לי קוד')");
+  await p.click("button:has-text('לשלוח קוד')");
   await p.waitForSelector("input[aria-label='קוד אימות']");
-  check("מסך הקוד: 'מחכים לקוד'", (await p.textContent("h1")) === "מחכים לקוד");
+  check("מסך הקוד: 'מחכים לקוד'", ((await p.textContent("[data-testid=add-number]")) ?? "").includes("מחכים לקוד"));
   check("לפני 2 דקות: אין כפתור עזרה", (await p.locator("[data-testid=code-help]").count()) === 0 && await p.locator("[data-testid=code-wait]").isVisible());
   await p.clock.runFor(125_000);
   await p.waitForSelector("[data-testid=code-help]");
@@ -102,7 +96,8 @@ try {
 
   const { rows: [m] } = await db.query("select msg from sms_outbox where recipient=$1 order by created_at desc limit 1", [LOCAL]);
   await p.fill("input[aria-label='קוד אימות']", m.msg.match(/\d{6}/)[0]);
-  await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
+  await p.waitForSelector("[data-testid=step-verify]", { state: "detached", timeout: 20000 });
+  await db.query("update stores set parent_consent_at=null where contact_phone=$1", [E164]);
 
   /* ── מסך ההזמנות הראשון ──
      מרינה, 10.2026: "המסכים האלו עמוסים מאוד, לא ברורים" — בלי חגיגת

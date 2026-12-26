@@ -12,7 +12,7 @@
 // ואחרי הבדיקה — מחזירים לכל שדה את מה שהיה בו.
 import { chromium, devices } from "playwright";
 import pg from "pg";
-import { verifyPhone, signupSms } from "./sms-helper.mjs";
+import { verifyPhone, signupStall, givePhone, phoneLogin } from "./sms-helper.mjs";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3777";
 const SHOTS = process.env.SHOTS ?? "/tmp";
@@ -162,6 +162,7 @@ await sweep(guest, "כניסה");
 
 /* ── מסך הכניסה: מה שילדות נתקעו בו (יומן הכניסות, 10.2026) ── */
 {
+  await phoneLogin(guest);
   const field = guest.locator("input[aria-label='מספר טלפון']");
   const send = guest.locator("button:has-text('לשלוח לי קוד')");
   await field.tap();
@@ -204,18 +205,10 @@ await db.query("delete from phone_otps where phone=$1", ["972521119876"]);
 await guest.goto(`${BASE}/onboarding`, { waitUntil: "networkidle" });
 await guest.waitForSelector("input[aria-label='שם הדוכן']", { timeout: 15000 });
 await sweep(guest, "אונבורדינג: שם");
-await guest.fill("input[aria-label='שם הדוכן']", "דוכן הקלדה");
-await guest.click("[data-testid=ob-next]");
-await guest.waitForTimeout(900);
+await signupStall(guest, "דוכן הקלדה");
+await guest.click("[data-testid=ob-add-product]");
 await sweep(guest, "אונבורדינג: מוצר");
-await guest.click("[data-testid=ob-skip-product]");
-await guest.waitForTimeout(600);
-await guest.click("[data-testid=ob-next]");
-await guest.waitForTimeout(900);
-await guest.waitForSelector("input[aria-label='מספר טלפון']", { timeout: 15000 });
-await sweep(guest, "אונבורדינג: טלפון");
-await signupSms(guest, NEW);
-await guest.waitForURL("**/dashboard**", { timeout: 20000 }).catch(() => {});
+await givePhone("דוכן הקלדה", NEW);
 await guest.goto(`${BASE}/activate`, { waitUntil: "networkidle" });
 const parentHere = guest.locator("[data-testid=parent-here]");
 if (await parentHere.count()) await parentHere.click();

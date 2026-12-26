@@ -1,5 +1,6 @@
 "use client";
 
+import VerifyNumber from "@/app/activate/verify-number";
 import { ParentSafetyCard } from "@/app/dashboard/safety-tips";
 import { useState } from "react";
 import ClosedStall from "@/app/activate/closed-stall";
@@ -28,6 +29,9 @@ export default function ParentView(p: {
   valid: boolean;
   slug: string;
   token: string;
+  storeId: string;
+  /** עוד אין מספר שהקונים כותבים אליו: ההורה מוסיף אותו כאן */
+  needNumber: boolean;
   name: string;
   state: State;
   storeHref: string;
@@ -44,6 +48,7 @@ export default function ParentView(p: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
+  const [needNumber, setNeedNumber] = useState(p.needNumber);
 
   const copy = (key: string, text: string) =>
     navigator.clipboard?.writeText(text).then(
@@ -202,6 +207,13 @@ export default function ParentView(p: {
         </details>
       )}
 
+      {/* ── המספר להזמנות. נרשמים בלי מספר (12.2026), וההורה מוסיף אותו ── */}
+      {needNumber && state !== "live" && (
+        <section className="mt-10 pt-6 border-t border-[var(--line)]" data-testid="parent-number">
+          <VerifyNumber storeId={p.storeId} token={p.token} onDone={() => setNeedNumber(false)} />
+        </section>
+      )}
+
       {/* ── איך משלמים ── */}
       {state === "open" && (
         <section id="pay" className="mt-10 scroll-mt-4" data-testid="parent-pay">
@@ -314,12 +326,13 @@ export default function ParentView(p: {
             {err && <p role="alert" className="text-[13px] text-[var(--danger)] mt-2">{err}</p>}
             <button
               onClick={claim}
-              disabled={busy}
+              disabled={busy || needNumber}
               className="mt-2 w-full bg-[var(--ink)] text-white py-4 text-[16px] font-bold disabled:opacity-50"
               data-testid="parent-paid"
             >
               {busy ? "רגע…" : "שילמנו ✓"}
             </button>
+            {needNumber && <p className="text-[13px] text-[var(--muted)] mt-2">קודם מוסיפים למעלה את המספר שהקונים יכתבו אליו.</p>}
             <p className="text-[12px] text-[var(--muted)] mt-2 leading-relaxed">
               בלחיצה אתם גם מאשרים את פתיחת הדוכן. דוכן פתוח נמצא כשמחפשים את השם שלו ב-duchan.app, ואפשר לכבות את זה.
             </p>

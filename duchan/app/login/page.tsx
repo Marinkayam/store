@@ -2,19 +2,23 @@
 
 import HomeStall from "../home-stall";
 import LegalLinks from "../legal-links";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import PhoneVerify from "../phone-verify";
+import NameLogin from "../name-login";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { PIN_LATER_KEY, safeNext } from "@/lib/pin-client";
+import { PIN_LATER_KEY, NAME_DEVICE_KEY, safeNext } from "@/lib/pin-client";
 
-// כניסה בסמס בלבד. אין סיסמה לזכור ואין מייל להקליד.
+// כניסה עם מספר (סמס או קוד סודי), או עם שם הדוכן והסיסמה. אין מייל.
 //
 // מי שנרשמה בעבר במייל נכנסת כאן עם אותו מספר וואטסאפ שרשום בחנות שלה,
 // והשרת מחבר את המספר לחשבון הקיים. אין מסך "העברה" ואין מה להסביר לה.
 
 function Login() {
   const params = useSearchParams();
+  /** שם וסיסמה, אלא אם במכשיר הזה נכנסו עד היום עם מספר טלפון */
+  const [byPhone, setByPhone] = useState<boolean | null>(null);
+  useEffect(() => { try { setByPhone(!localStorage.getItem(NAME_DEVICE_KEY) && !!localStorage.getItem("duchan-last-phone")); } catch { setByPhone(false); } }, []);
 
   /**
    * מחוברת? לא מבקשים מספר.
@@ -31,7 +35,11 @@ function Login() {
       .catch(() => {});
   }, [params]);
 
+  if (byPhone === null) return null;
+  if (!byPhone) return <NameLogin onIn={() => window.location.assign(safeNext(params.get("next")))} onPhone={() => setByPhone(true)} />;
+
   return (
+    <>
     <PhoneVerify
       title="כניסה לדוכן"
       subtitle="מקלידים מספר, מקבלים קוד. זהו."
@@ -51,6 +59,8 @@ function Login() {
         window.location.assign(offerPin && !later ? `/pin?offer=1&next=${encodeURIComponent(to)}` : to);
       }}
     />
+    <button onClick={() => setByPhone(false)} className="block w-full text-center t-small underline min-h-11 mt-2" data-testid="to-name-login">כניסה עם שם וסיסמה</button>
+    </>
   );
 }
 

@@ -99,7 +99,9 @@ export async function PATCH(req: NextRequest) {
   if (body.activate !== undefined) {
     if (body.activate) {
       /* המספר חייב להיות מאומת לפני שקונים מקבלים אותו (0086) */
-      const { data: st } = await db.from("stores").select("owner_id").eq("id", body.storeId).maybeSingle();
+      const { data: st } = await db.from("stores").select("owner_id, contact_phone").eq("id", body.storeId).maybeSingle();
+      if (st?.owner_id && !st.contact_phone)
+        return NextResponse.json({ error: "לדוכן עוד אין מספר טלפון. מוסיפים אותו בדף הפתיחה, או ההורים בלינק שלהם", unverified: true }, { status: 409 });
       if (st?.owner_id && !(await phoneVerified(st.owner_id as string)))
         return NextResponse.json({ error: "המספר של הדוכן עוד לא אומת. שולחים קישור כניסה בוואטסאפ, ואחרי שנכנסים בו אפשר לפתוח", unverified: true }, { status: 409 });
       patch.activated_at = new Date().toISOString();

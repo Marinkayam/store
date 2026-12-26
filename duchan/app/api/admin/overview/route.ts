@@ -106,7 +106,7 @@ export async function GET() {
     if (s.referred_by) brought.set(s.referred_by, (brought.get(s.referred_by) ?? 0) + 1);
   });
 
-  const enriched = stores.map((s) => ({ ...s, ...a(s.id), brought: brought.get(s.id) ?? 0, push: pushQ.error ? null : withPush.has(s.id), unverified: !!s.contact_phone && unverified.has(s.contact_phone) }));
+  const enriched = stores.map((s) => ({ ...s, ...a(s.id), brought: brought.get(s.id) ?? 0, push: pushQ.error ? null : withPush.has(s.id), unverified: !s.contact_phone || unverified.has(s.contact_phone) }));
 
   return NextResponse.json({
     totals: {

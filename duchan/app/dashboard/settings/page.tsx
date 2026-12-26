@@ -283,8 +283,9 @@ export default function SettingsPage() {
   async function save(): Promise<boolean> {
     if (!store) return false;
     // שותף/ה לא נוגע/ת בטלפון ההזמנות ובפרטי התשלום (0057) — לא בודקים אותם
-    const normalized = isPartner ? store.contact_phone : normalizePhone(phone);
-    if (!normalized) {
+    // בלי מספר (נרשמו עם שם וסיסמה): מוסיפים אותו כשפותחים את הדוכן, לא כאן
+    const normalized = isPartner || !store.contact_phone ? store.contact_phone : normalizePhone(phone);
+    if (!normalized && store.contact_phone) {
       showToast("מספר הוואטסאפ לא נראה תקין. כדאי לבדוק אותו ב'הפרטים שלי'");
       return false;
     }
@@ -809,7 +810,7 @@ export default function SettingsPage() {
       rows: [
         { key: "app", icon: "bell", title: "אפליקציה והתראות", summary: "אייקון במסך הבית והתראה על כל הזמנה" },
         { key: "news", icon: "sparkle", title: "מה חדש בדוכן", summary: "כל השינויים, ואיך משתמשים בהם", href: "/dashboard/news", testid: "settings-news-link" },
-        { key: "pin", icon: "lock", title: "קוד סודי", summary: "נכנסים עם 4 ספרות, בלי לחכות להודעה", href: "/pin?next=/dashboard/settings", testid: "settings-pin-link" },
+        { key: "pin", icon: "lock", title: "סיסמה וכניסה", summary: "איך נכנסים לדוכן מטלפון אחר", href: "/pin?next=/dashboard/settings", testid: "settings-pin-link" },
         {
           key: "details", icon: "phone", title: "הפרטים שלי",
           summary: [normalizePhone(phone) ? displayPhone(normalizePhone(phone)!) : phone, localityName(info.cityId)].filter(Boolean).join(" · "),
@@ -1768,6 +1769,9 @@ ${totalLines(48, info.ships ? parsePrice(info.shipping_price) ?? 0 : 0)}${shipEx
         <div id="about" className="scroll-mt-14 flex flex-col gap-5">
           <div>
             <label className="block text-[13px] font-semibold mb-1">הוואטסאפ שלכם</label>
+            {store && !store.contact_phone ? (
+              <p className="text-[14px]" data-testid="no-number">את המספר מוסיפים יחד עם ההורים, <a href="/activate" className="underline">כשפותחים את הדוכן</a>.</p>
+            ) : (<>
             <input
               value={phone}
               inputMode="tel"
@@ -1789,6 +1793,7 @@ ${totalLines(48, info.ships ? parsePrice(info.shipping_price) ?? 0 : 0)}${shipEx
                 </a>
               )}
             </p>
+            </>)}
           </div>
 
           <div>

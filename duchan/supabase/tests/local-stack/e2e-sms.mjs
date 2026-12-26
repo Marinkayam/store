@@ -4,6 +4,7 @@
 // דורש שהאפליקציה תרוץ עם SMS4FREE_* מוגדרים אל שרת דמה מקומי.
 import { chromium } from "playwright";
 import pg from "pg";
+import { signupStall, phoneLogin } from "./sms-helper.mjs";
 import { mkdirSync } from "fs";
 
 const BASE = "http://localhost:3777";
@@ -36,31 +37,22 @@ await db.query("delete from phone_otps");
 /* הדוכן שהחבילה הזו פותחת נמחק בתחילת כל ריצה. בלי זה הוא נערם —
    ומעבר ל"עוד שורה בטבלה", חבילות אחרות סופרות דוכנים ותורי אישור
    ונופלות על מה שהחבילה הזו השאירה מריצה קודמת. */
-await db.query("delete from stores where contact_phone = $1", [E164]);
+await db.query("delete from stores where contact_phone = $1 or display_name = 'החנות של אורי'", [E164]);
 await db.query("delete from phone_accounts where phone = $1", [E164]);
 await db.query("delete from auth.users where email like $1", [`${E164}@%`]);
 
 /* ── 1. הרשמה מלאה בלי מייל ובלי סיסמה ── */
 const p = await phone();
 await p.goto(`${BASE}/onboarding`, { waitUntil: "networkidle" });
-await p.waitForSelector("input[aria-label='שם הדוכן']", { timeout: 15000 });
-await p.fill("input[aria-label='שם הדוכן']", "החנות של אורי");
-await p.click("[data-testid=ob-next]");
-await p.waitForTimeout(900);
-await p.click("[data-testid=ob-skip-product]");
-await p.waitForTimeout(600);
-await p.click("[data-testid=ob-next]");
-await p.waitForTimeout(1000);
-await p.check("input[aria-label='ההורים שלי יודעים']");
-await p.waitForSelector("input[aria-label='מספר טלפון']", { timeout: 15000 });
-const body = await p.textContent("body");
-check("the save screen asks for nothing but a phone",
-  !body.includes("סיסמה") && !body.includes("אימייל"), "");
+await signupStall(p, "החנות של אורי");
+check("ההרשמה לא מבקשת מספר או מייל", (await db.query("select contact_phone from stores where display_name='החנות של אורי'")).rows[0]?.contact_phone === "");
+/* המספר נכנס כשפותחים את הדוכן עם ההורים */
+await p.goto(`${BASE}/activate`, { waitUntil: "networkidle" });
+await p.click("[data-testid=consent-here]");
+await p.waitForSelector("[data-testid=add-number]", { timeout: 15000 });
 await p.screenshot({ path: `${shots}/80-phone-step.png` });
-
 await p.fill("input[aria-label='מספר טלפון']", NUM);
-await p.click("[data-testid=ob-sms]");
-await p.click("button:has-text('לשלוח לי קוד')");
+await p.click("button:has-text('לשלוח קוד')");
 await p.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
 check("a code is requested and the code screen opens",
   (await p.locator("input[aria-label='קוד אימות']").count()) === 1);
@@ -82,9 +74,7 @@ check("the failed attempt is counted server-side", att[0].attempts >= 1, `attemp
 const code = await lastCode(E164);
 check("an sms actually went out with a 6-digit code", !!code, code ? "נשלח" : "לא נשלח");
 await p.fill("input[aria-label='קוד אימות']", code);
-await p.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
-check("the store is created straight after verification",
-  (await db.query("select 1 from stores where display_name='החנות של אורי'")).rowCount === 1);
+await p.waitForSelector("[data-testid=step-verify]", { state: "detached", timeout: 20000 });
 await p.screenshot({ path: `${shots}/82-saved.png` });
 
 const { rows: [store] } = await db.query("select * from stores where display_name='החנות של אורי'");
@@ -108,13 +98,13 @@ await db.query("update phone_otps set created_at = created_at - interval '2 minu
 const back = await phone();
 await back.goto(`${BASE}/login`);
 const loginBody = await back.textContent("body");
-check("login asks for a phone, not a password", !loginBody.includes("סיסמה"));
+check("הכניסה: שם וסיסמה, או מספר טלפון", loginBody.includes("סיסמה") && loginBody.includes("כניסה עם מספר טלפון"));
+await phoneLogin(back);
 await back.fill("input[aria-label='מספר טלפון']", NUM);
 await back.click("button:has-text('לשלוח לי קוד')");
 await back.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
 await back.fill("input[aria-label='קוד אימות']", await lastCode(E164));
-// בדרך מציעים לבחור קוד סודי (0081)
-await back.click("[data-testid=pin-later]", { timeout: 20000 });
+// יש כבר קוד סודי מההרשמה, ולכן לא מציעים לבחור אחד
 await back.waitForURL("**/dashboard", { timeout: 25000 });
 // נכנסים לדוכן הקיים: בשם שמופיע ב"הדוכן שלי", ולא באונבורדינג
 let backOk = true;
@@ -132,22 +122,9 @@ await back.screenshot({ path: `${shots}/83-returning.png` });
 {
   const sent = (await db.query("select count(*)::int n from sms_outbox")).rows[0].n;
   await back.goto(`${BASE}/onboarding`, { waitUntil: "networkidle" });
-  await back.evaluate(() => { sessionStorage.removeItem("duchan-draft"); localStorage.removeItem("duchan-draft-saved"); });
-  await back.reload({ waitUntil: "networkidle" });
-  await back.waitForSelector("input[aria-label='שם הדוכן']", { timeout: 15000 });
   await back.fill("input[aria-label='שם הדוכן']", "עוד דוכן של אורי");
-  await back.click("[data-testid=ob-next]");
-  await back.waitForTimeout(900);
-  await back.click("[data-testid=ob-skip-product]");
-  await back.waitForTimeout(600);
-  await back.click("[data-testid=ob-next]");
-  await back.waitForTimeout(1000);
-  await back.waitForSelector("[data-testid=ob-signed-in]", { timeout: 15000 });
-  await back.check("input[aria-label='ההורים שלי יודעים']");
-  const t = await back.textContent("[data-testid=ob-signed-in]");
-  check("signed in: the last step says so and shows the verified number, with no code box",
-    t.includes("כבר מחוברים") && t.replace(/\D/g, "").includes("0521110001") && (await back.locator("input[aria-label='מספר טלפון']").count()) === 0, t);
-  await back.click("[data-testid=ob-open-signed]");
+  await back.waitForSelector("[data-testid=ob-other]", { timeout: 15000 });
+  await back.click("[data-testid=ob-save]");
   await back.waitForSelector("[data-testid=ob-done]", { timeout: 40000 });
   const { rows: [second] } = await db.query("select contact_phone, owner_id from stores where display_name='עוד דוכן של אורי'");
   check("signed in: the store opens without another sms, on the verified number",
@@ -162,6 +139,7 @@ if (tamar) {
   await db.query("delete from phone_otps where phone='972501234567'");
   const old = await phone();
   await old.goto(`${BASE}/login`);
+await phoneLogin(old);
   await old.fill("input[aria-label='מספר טלפון']", "0501234567");
   await old.click("button:has-text('לשלוח לי קוד')");
   await old.waitForSelector("input[aria-label='קוד אימות']", { timeout: 15000 });
