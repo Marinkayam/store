@@ -53,6 +53,8 @@ export async function verifyPhone(page, local) {
 /** נרשמים: שם וסיסמה במסך אחד (12.2026). מסתיים ב"יש לכם דוכן!". */
 export async function signupStall(page, name, password = "sunny-73") {
   await page.waitForSelector("[data-testid=ob-form]", { timeout: 20000 });
+  // ריצה קודמת מחקה את הדוכן, אבל השם שלה נשאר תפוס
+  await db.query("delete from auth.users u using login_names l where l.user_id = u.id and l.name = $1 and not exists (select 1 from stores s where s.owner_id = u.id)", [name]);
   await page.waitForTimeout(400); // הידרציה
   await page.fill("input[aria-label='שם הדוכן']", name);
   await page.fill("input[aria-label='סיסמה']", password);

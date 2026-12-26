@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { displayPhone } from "@/lib/phone";
 import CloseX from "@/app/close-x";
-import PinBoxes from "@/app/pin-boxes";
-import { PIN_DEVICE_KEY } from "@/lib/pin-client";
 
 /**
  * אימות טלפון בשני מסכים קטנים: מספר → קוד.
@@ -39,7 +37,6 @@ export default function PhoneVerify({
   subtitle,
   cta,
   onVerified,
-  allowPin = false,
   initialPhone,
   fixed = false,
   attach,
@@ -47,9 +44,7 @@ export default function PhoneVerify({
   title: string;
   subtitle: string;
   cta: string;
-  onVerified: (r: { isNew: boolean; hasStore: boolean; phone: string; invite?: string; offerPin?: boolean }) => void | Promise<void>;
-  /** מסך הכניסה: אפשר גם עם קוד סודי בן 4 ספרות, בלי סמס (0081) */
-  allowPin?: boolean;
+  onVerified: (r: { isNew: boolean; hasStore: boolean; phone: string; invite?: string; offerPin?: boolean; link?: { token: string; stall: string } }) => void | Promise<void>;
   /** מספר שכבר הוקלד במסך הקודם */
   initialPhone?: string;
   /** המספר של החשבון, שמאמתים אותו: רואים אותו ואי אפשר לשנות (0086) */
@@ -57,10 +52,7 @@ export default function PhoneVerify({
   /** מוסיפים את המספר לדוכן שאין לו, במקום להיכנס איתו */
   attach?: { storeId: string; token?: string };
 }) {
-  const [step, setStep] = useState<"phone" | "code" | "pin">("phone");
-  const [pin, setPin] = useState("");
-  /** במכשיר הזה כבר בחרו או השתמשו בקוד סודי — אז הוא הכפתור הראשי */
-  const [pinFirst, setPinFirst] = useState(false);
+  const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
@@ -89,11 +81,10 @@ export default function PhoneVerify({
     try {
       const last = localStorage.getItem("duchan-last-phone");
       if (last && !initialPhone && !attach) setPhone(last);
-      setPinFirst(allowPin && localStorage.getItem(PIN_DEVICE_KEY) === "1");
     } catch {
       /* דפדפן שחוסם אחסון מקומי — פשוט לא ממלאים מראש */
     }
-  }, [allowPin, initialPhone, !!attach]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initialPhone, !!attach]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ספירה לאחור לכפתור "לא קיבלתי" — בלי זה היא לוחצת שוב ושוב ומקבלת שגיאה
   useEffect(() => {
@@ -186,67 +177,6 @@ export default function PhoneVerify({
     }
   }
 
-  async function enterWithPin(value: string) {
-    if (busy) return;
-    setErr("");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/auth/pin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, pin: value }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data) {
-        setErr(data?.error ?? "לא הצלחנו להיכנס. אפשר לנסות שוב.");
-        setPin("");
-        return;
-      }
-      try {
-        localStorage.setItem("duchan-last-phone", phone);
-        localStorage.setItem(PIN_DEVICE_KEY, "1");
-      } catch { /* אין אחסון */ }
-      await onVerified(data);
-    } catch {
-      setErr("אין חיבור לאינטרנט. אפשר לנסות שוב בעוד רגע.");
-      setPin("");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const openPin = () => { setErr(""); setPin(""); setStep("pin"); };
-
-  if (step === "pin") {
-    return (
-      <div className="w-full flex flex-col gap-3" data-testid="pin-login">
-        <h1 className="t-title text-center">הקוד הסודי שלכם</h1>
-        <p className="t-sub text-center">
-          4 הספרות שבחרתם, למספר <bdi>{displayPhone(phone.replace(/\D/g, "").replace(/^0/, "972"))}</bdi>
-        </p>
-        <PinBoxes
-          value={pin}
-          hide
-          err={!!err}
-          label="קוד סודי"
-          onChange={(v) => {
-            setPin(v);
-            if (err) setErr("");
-            if (v.length === 4 && v !== pin) enterWithPin(v);
-          }}
-        />
-        {err && <p role="alert" className="t-small text-[var(--danger)] text-center">{err}</p>}
-        {busy && <p className="t-small text-[var(--muted)] text-center">רגע…</p>}
-        <button type="button" onClick={sendCode} disabled={busy} className="t-small text-[var(--muted)] underline min-h-11" data-testid="pin-forgot">
-          שכחתי. לשלוח לי קוד בהודעה
-        </button>
-        <button type="button" onClick={() => { setErr(""); setStep("phone"); }} className="t-small text-[var(--muted)] underline">
-          המספר לא נכון? לשנות
-        </button>
-      </div>
-    );
-  }
-
   if (step === "phone") {
     return (
       <>
@@ -268,7 +198,7 @@ export default function PhoneVerify({
           placeholder="050-123-4567"
           aria-label="מספר טלפון"
           className="field w-full px-4 py-4 text-center t-body tracking-wide"
-          onKeyDown={(e) => e.key === "Enter" && phoneReady(phone) && (pinFirst ? openPin() : sendCode())}
+          onKeyDown={(e) => e.key === "Enter" && phoneReady(phone) && sendCode()}
         />
           </>
         )}
@@ -279,24 +209,13 @@ export default function PhoneVerify({
           <p className="t-small text-[var(--muted)] text-center" data-testid="phone-hint">{phoneHint(phone)}</p>
         )}
         {err && <p className="t-small text-[var(--danger)] text-center">{err}</p>}
-        {pinFirst && (
-          <button onClick={openPin} disabled={busy || !phoneReady(phone)} className="btn btn-primary disabled:opacity-30" data-testid="use-pin">
-            כניסה עם הקוד הסודי
-          </button>
-        )}
         <button
           onClick={sendCode}
           disabled={busy || !phoneReady(phone)}
-          className={`btn ${pinFirst ? "btn-secondary" : "btn-primary"} disabled:opacity-30`}
+          className="btn btn-primary disabled:opacity-30"
         >
           {busy ? "שולחים…" : cta}
         </button>
-        {allowPin && !pinFirst && (
-          <button onClick={openPin} disabled={busy || !phoneReady(phone)} className="btn btn-secondary disabled:opacity-30" data-testid="use-pin">
-            יש לי קוד סודי
-          </button>
-        )}
-
         {!fixed && (
                   <button
           type="button"

@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
-import { hashPin, isAdminUser, phonesOf, weakPin } from "@/lib/pin";
+import { hashPin, isAdminUser, phonesOf } from "@/lib/pin";
 import { logLoginEvent } from "@/lib/login-events";
-import { passwordProblem } from "@/lib/login-name";
+import { loginKey, passwordProblem } from "@/lib/login-name";
 import { phoneVerified } from "@/lib/phone-proof";
 
-// GET  /api/auth/pin          → { has, phone }   למי שמחוברת
-// POST /api/auth/pin { pin }  → שומר קוד סודי חדש (מחליף את הקודם)
+// GET  /api/auth/pin                    → { has, phone, loginName, stall }  למי שמחוברים
+// POST /api/auth/pin { name, password } → שם וסיסמה לדוכן ותיק, או סיסמה חדשה
 //
-// מי ששכחה את הקוד נכנסת בסמס או בקישור ובוחרת חדש, ולכן לא מבקשים את הישן.
+// מי ששכחו נכנסים עם קוד בהודעה או בקישור ובוחרים חדשה, ולכן לא מבקשים את הישנה.
 
 async function me() {
   const supa = await supabaseServer();
@@ -26,37 +26,39 @@ async function nameOf(userId: string): Promise<string | null> {
 export async function GET() {
   const user = await me();
   if (!user) return NextResponse.json({ error: "לא מחוברים" }, { status: 401 });
-  const phones = await phonesOf(user.id);
-  const { data } = await supabaseAdmin().from("account_pins").select("user_id").eq("user_id", user.id).maybeSingle();
-  return NextResponse.json({ has: !!data, phone: phones[0] ?? null, loginName: await nameOf(user.id), verified: await phoneVerified(user.id) }, { headers: { "Cache-Control": "no-store" } });
+  const db = supabaseAdmin();
+  const [phones, loginName, { data: st }] = await Promise.all([
+    phonesOf(user.id), nameOf(user.id),
+    db.from("stores").select("display_name").eq("owner_id", user.id).order("created_at", { ascending: true }).limit(1).maybeSingle(),
+  ]);
+  return NextResponse.json({ has: !!loginName, phone: phones[0] ?? null, loginName, stall: st?.display_name ?? null, verified: await phoneVerified(user.id) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest) {
   const user = await me();
   if (!user) return NextResponse.json({ error: "צריך להיכנס קודם" }, { status: 401 });
   const body = await req.json().catch(() => null);
-  const pin = typeof body?.pin === "string" ? body.pin : "";
-  /* מי שנרשמו עם שם וסיסמה מחליפים סיסמה. כל השאר בוחרים קוד של 4 ספרות. */
-  const loginName = await nameOf(user.id);
-  const bad = loginName ? passwordProblem(pin, loginName) : /^\d{4}$/.test(pin) ? null : "צריך 4 ספרות";
+  const password = typeof body?.password === "string" ? body.password : "";
+  const current = await nameOf(user.id);
+  const name = current ?? (typeof body?.name === "string" ? body.name.trim().slice(0, 40) : "");
+  const key = loginKey(name);
+  if (key.length < 2) return NextResponse.json({ error: "צריך שם, לפחות 2 אותיות" }, { status: 400 });
+  const bad = passwordProblem(password, name);
   if (bad) return NextResponse.json({ error: bad }, { status: 400 });
 
   const phones = await phonesOf(user.id);
-  if (!loginName && !phones.length) return NextResponse.json({ error: "קוד סודי עובד רק עם מספר טלפון" }, { status: 400 });
-  if (await isAdminUser(user.id, phones)) {
-    return NextResponse.json({ error: "חשבון מנהלת נכנס רק בסמס או בקישור" }, { status: 403 });
-  }
-  if (!loginName && weakPin(pin, phones)) {
-    return NextResponse.json({ error: "הקוד הזה קל מדי לניחוש. בוחרים אחר" }, { status: 400 });
-  }
+  if (await isAdminUser(user.id, phones)) return NextResponse.json({ error: "חשבון מנהלת נכנס רק עם קוד בהודעה או בקישור" }, { status: 403 });
 
-  const { error } = await supabaseAdmin().from("account_pins").upsert({
-    user_id: user.id, ...hashPin(pin), fails: 0, fails_total: 0, locked_until: null, updated_at: new Date().toISOString(),
+  const db = supabaseAdmin();
+  const { error } = await db.from("account_pins").upsert({
+    user_id: user.id, ...hashPin(password), fails: 0, fails_total: 0, locked_until: null, updated_at: new Date().toISOString(),
   });
-  if (error) {
-    console.error("[pin] save:", error.message);
+  const { error: nameErr } = error || current ? { error: null } : await db.from("login_names").insert({ user_id: user.id, key, name });
+  if (nameErr?.code === "23505") return NextResponse.json({ error: "השם הזה כבר תפוס. אפשר להוסיף לו מילה או מספר" }, { status: 409 });
+  if (error || nameErr) {
+    console.error("[password] save:", (error ?? nameErr)!.message);
     return NextResponse.json({ error: "לא הצלחנו לשמור. אפשר לנסות שוב" }, { status: 500 });
   }
-  await logLoginEvent(req, { phone: phones[0] ?? loginName ?? "בלי מספר", kind: "pin_set" });
+  await logLoginEvent(req, { phone: phones[0] ?? `שם: ${key}`, kind: "pin_set" });
   return NextResponse.json({ ok: true });
 }

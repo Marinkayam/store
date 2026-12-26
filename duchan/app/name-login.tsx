@@ -6,7 +6,7 @@ import { NAME_DEVICE_KEY } from "@/lib/pin-client";
 import { OWNER_WHATSAPP } from "@/lib/pricing";
 
 /** כניסה עם שם הדוכן והסיסמה, כמו בכל אתר (0087) */
-export default function NameLogin({ onIn, onPhone }: { onIn: () => void; onPhone: () => void }) {
+export default function NameLogin({ onIn, onPhone }: { onIn: () => void; onPhone: (forgot: boolean) => void }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -36,9 +36,9 @@ export default function NameLogin({ onIn, onPhone }: { onIn: () => void; onPhone
       <PasswordField value={password} onChange={(v) => { setPassword(v); setErr(""); }} />
       {err && <p role="alert" className="t-small text-[var(--danger)] text-center">{err}</p>}
       <button type="submit" disabled={busy} className="btn btn-primary" data-testid="name-enter">{busy ? "רגע…" : "להיכנס"}</button>
-      <button type="button" onClick={onPhone} className="btn btn-secondary" data-testid="to-phone-login">כניסה עם מספר טלפון</button>
+      <button type="button" onClick={() => onPhone(false)} className="btn btn-secondary" data-testid="to-phone-login">כניסה עם מספר טלפון</button>
       {forgot
-        ? <p className="t-small text-center leading-relaxed" data-testid="forgot-help">כבר הוספתם מספר טלפון? נכנסים איתו, ובוחרים סיסמה חדשה ב&quot;הדוכן שלי&quot;. אין מספר? <a href={`https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(`היי! שכחתי את הסיסמה לדוכן "${name.trim()}"`)}`} className="underline">כותבים לנו</a>.</p>
+        ? <p className="text-[15px] text-center leading-relaxed" data-testid="forgot-help">יש לדוכן מספר טלפון? <button type="button" onClick={() => onPhone(true)} className="underline font-bold" data-testid="forgot-phone">נכנסים איתו ובוחרים סיסמה חדשה</button>.<br />אין מספר? <a href={`https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(`היי! שכחתי את הסיסמה לדוכן "${name.trim()}"`)}`} className="underline">כותבים לנו</a>.</p>
         : <button type="button" onClick={() => setForgot(true)} className="t-small text-[var(--muted)] underline min-h-11" data-testid="forgot">שכחתי סיסמה</button>}
     </form>
   );

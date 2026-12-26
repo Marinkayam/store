@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
       url: "/admin",
     }).catch(() => {})
   );
-  // מי שהצטרפה עוד בלי קוד סודי: מציעים לבחור, כדי שתיכנס לבד בפעם הבאה (0081)
+  // מי שהצטרפה עוד בלי סיסמה: מציעים לבחור, כדי שתיכנס לבד בפעם הבאה (0081)
   const offerPin = await shouldOfferPin(user.id, inv.phone);
   return NextResponse.json({ ok: true, storeId: inv.store_id, ...(offerPin ? { offerPin } : {}) });
 }
