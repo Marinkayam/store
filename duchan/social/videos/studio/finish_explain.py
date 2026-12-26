@@ -57,7 +57,7 @@ m = np.concatenate([m[:i], m[i:i + x] * np.sqrt(1 - f) + m[j:j + x] * np.sqrt(f)
 save("music", m[-int(DUR * SR):] if len(m) > DUR * SR else m)
 
 caps = [("a", 1.3, 3.0, "b"), ("b", 7.5, 9.7, "t"), ("c", 10.1, 11.4, "b"), ("d", 11.7, 13.55, "b"), ("e", 17.7, 18.9, "t"), ("f", 19.15, 20.95, "b"),
-        ("g", 22.6, 23.4, "t"), ("h", 23.7, 26.3, "t"), ("i", 26.9, 28.95, "t"), ("j", 29.35, 30.6, "b")]
+        ("g", 22.6, 23.4, "t"), ("h", 23.7, 26.3, "t"), ("i", 26.9, 28.95, "t")]
 if len(sys.argv) > 4: caps = eval(open(sys.argv[4]).read())
 inp = []; g = "[0]hqdn3d=1.2:1.2:2.5:2.5,scale=1080:1920:flags=lanczos,unsharp=5:5:0.45,noise=alls=3:allf=t,format=yuv420p[v0];"
 for k, (n, s, e, pos) in enumerate(caps):
