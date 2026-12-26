@@ -67,7 +67,7 @@ export default function JoinPage({ params }: { params: Promise<{ token: string }
   }
 
   async function switchAccount() {
-    await supabaseBrowser().auth.signOut().catch(() => {});
+    await supabaseBrowser().auth.signOut({ scope: "local" }).catch(() => {});
     window.location.assign(`/login?next=${encodeURIComponent(next)}`);
   }
 

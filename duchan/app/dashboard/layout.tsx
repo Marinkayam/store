@@ -62,6 +62,13 @@ function useNewOrders(storeId: string | undefined, path: string | null) {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  /* הדפדפן חידש את הכניסה? השרת כותב אותה מחדש, כדי שספארי לא ימחק אחרי שבוע */
+  useEffect(() => {
+    const { data } = supabaseBrowser().auth.onAuthStateChange((e) => {
+      if (e === "TOKEN_REFRESHED") setTimeout(() => fetch("/api/auth/keep", { method: "POST" }).catch(() => {}), 0);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   const path = usePathname();
   const router = useRouter();
   const { store } = useStore();

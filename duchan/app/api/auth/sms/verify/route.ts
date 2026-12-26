@@ -163,6 +163,15 @@ export async function POST(req: NextRequest) {
        שני ילדים): אז הוא רק המספר להזמנות, והכניסה נשארת עם השם והסיסמה. */
     const { data: has } = await db.from("phone_accounts").select("phone, user_id").or(`phone.eq.${phone},user_id.eq.${attachTo.owner_id}`);
     if (!has?.length) await db.from("phone_accounts").insert({ phone, user_id: attachTo.owner_id });
+    /* המספר על חשבון ריק: אימתו פעם מספר ולא פתחו דוכן, או ניסו להיכנס עם מספר
+       לפני שהוסיפו אותו. המספר עובר לדוכן, אחרת כניסה איתו מגיעה למקום ריק. */
+    const holder = has?.find((h) => h.phone === phone && h.user_id !== attachTo!.owner_id)?.user_id as string | undefined;
+    if (holder && !has!.some((h) => h.user_id === attachTo!.owner_id) && !(await isAdminUser(holder, [phone]))) {
+      const [{ data: st1 }, { data: mb }] = await Promise.all([
+        db.from("stores").select("id").eq("owner_id", holder).limit(1), db.from("store_members").select("store_id").eq("user_id", holder).limit(1),
+      ]);
+      if (st1 && mb && !st1.length && !mb.length) await db.from("phone_accounts").update({ user_id: attachTo.owner_id, unverified: null }).eq("phone", phone).eq("user_id", holder);
+    }
     await logLoginEvent(req, { phone, kind: "verify_ok", detail: "מספר לדוכן" });
     /* המספר של חשבון אחר שיש בו דוכן? שואלים אם גם הוא שלהם (0088). רק את מי
        שמחוברים לדוכן, לא את ההורה מהלינק, ואף פעם לא לחשבון מנהלת. */

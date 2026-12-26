@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { randomPassword } from "@/lib/otp";
 import { hashPin } from "@/lib/pin";
-import { loginKey, passwordProblem } from "@/lib/login-name";
+import { cleanPassword, loginKey, passwordProblem } from "@/lib/login-name";
 import { openSession } from "@/lib/open-session";
 import { ipHashOf, logLoginEvent } from "@/lib/login-events";
 
@@ -11,7 +11,7 @@ import { ipHashOf, logLoginEvent } from "@/lib/login-events";
 // מספר טלפון מוסיפים ומאמתים רק כשפותחים את הדוכן להזמנות, עם ההורים.
 
 /** סדנה או כיתה שלמה על אותו וויי-פיי נרשמות בבת אחת */
-const PER_IP_HOUR = 60;
+const PER_IP_HOUR = 100;
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -29,7 +29,13 @@ export async function POST(req: NextRequest) {
       .eq("ip_hash", ip).eq("kind", "pin_signup").gte("at", new Date(Date.now() - 3600_000).toISOString());
     if ((count ?? 0) >= PER_IP_HOUR) return NextResponse.json({ error: "יותר מדי דוכנים בבת אחת. אפשר לנסות שוב בעוד שעה" }, { status: 429 });
   }
-  const taken = () => NextResponse.json({ error: "השם הזה כבר תפוס. אפשר להוסיף לו מילה או מספר", field: "name", taken: true }, { status: 409 });
+  /* שם תפוס: מציעים שמות דומים ופנויים, בלחיצה אחת */
+  const taken = async () => {
+    const more = [2, 3, 4, 5, 7, 8, 9, ...Array.from({ length: 6 }, () => 10 + Math.floor(Math.random() * 90))].map((n) => `${name.slice(0, 36)} ${n}`);
+    const { data: busy } = await db.from("login_names").select("key").in("key", more.map(loginKey));
+    const no = new Set((busy ?? []).map((r) => r.key));
+    return NextResponse.json({ error: "השם הזה כבר תפוס", field: "name", taken: true, suggestions: [...new Set(more)].filter((m) => !no.has(loginKey(m))).slice(0, 3) }, { status: 409 });
+  };
   const { data: used } = await db.from("login_names").select("user_id").eq("key", key).maybeSingle();
   if (used) return taken();
 
@@ -49,7 +55,7 @@ export async function POST(req: NextRequest) {
     if (nameErr.code === "23505") { await undo(); return taken(); } // שניים בחרו אותו שם באותו רגע
     return fail(nameErr.message);
   }
-  const { error: passErr } = await db.from("account_pins").insert({ user_id, ...hashPin(password) });
+  const { error: passErr } = await db.from("account_pins").insert({ user_id, ...hashPin(cleanPassword(password)) });
   if (passErr) return fail(passErr.message);
   const failed = await openSession(user_id);
   if (failed) return fail(failed);

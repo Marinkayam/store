@@ -23,7 +23,7 @@ export default function NoStall() {
   }, []);
 
   async function relogin() {
-    await supabaseBrowser().auth.signOut().catch(() => {});
+    await supabaseBrowser().auth.signOut({ scope: "local" }).catch(() => {});
     window.location.href = "/login";
   }
 
