@@ -6,6 +6,7 @@ import { bestSellerOf, soldProductIds } from "./badges";
 import { publicCityName } from "@/lib/localities";
 import { redactContacts } from "@/lib/public-text";
 import { currentDeal } from "@/lib/deals";
+import { missingInDb } from "@/lib/db-error";
 
 /**
  * חנות שלא הופעלה עדיין היא "תצוגה מקדימה" ולא "סגורה": הלינק עובד, החברות
@@ -87,7 +88,33 @@ function publicTexts(row: Record<string, unknown>): Record<string, string | null
   return out;
 }
 
+/* המסד לא ענה: מנסים עוד פעם אחת, ואז מציגים את מה שנטען לאחרונה (עד 10
+   דקות). עדיף דוכן של לפני רגע על פני מסך תקלה. נשמר בזיכרון של השרת ונקרא
+   רק בתקלה, אז ביום רגיל הדוכן תמיד עדכני. הזמנה נבדקת בכל מקרה מול המסד. */
+const lastGood = new Map<string, { at: number; r: PublicStoreResult }>();
+const KEEP = 10 * 60_000;
+
 export const getPublicStore = cache(async (slug: string): Promise<PublicStoreResult> => {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await readPublicStore(slug);
+      lastGood.delete(slug);
+      lastGood.set(slug, { at: Date.now(), r });
+      if (lastGood.size > 200) lastGood.delete(lastGood.keys().next().value!);
+      return r;
+    } catch (e) {
+      if (i === 0) {
+        await new Promise((done) => setTimeout(done, 400));
+        continue;
+      }
+      const old = lastGood.get(slug);
+      if (old && Date.now() - old.at < KEEP) return old.r;
+      throw e;
+    }
+  }
+});
+
+async function readPublicStore(slug: string): Promise<PublicStoreResult> {
   const db = supabaseAdmin();
 
   const readStore = (cols: string) =>
@@ -96,16 +123,21 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
   // מהמלא לבסיס, שכבה אחרי שכבה: עמודה שעוד לא קיימת מורידה רק את מה
   // שנוסף אחריה, לא את כל מה שנוסף מאז ומעולם
   let store: unknown = null;
+  let storeRead = false;
   for (const cols of [STORE_WEEK, STORE_PICKUP, STORE_AWAY, STORE_CITY, STORE_FULL, STORE_CATS, STORE_LOOKS, STORE_PREV, STORE_BASE]) {
     const { data, error } = await readStore(cols);
     if (!error) {
+      storeRead = true;
       store = data;
       break;
     }
     // רואים את זה בלוגים של השרת, ובינתיים החנות ממשיכה לעבוד
     console.error("[store] select failed, falling back:", error.message);
+    if (!missingInDb(error)) break;
   }
 
+  /* המסד לא ענה. לא "הדוכן סגור": הקונים היו רואים דוכן פתוח כסגור. */
+  if (!storeRead) throw new Error("store-unavailable");
   if (!store) return { state: "closed" };
   const row = store as unknown as Record<string, unknown> & {
     id: string;
@@ -135,7 +167,9 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
       break;
     }
     console.error("[store] product select failed, falling back:", prodErr.message);
+    if (!missingInDb(prodErr)) break;
   }
+  if (!products) throw new Error("products-unavailable");
 
   // "הכי נמכר" נגזר מהזמנות ששולמו בלבד — ראה ההסבר ב-lib/badges.ts
   const { data: sold } = await db
@@ -250,4 +284,4 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
     hasCoupons,
     buyerConfetti,
   };
-});
+}

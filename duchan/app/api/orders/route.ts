@@ -1,11 +1,12 @@
 import { redactContacts } from "@/lib/public-text";
 import { NextRequest, NextResponse, after } from "next/server";
 import { createHash } from "crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
 import { safeOptionLabel } from "@/lib/product-options";
 import type { OrderItem } from "@/lib/types";
-import { sumPrices } from "@/lib/money";
+import { formatPrice, sumPrices } from "@/lib/money";
 import { applyDeals, currentDeal } from "@/lib/deals";
 import { stockOfOption } from "@/lib/option-stock";
 import { isSource } from "@/lib/stats";
@@ -14,6 +15,10 @@ import { couponProblem, discountFor, normalizeCode, type Coupon } from "@/lib/co
 import { findCoupon } from "@/lib/coupons-server";
 import { countdown, dropTime } from "@/lib/drop";
 import { notifyStoreOrder } from "@/lib/store-notify";
+import { missingInDb } from "@/lib/db-error";
+import { isUuid } from "@/lib/uuid";
+
+const BUSY = "משהו נתקע אצלנו וההזמנה לא נשלחה. הסל שמור, אפשר לנסות שוב בעוד רגע";
 
 // POST /api/orders  { slug, items:[{productId, qty}], note?, buyerPhone? }
 // המספר של הילדה לא יושב ב-HTML — הוא מוחזר מכאן, רק אחרי שההזמנה נוצרה.
@@ -44,6 +49,10 @@ interface Body {
   payMethod?: string;
   /** קוד קופון. נבדק כאן מחדש — מה שהלקוח חישב לא נכנס להזמנה. */
   couponCode?: string;
+  /** מזהה אקראי של השליחה הזו (0091): אותו מזהה פעמיים = אותה הזמנה */
+  ref?: string;
+  /** הסכום שהקונה רואה על המסך, בלי משלוח (ומה שכבר אישרו אחרי שינוי מחיר) */
+  seenTotal?: number[];
 }
 
 export async function POST(req: NextRequest) {
@@ -54,7 +63,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "בקשה לא תקינה" }, { status: 400 });
   }
 
-  const { slug, items, note, buyerPhone, buyerName, wantsShipping, shipAddress, shipCity, shipDetails, payMethod, couponCode, source, isGift } = body;
+  const { slug, items, note, buyerPhone, buyerName, wantsShipping, shipAddress, shipCity, shipDetails, payMethod, couponCode, source, isGift, ref, seenTotal } = body;
   if (!slug || !Array.isArray(items) || items.length === 0) {
     return NextResponse.json({ error: "בקשה לא תקינה" }, { status: 400 });
   }
@@ -72,15 +81,31 @@ export async function POST(req: NextRequest) {
 
   const db = supabaseAdmin();
 
-  const { data: store } = await db
+  const { data: store, error: storeErr } = await db
     .from("stores")
     .select("id, display_name, contact_phone, status, activated_at")
     .eq("slug", slug)
     .maybeSingle();
 
+  // המסד לא ענה: לא אומרים לקונה "הדוכן סגור" כשהוא פתוח
+  if (storeErr) return NextResponse.json({ error: BUSY }, { status: 503 });
   // חנות שלא הופעלה לא מקבלת הזמנות, גם אם מישהו הגיע ללינק
   if (!store || !store.activated_at || store.status !== "active") {
     return NextResponse.json({ error: "הדוכן סגור כרגע" }, { status: 404 });
+  }
+
+  /* אותה שליחה בפעם השנייה (0091). הראשונה כבר נקלטה והתשובה אבדה בדרך:
+     מחזירים את אותה הזמנה, לפני בדיקות המלאי והקופון שהיא עצמה כבר שינתה. */
+  const sendRef = isUuid(ref) ? ref : null;
+  if (sendRef) {
+    const { data: seen } = await db.from("order_refs").select("order_number, created_at").eq("ref", sendRef).eq("store_id", store.id).maybeSingle();
+    if (seen) {
+      const again = seen.order_number ? await sameOrder(db, store, seen.order_number as number) : null;
+      if (again) return again;
+      // נתפס ולא הושלם (השרת נפל באמצע): אחרי דקה משחררים, כדי שלא ייתקעו
+      if (Date.now() - Date.parse(seen.created_at as string) > 60_000) await db.from("order_refs").delete().eq("ref", sendRef);
+      else return NextResponse.json({ error: "ההזמנה עוד נשלחת. אפשר לבדוק שוב בעוד כמה שניות" }, { status: 409 });
+    }
   }
 
   /* מצב חופשה (0076): קריאה נפרדת, כדי שדאטהבייס בלי העמודות לא יפיל הזמנות */
@@ -120,30 +145,32 @@ export async function POST(req: NextRequest) {
   let { data: productRows, error: prodErr } = await readProducts(
     "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery, deal, option_stock, in_week, week_deal"
   );
-  if (prodErr) {
-    console.error("[orders] product select (week) failed, falling back:", prodErr.message);
+  if (missingInDb(prodErr)) {
+    console.error("[orders] product select (week) failed, falling back:", prodErr!.message);
     ({ data: productRows, error: prodErr } = await readProducts(
       "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery, deal, option_stock"
     ));
   }
   const { data: wk } = await db.from("stores").select("week_on").eq("id", store.id).maybeSingle();
   const weekOn = wk?.week_on === true;
-  if (prodErr) {
-    console.error("[orders] product select (option_stock) failed, falling back:", prodErr.message);
+  if (missingInDb(prodErr)) {
+    console.error("[orders] product select (option_stock) failed, falling back:", prodErr!.message);
     ({ data: productRows, error: prodErr } = await readProducts(
       "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery, deal"
     ));
   }
-  if (prodErr) {
-    console.error("[orders] product select (deal) failed, falling back:", prodErr.message);
+  if (missingInDb(prodErr)) {
+    console.error("[orders] product select (deal) failed, falling back:", prodErr!.message);
     ({ data: productRows, error: prodErr } = await readProducts(
       "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery"
     ));
   }
-  if (prodErr) {
-    console.error("[orders] product select failed, falling back:", prodErr.message);
-    ({ data: productRows } = await readProducts("id, name, price, track_stock, stock, option_label, options"));
+  if (missingInDb(prodErr)) {
+    console.error("[orders] product select failed, falling back:", prodErr!.message);
+    ({ data: productRows, error: prodErr } = await readProducts("id, name, price, track_stock, stock, option_label, options"));
   }
+  // תקלה היא לא "אחד המוצרים כבר לא בדוכן"
+  if (prodErr) return NextResponse.json({ error: BUSY }, { status: 503 });
   const products = (productRows ?? []) as unknown as Row[];
   const now = Date.now();
 
@@ -158,7 +185,7 @@ export async function POST(req: NextRequest) {
     }
     const p = byId.get(item.productId);
     if (!p) {
-      return NextResponse.json({ error: "אחד המוצרים כבר לא בדוכן" }, { status: 409 });
+      return NextResponse.json({ error: "אחד המוצרים כבר לא בדוכן", field: "gone", productId: item.productId }, { status: 409 });
     }
     // דרופ שעוד לא נפתח: השרת הוא השעון הקובע, לא הטלפון של הקונה
     const opensAt = dropTime(p.drop_at);
@@ -169,7 +196,7 @@ export async function POST(req: NextRequest) {
       );
     }
     if (p.track_stock && p.stock < qty) {
-      return NextResponse.json({ error: `נשארו רק ${p.stock} מ"${p.name}"` }, { status: 409 });
+      return NextResponse.json({ error: p.stock > 0 ? `נשארו רק ${p.stock} מ"${p.name}"` : `"${p.name}" אזל בדיוק עכשיו`, field: "stock", productId: p.id }, { status: 409 });
     }
 
     // הבחירה של הקונה מאומתת מול הרשימה ב-DB, כמו המחיר. אחרת אפשר לשלוח
@@ -207,7 +234,7 @@ export async function POST(req: NextRequest) {
   for (const [id, want] of byProduct) {
     const p = byId.get(id)!;
     if (p.track_stock && p.stock < want) {
-      return NextResponse.json({ error: `נשארו רק ${p.stock} מ"${p.name}"` }, { status: 409 });
+      return NextResponse.json({ error: p.stock > 0 ? `נשארו רק ${p.stock} מ"${p.name}"` : `"${p.name}" אזל בדיוק עכשיו`, field: "stock", productId: p.id }, { status: 409 });
     }
   }
   for (const [key, want] of byOption) {
@@ -216,7 +243,7 @@ export async function POST(req: NextRequest) {
     const left = p.track_stock ? stockOfOption(p.option_stock, option) : null;
     if (left !== null && left < want) {
       return NextResponse.json(
-        { error: left === 0 ? `"${p.name}" ב${option} אזל` : `נשארו רק ${left} מ"${p.name}" ב${option}`, productId: id },
+        { error: left === 0 ? `"${p.name}" ב${option} אזל` : `נשארו רק ${left} מ"${p.name}" ב${option}`, field: "stock", productId: id },
         { status: 409 }
       );
     }
@@ -248,6 +275,10 @@ export async function POST(req: NextRequest) {
     discount = discountFor(coupon, subtotal);
   }
   const total = sumPrices([subtotal, -discount]);
+  /* המחיר השתנה בזמן שהסל היה פתוח: אומרים את הסכום החדש ומחכים לאישור */
+  if (Array.isArray(seenTotal) && seenTotal.length && !seenTotal.some((t) => Math.abs(Number(t) - total) < 0.005)) {
+    return NextResponse.json({ error: `המחיר השתנה בינתיים, ועכשיו זה ₪${formatPrice(total)}. מתאים? שולחים שוב`, field: "price", total }, { status: 409 });
+  }
 
   // השם הוא מה שמאפשר לה לדעת מי הזמינה, ולכן הוא נדרש גם כאן ולא רק
   // בטופס — טופס אפשר לעקוף, את זה לא. הבדיקה יושבת אחרי אימות החנות
@@ -360,6 +391,18 @@ export async function POST(req: NextRequest) {
         base,
       ];
 
+  /* תופסים את המזהה לפני הכתיבה: שתי שליחות באותה שנייה, רק אחת נכנסת.
+     מסד בלי הטבלה = ההתנהגות הקודמת. */
+  let held = false;
+  if (sendRef) {
+    const { error } = await db.from("order_refs").insert({ ref: sendRef, store_id: store.id });
+    if (error?.code === "23505") return NextResponse.json({ error: "ההזמנה עוד נשלחת. אפשר לבדוק שוב בעוד כמה שניות" }, { status: 409 });
+    held = !error;
+  }
+  const release = async () => {
+    if (held) await db.from("order_refs").delete().eq("ref", sendRef!);
+  };
+
   let orderNumber: number | null = null;
   let orderErr;
   for (const args of attempts) {
@@ -369,19 +412,24 @@ export async function POST(req: NextRequest) {
       `[orders] place_order(${Object.keys(args).length} args) failed, falling back:`,
       orderErr.message
     );
+    // רק פונקציה בלי הפרמטר היא סיבה לנסות שוב. תקלה אחרת, וההזמנה אולי כבר נכנסה
+    if (!missingInDb(orderErr)) break;
   }
   if (orderErr && /coupon_unavailable/.test(orderErr.message)) {
+    await release();
     return NextResponse.json(
       { error: "הקוד נוצל עד הסוף ממש עכשיו. אפשר להזמין בלי הקוד", field: "coupon" },
       { status: 409 }
     );
   }
   if (orderErr || typeof orderNumber !== "number") {
-    return NextResponse.json({ error: "משהו השתבש, לנסות שוב" }, { status: 500 });
+    await release();
+    return NextResponse.json({ error: BUSY }, { status: 500 });
   }
 
   // התראה לטלפון של הדוכן (0061) — אחרי שהקונה כבר קיבל/ה תשובה
   const placed = orderNumber;
+  if (held) await db.from("order_refs").update({ order_number: placed }).eq("ref", sendRef!);
 
   /* מאיפה הגיעה ההזמנה (0074): טיקטוק, אינסטגרם, וואטסאפ... רק הקטגוריה.
      נפרד מ-place_order, כדי שדאטהבייס בלי העמודה לא יפיל הזמנה. */
@@ -412,23 +460,12 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  /* מספרי ביט/פייבוקס שהדוכן בחר — רק עכשיו, אחרי שההזמנה נקלטה. בדף
-     הפומבי הם לא מופיעים (lib/store-public.ts). קריאה נפרדת, כדי שדוכן
-     בלי העמודות האלה לא יפיל את ההזמנה. */
-  const { data: payRow } = await db
-    .from("stores")
-    .select("payout_bit_phone, payout_paybox_phone")
-    .eq("id", store.id)
-    .maybeSingle();
-  const payPhone = (v: unknown) => {
-    const d = typeof v === "string" ? v.replace(/\D/g, "") : "";
-    return /^05\d{8}$/.test(d) ? d : null;
-  };
+  const payPhones = await payPhonesOf(db, store.id);
 
   return NextResponse.json({
     orderNumber,
     phone: store.contact_phone,
-    payPhones: { bit: payPhone(payRow?.payout_bit_phone), paybox: payPhone(payRow?.payout_paybox_phone) },
+    payPhones,
     storeName: store.display_name,
     buyerName: name,
     items: snapshot,
@@ -437,5 +474,36 @@ export async function POST(req: NextRequest) {
     // המקום לאיסוף נמסר רק אחרי הזמנה, ורק למי שבחר איסוף
     pickupPlace: !ships && pick?.pickup_note ? redactContacts(String(pick.pickup_note)) : null,
     ...(coupon ? { subtotal, discount, couponCode: coupon.code } : {}),
+  });
+}
+
+/* מספרי ביט/פייבוקס שהדוכן בחר — רק אחרי שההזמנה נקלטה. בדף הפומבי הם לא
+   מופיעים (lib/store-public.ts). קריאה נפרדת, כדי שדוכן בלי העמודות האלה
+   לא יפיל את ההזמנה. */
+async function payPhonesOf(db: SupabaseClient, storeId: string) {
+  const { data } = await db.from("stores").select("payout_bit_phone, payout_paybox_phone").eq("id", storeId).maybeSingle();
+  const one = (v: unknown) => {
+    const d = typeof v === "string" ? v.replace(/\D/g, "") : "";
+    return /^05\d{8}$/.test(d) ? d : null;
+  };
+  return { bit: one(data?.payout_bit_phone), paybox: one(data?.payout_paybox_phone) };
+}
+
+/** ההזמנה שכבר נקלטה, באותו מבנה של תשובה רגילה */
+async function sameOrder(db: SupabaseClient, store: { id: string; display_name: string; contact_phone: string | null }, orderNumber: number) {
+  const { data: o } = await db.from("orders").select("*").eq("store_id", store.id).eq("order_number", orderNumber).maybeSingle();
+  if (!o) return null;
+  const { data: pick } = await db.from("stores").select("pickup_note").eq("id", store.id).maybeSingle();
+  return NextResponse.json({
+    orderNumber,
+    phone: store.contact_phone,
+    payPhones: await payPhonesOf(db, store.id),
+    storeName: store.display_name,
+    buyerName: o.buyer_name,
+    items: o.items,
+    total: Number(o.total),
+    shippingFee: Number(o.shipping_fee ?? 0),
+    pickupPlace: !o.wants_shipping && pick?.pickup_note ? redactContacts(String(pick.pickup_note)) : null,
+    ...(o.coupon_code ? { subtotal: Number(o.subtotal), discount: Number(o.discount), couponCode: o.coupon_code } : {}),
   });
 }

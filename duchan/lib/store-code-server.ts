@@ -35,12 +35,14 @@ export async function findStall(db: SupabaseClient, q: string): Promise<string |
   // לינק שהודבק: duchan.app/abcde, duchan.app/s/abcde או duchan.app/abcde/3
   const m = raw.toLowerCase().match(/(?:^|\/)(?:s\/)?([a-z0-9]{5})(?:\/\d+)?\/?(?:[?#].*)?$/);
   if (m && SHORT_CODE.test(m[1])) {
-    const { data } = await db.from("stores").select("slug").eq("slug", m[1]).eq("status", "active").maybeSingle();
+    const { data, error } = await db.from("stores").select("slug").eq("slug", m[1]).eq("status", "active").maybeSingle();
+    if (error) throw new Error("find-unavailable");
     if (data) return data.slug as string;
   }
   const key = parseCode(raw);
   if (!key) return null;
-  const { data: row } = await db.from("store_codes").select("store_id").eq("key", key).maybeSingle();
+  const { data: row, error } = await db.from("store_codes").select("store_id").eq("key", key).maybeSingle();
+  if (error) throw new Error("find-unavailable"); // תקלה, לא "אין דוכן כזה"
   if (!row) return null;
   const { data: store } = await db.from("stores").select("slug").eq("id", row.store_id).eq("status", "active").maybeSingle();
   return (store?.slug as string) ?? null;

@@ -3,6 +3,9 @@
 import Chevron from "@/app/chevron";
 import CloseX from "@/app/close-x";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadFailed } from "@/lib/load-failed";
+import { missingInDb } from "@/lib/db-error";
+import { newUuid } from "@/lib/uuid";
 import Choice from "@/app/choice";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useStore, confettiBurst } from "../use-store";
@@ -389,16 +392,23 @@ export default function ProductsPage() {
     }
   }
 
+  const gotProducts = useRef(false);
   const refresh = useCallback(async () => {
     if (!store) return;
     const supa = supabaseBrowser();
-    const { data } = await supa
+    const { data, error } = await supa
       .from("products")
       .select("*")
       .eq("store_id", store.id)
       .is("deleted_at", null)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
+    // לא נטען זה לא "0 מוצרים" (lib/load-failed.ts)
+    if (error) {
+      if (!gotProducts.current) loadFailed("products", error.message);
+      return;
+    }
+    gotProducts.current = true;
     setProducts((data as Product[]) ?? []);
   }, [store]);
 
@@ -748,6 +758,10 @@ export default function ProductsPage() {
   }
 
   /* ---------- שמירה ---------- */
+  const newId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!edit) newId.current = null; // העורך נסגר: המוצר הבא הוא מוצר אחר
+  }, [edit]);
   async function save() {
     if (!edit || !store || busy || videoPrep) return;
     // 0 בטעות לא נשמר כ"בחינם" בשקט: קודם עונים על "בחינם?"
@@ -835,12 +849,23 @@ export default function ProductsPage() {
         extra_images: edit.extraImages.length ? edit.extraImages : null,
       };
 
-      const write = (r: Record<string, unknown>) =>
-        edit.id
-          ? supa.from("products").update(r).eq("id", edit.id)
-          : supa.from("products").insert({ ...r, store_id: store.id });
+      /* מוצר חדש מקבל מזהה כבר בטלפון. אם השמירה הצליחה והתשובה אבדה בדרך,
+         לחיצה שנייה מעדכנת את אותו מוצר ולא יוצרת עוד אחד. */
+      if (!edit.id) newId.current ??= newUuid();
+      const write = async (r: Record<string, unknown>): Promise<{ error: { code?: string; message: string } | null }> => {
+        if (edit.id) return supa.from("products").update(r).eq("id", edit.id);
+        const made = await supa.from("products").insert({ ...r, id: newId.current, store_id: store.id });
+        return made.error?.code === "23505" ? supa.from("products").update(r).eq("id", newId.current!) : made;
+      };
 
       let { error } = await write(row);
+      /* הירידה למטה היא רק למסד שחסרה בו עמודה. בתקלת רשת עוצרים כאן:
+         ניסיון נוסף היה שומר בלי הקטגוריות או ההנחה, ולא אומר. */
+      if (error && !missingInDb(error)) {
+        console.error("[products] save:", error.message);
+        showToast("השמירה לא הצליחה. מה שכתבתם נשאר כאן, אפשר לנסות שוב");
+        return;
+      }
       if (error && /extra_images/.test(error.message)) {
         // 0079 עוד לא בדאטהבייס: שומרים בלי התמונות הנוספות, ואומרים
         delete row.extra_images;

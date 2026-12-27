@@ -1,7 +1,8 @@
 "use client";
 
 import NoStall from "./no-stall";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { displayPhone, normalizePhone } from "@/lib/phone";
 import { useStore, confettiBurst } from "./use-store";
@@ -97,6 +98,7 @@ export default function OrdersPage() {
   const [editQty, setEditQty] = useState<number[]>([]);
   const [editSaving, setEditSaving] = useState(false);
 
+  const gotOrders = useRef(false);
   const refresh = useCallback(async () => {
     if (!store) return;
     const supa = supabaseBrowser();
@@ -110,15 +112,23 @@ export default function OrdersPage() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (!error) {
+      gotOrders.current = true;
       setOrders((data as Order[]) ?? []);
       return;
     }
     console.error("[orders] deleted_at unavailable, showing everything:", error.message);
-    const { data: all } = await supa
+    const { data: all, error: again } = await supa
       .from("orders")
       .select("*")
       .eq("store_id", store.id)
       .order("created_at", { ascending: false });
+    /* גם בלי הסינון נכשל: זו הרשת, לא העמודה. מה שכבר על המסך נשאר,
+       ומסך שעוד לא נטען לא מציג "עוד אין הזמנות". */
+    if (again) {
+      if (!gotOrders.current) loadFailed("orders", again.message);
+      return;
+    }
+    gotOrders.current = true;
     setOrders((all as Order[]) ?? []);
   }, [store]);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { newUuid } from "@/lib/uuid";
 import { useEffect, useRef, useState } from "react";
 import { squareImage, MediaError } from "@/lib/media";
 import { uploadBlob } from "@/lib/upload-client";
@@ -19,7 +20,7 @@ import CloseX from "@/app/close-x";
  * ובלי מיקום ה-GPS שבתמונה (CLAUDE.md §6).
  */
 
-type Item = { key: string; blob: Blob; url: string; name: string; price: string; stock: number };
+type Item = { /** המזהה של המוצר במסד: לחיצה שנייה אחרי תקלה לא יוצרת עוד אחד */ id: string; key: string; blob: Blob; url: string; name: string; price: string; stock: number };
 
 export default function BulkAdd({
   storeId,
@@ -56,7 +57,7 @@ export default function BulkAdd({
           const blob = await squareImage(f, 900, "cover", { x: 50, y: 50 });
           const url = URL.createObjectURL(blob);
           urls.current.push(url);
-          out.push({ key: `${f.name}-${f.size}-${out.length}`, blob, url, name: "", price: "", stock: 1 });
+          out.push({ id: newUuid(), key: `${f.name}-${f.size}-${out.length}`, blob, url, name: "", price: "", stock: 1 });
         } catch (e) {
           bad++;
           if (!(e instanceof MediaError)) console.error("[bulk] image failed", e);
@@ -109,6 +110,7 @@ export default function BulkAdd({
         continue;
       }
       const { error } = await supa.from("products").insert({
+        id: it.id,
         store_id: storeId,
         name: it.name.trim().slice(0, 40),
         price: parsePrice(it.price) ?? 0,
@@ -117,7 +119,7 @@ export default function BulkAdd({
         stock: Math.max(0, it.stock),
         sort_order: startOrder + n,
       });
-      if (error) {
+      if (error && error.code !== "23505") {
         setErr("חלק מהמוצרים לא נשמרו. אפשר לנסות שוב");
         left.push(it);
         continue;

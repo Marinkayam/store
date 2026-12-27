@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import LoadFailed from "@/app/load-failed";
+import { LOAD_AGAIN } from "@/lib/load-failed";
 import { markParentSent } from "@/app/dashboard/parent-nudge";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useStore } from "../dashboard/use-store";
@@ -42,7 +44,8 @@ const METHODS = [
 ];
 
 export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }: Props) {
-  const { store, setStore, loading, role } = useStore();
+  const { store, setStore, loading, failed, role } = useStore();
+  const retryLoad = useCallback(() => void window.dispatchEvent(new Event(LOAD_AGAIN)), []);
   // שלב ההורה (תשלום ואישור) סגור עד שלוחצים — לילדה יש מסך קצר ואחד.
   const [method, setMethod] = useState<string>("bit");
   const [ref, setRef] = useState("");
@@ -163,6 +166,8 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
       body: JSON.stringify({ storeId: store.id }),
     }).catch(() => {});
   }
+
+  if (failed) return <Shell><LoadFailed onRetry={retryLoad} /></Shell>;
 
   if (loading) return <Shell><p className="text-sm text-[var(--muted)]">רגע…</p></Shell>;
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import { useStore } from "../use-store";
 import CityPicker from "@/app/city-picker";
 import HomeStall from "@/app/home-stall";
@@ -38,13 +39,16 @@ export default function MarketPage() {
   const [choosing, setChoosing] = useState(false);
   const [toast, setToast] = useState("");
 
+  const got = useRef(false);
   const load = useCallback(async () => {
     if (!store) return;
     try {
       const r = await fetch(`/api/market?storeId=${store.id}`, { cache: "no-store" });
-      setData(r.ok ? await r.json() : { state: "none", cityId: null, unavailable: true });
-    } catch {
-      setData({ state: "none", cityId: null, unavailable: true });
+      if (!r.ok) throw new Error(String(r.status));
+      setData(await r.json());
+      got.current = true;
+    } catch (e) {
+      if (!got.current) loadFailed("market", String(e));
     }
   }, [store]);
   useEffect(() => {

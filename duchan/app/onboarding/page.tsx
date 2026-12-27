@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { newUuid } from "@/lib/uuid";
 import { squareImage, MediaError } from "@/lib/media";
 import { uploadBlob } from "@/lib/upload-client";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -96,6 +97,7 @@ export default function Onboarding() {
     pick(file);
   }
 
+  const newId = useRef<string | null>(null);
   async function addProduct() {
     if (busy || !made) return;
     setBusy(true); setErr("");
@@ -106,10 +108,12 @@ export default function Onboarding() {
         if ("error" in up) { setErr("התמונה לא עלתה. אפשר לנסות שוב."); return; }
         image_key = up.key;
       }
+      newId.current ??= newUuid(); // אותו מוצר, גם בלחיצה שנייה אחרי תקלה
       const { error } = await supabaseBrowser().from("products").insert({
-        store_id: made.storeId, name: p.name.trim().slice(0, 40), price: parsePrice(p.price) ?? 0, image_key, stock: p.stock,
+        id: newId.current, store_id: made.storeId, name: p.name.trim().slice(0, 40), price: parsePrice(p.price) ?? 0, image_key, stock: p.stock,
       });
-      if (error) { setErr("המוצר לא נשמר. אפשר לנסות שוב."); return; }
+      if (error && error.code !== "23505") { setErr("המוצר לא נשמר. אפשר לנסות שוב."); return; }
+      newId.current = null;
       const n = shelf.length + 1;
       setShelf((c) => [...c, { src: p.imageData, price: parsePrice(p.price) ?? 0 }]);
       setP(EMPTY);

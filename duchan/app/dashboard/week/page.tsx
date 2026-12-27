@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import { useStore } from "../use-store";
 import Choice from "@/app/choice";
 import CloseX from "@/app/close-x";
@@ -43,10 +44,16 @@ export default function WeekDealsPage() {
   };
 
   const storeId = store?.id;
+  const got = useRef(false);
   const load = useCallback(async () => {
     if (!storeId) return;
-    const { data } = await supabaseBrowser().from("products").select("*").eq("store_id", storeId).is("deleted_at", null)
+    const { data, error } = await supabaseBrowser().from("products").select("*").eq("store_id", storeId).is("deleted_at", null)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+    if (error) {
+      if (!got.current) loadFailed("week", error.message);
+      return;
+    }
+    got.current = true;
     setProducts((data as Product[]) ?? []);
   }, [storeId]);
   useEffect(() => {
