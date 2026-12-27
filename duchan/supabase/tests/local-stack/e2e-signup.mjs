@@ -46,7 +46,7 @@ check("הסיסמה נשמרת מגובבת", (await db.query("select hash from 
 await p.click("[data-testid=ob-add-product]"); await p.waitForSelector("[data-testid=ob-card]"); await shot(p, "4-product");
 if (process.env.IMG) { await p.setInputFiles("input[type=file]", process.env.IMG); await p.waitForSelector("[data-testid=ob-card] img"); }
 await p.fill("input[aria-label='שם המוצר']", "סקוויש מדוזה"); await p.click("[data-testid=ob-price-10]"); await p.waitForTimeout(300); await shot(p, "5-product-full");
-await p.click("[data-testid=ob-save-product]"); await p.waitForURL("**/dashboard", { timeout: 30000 });
+await p.click("[data-testid=ob-save-product]"); await p.click("[data-testid=ob-enough]", { timeout: 30000 }); await p.waitForURL("**/dashboard", { timeout: 30000 });
 { const { rows: [pr] } = await db.query("select name, price, image_key from products where store_id=$1", [st.id]); check("המוצר נשמר, עם מחיר ותמונה", pr?.name === "סקוויש מדוזה" && Number(pr.price) === 10 && (!process.env.IMG || !!pr.image_key)); }
 
 /* ── מטלפון אחר, עם השם והסיסמה ── */

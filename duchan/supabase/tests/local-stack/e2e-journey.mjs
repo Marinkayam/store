@@ -44,14 +44,24 @@ const t0 = Date.now();
 await k.fill("input[aria-label='שם הדוכן']", NAME); await k.fill("input[aria-label='סיסמה']", PASS); await k.click("[data-testid=ob-save]"); await k.waitForSelector("[data-testid=ob-done]", { timeout: 30000 }); await look(k, "יש לכם דוכן");
 await k.click("[data-testid=ob-add-product]"); await look(k, "מוצר ראשון, ריק");
 await k.setInputFiles("input[type=file]", IMG); await k.waitForSelector("[data-testid=ob-card] img"); await k.fill("input[aria-label='שם המוצר']", "סקוויש מדוזה"); await k.click("[data-testid=ob-price-15]"); for (let i = 0; i < 4; i++) await k.click("[data-testid=ob-stock] [aria-label='עוד']"); await look(k, "מוצר ראשון, מלא");
-await k.click("[data-testid=ob-save-product]"); await k.waitForURL("**/dashboard", { timeout: 30000 }); await k.waitForSelector("[data-testid=orders-empty]", { timeout: 20000 });
-check("מהשם ועד דוכן עם מוצר: פחות מדקה", Date.now() - t0 < 60000, `${Math.round((Date.now() - t0) / 1000)} שניות`);
+await k.click("[data-testid=ob-save-product]"); await k.waitForSelector("[data-testid=ob-shelf]", { timeout: 30000 }); await look(k, "המדף, מוצר אחד");
+/* ממלאים את המדף (27.12.2026): עוד שניים, ישר מהמקומות הריקים */
+check("המדף: אחד מלא ושניים ריקים, ואפשר להמשיך בלי למלא", (await k.locator("[data-testid=shelf-item]").count()) === 1 && (await k.locator("[data-testid=shelf-empty]").count()) === 2 && await k.locator("[data-testid=ob-enough]").isVisible());
+for (const [n, title] of [["צמיד", "המוצר השני"], ["עוגייה", "המוצר השלישי"]]) {
+  await k.locator("[data-testid=shelf-empty] input").first().setInputFiles(IMG); await k.waitForSelector("[data-testid=ob-card] img");
+  check(`${title}: התמונה כבר בפנים, והשאר ריק`, ((await k.textContent("h1")) ?? "").includes(title) && (await k.inputValue("input[aria-label='שם המוצר']")) === "");
+  await k.fill("input[aria-label='שם המוצר']", n); await k.click("[data-testid=ob-price-10]"); await k.click("[data-testid=ob-save-product]"); await k.waitForSelector("[data-testid=ob-shelf]", { timeout: 30000 });
+}
+await k.waitForSelector("[data-testid=parent-nudge-send]"); await k.waitForTimeout(1200); await look(k, "המדף מלא");
+check("המדף מלא: ההודעה להורים מוכנה, עם שלושה מוצרים", decodeURIComponent((await k.getAttribute("[data-testid=parent-nudge-send]", "href")) ?? "").includes("עם 3 מוצרים"));
+await k.click("[data-testid=ob-to-stall]"); await k.waitForURL("**/dashboard", { timeout: 30000 }); await k.waitForSelector("[data-testid=orders-empty]", { timeout: 20000 });
+check("מהשם ועד דוכן עם מוצר: פחות משתי דקות", Date.now() - t0 < 120000, `${Math.round((Date.now() - t0) / 1000)} שניות`);
 check("דוכן חדש לא רואה חלון 'חדש בדוכן'", (await k.locator("[data-testid=updates-popup]").count()) === 0);
 await look(k, "הדשבורד, אחרי ההרשמה");
 await k.goto(`${BASE}/dashboard/products`, { waitUntil: "networkidle" }); await look(k, "המוצרים שלי");
 await k.goto(`${BASE}/dashboard/settings`, { waitUntil: "networkidle" }); await look(k, "הדוכן שלי");
 await k.goto(`${BASE}/activate`, { waitUntil: "networkidle" }); await look(k, "הדוכן סגור: איך פותחים");
-check("המוצר נשמר עם הכמות שבחרו, בלי 'נשאר אחרון'", (await db.query("select p.stock from products p join stores s on s.id=p.store_id where s.display_name=$1", [NAME])).rows[0].stock === 5);
+check("המוצר נשמר עם הכמות שבחרו, בלי 'נשאר אחרון'", (await db.query("select p.stock from products p join stores s on s.id=p.store_id where s.display_name=$1 order by p.created_at", [NAME])).rows[0].stock === 5);
 const { rows: [st] } = await db.query("select * from stores where display_name=$1", [NAME]);
 const link = await k.evaluate(async (id) => (await (await fetch(`/api/stores/parent-link?storeId=${id}`)).json()).path, st.id);
 

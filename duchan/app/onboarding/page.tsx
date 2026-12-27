@@ -12,6 +12,9 @@ import HelpButton from "../help-button";
 import LegalLinks from "../legal-links";
 import PasswordField from "../password-field";
 import ProductStep from "./product-step";
+import Shelf, { SHELF_SIZE, type ShelfItem } from "../shelf";
+import ParentNudge from "../dashboard/parent-nudge";
+import { confettiBurst } from "../confetti";
 
 /**
  * פותחים דוכן: שם וסיסמה במסך אחד, כמו בכל אתר.
@@ -21,7 +24,8 @@ import ProductStep from "./product-step";
  * נבחר ב"הדוכן שלי", והמספר ואישור ההורים נדרשים כשפותחים להזמנות (/activate).
  */
 export interface DraftProduct { name: string; price: string; imageData: string | null; stock: number }
-type View = "name" | "done" | "product";
+type View = "name" | "done" | "product" | "shelf";
+const EMPTY: DraftProduct = { name: "", price: "", imageData: null, stock: 1 };
 type Made = { storeId: string; slug: string };
 
 export default function Onboarding() {
@@ -36,7 +40,9 @@ export default function Onboarding() {
   const [ref, setRef] = useState<string | null>(null);
   /** כבר מחוברים: הדוכן נשמר בחשבון שלהם, ולא צריך סיסמה */
   const [signedIn, setSignedIn] = useState(false);
-  const [p, setP] = useState<DraftProduct>({ name: "", price: "", imageData: null, stock: 1 });
+  const [p, setP] = useState<DraftProduct>(EMPTY);
+  /** מה שכבר על המדף (app/shelf.tsx) */
+  const [shelf, setShelf] = useState<ShelfItem[]>([]);
 
   useEffect(() => {
     try { setRef(JSON.parse(sessionStorage.getItem("duchan-draft") ?? "{}").ref ?? null); } catch { /* אין אחסון */ }
@@ -81,6 +87,14 @@ export default function Onboarding() {
     }
   }
 
+  /** תמונה שנבחרה מתוך מקום ריק במדף: עוברים למוצר עם התמונה כבר בפנים */
+  function nextFrom(file: File) {
+    setP(EMPTY);
+    setView("product");
+    window.scrollTo(0, 0);
+    pick(file);
+  }
+
   async function addProduct() {
     if (busy || !made) return;
     setBusy(true); setErr("");
@@ -95,7 +109,12 @@ export default function Onboarding() {
         store_id: made.storeId, name: p.name.trim().slice(0, 40), price: parsePrice(p.price) ?? 0, image_key, stock: p.stock,
       });
       if (error) { setErr("המוצר לא נשמר. אפשר לנסות שוב."); return; }
-      window.location.assign("/dashboard");
+      const n = shelf.length + 1;
+      setShelf((c) => [...c, { src: p.imageData, price: parsePrice(p.price) ?? 0 }]);
+      setP(EMPTY);
+      setView("shelf");
+      window.scrollTo(0, 0);
+      if (n === SHELF_SIZE) [0.3, 0.7].forEach((x, i) => setTimeout(() => confettiBurst(window.innerWidth * x, window.innerHeight * 0.3), 250 + i * 160));
     } catch {
       setErr("אין חיבור לאינטרנט. אפשר לנסות שוב בעוד רגע.");
     } finally { setBusy(false); }
@@ -158,7 +177,31 @@ export default function Onboarding() {
         )}
 
         {view === "product" && (
-          <ProductStep p={p} set={(patch) => setP((c) => ({ ...c, ...patch }))} pick={pick} photoErr={err} busy={busy} onNext={addProduct} onSkip={() => window.location.assign("/dashboard")} />
+          <ProductStep p={p} set={(patch) => setP((c) => ({ ...c, ...patch }))} pick={pick} photoErr={err} busy={busy} onNext={addProduct}
+            nth={shelf.length + 1} onSkip={() => { if (shelf.length) { setErr(""); setP(EMPTY); setView("shelf"); } else window.location.assign("/dashboard"); }} />
+        )}
+
+        {/* ממלאים את המדף: עוד מוצר בלחיצה, או ממשיכים. בשלישי: מראים להורים */}
+        {view === "shelf" && made && (
+          <div className="flex flex-col gap-5 text-center pt-2" data-testid="ob-shelf">
+            <div>
+              <h1 className="t-title">{shelf.length >= SHELF_SIZE ? "המדף מלא!" : shelf.length === 1 ? "המוצר הראשון על המדף!" : "עוד אחד, והמדף מלא"}</h1>
+              <p className="t-sub mt-1">{shelf.length >= SHELF_SIZE ? "עכשיו מראים להורים, והם פותחים את הדוכן." : "לוחצים על מקום ריק ומוסיפים תמונה."}</p>
+            </div>
+            <Shelf items={shelf} onPick={nextFrom} />
+            {alert}
+            {shelf.length >= SHELF_SIZE ? (
+              <>
+                <ParentNudge store={{ id: made.storeId, slug: made.slug, display_name: title }} products={shelf.length} />
+                <a href="/dashboard" className="t-small underline min-h-11 -mt-2" data-testid="ob-to-stall">לדוכן שלי</a>
+              </>
+            ) : (
+              <>
+                <button onClick={() => { setErr(""); setView("product"); window.scrollTo(0, 0); }} className="btn btn-primary" data-testid="ob-more">להוסיף עוד מוצר ←</button>
+                <a href="/dashboard" className="t-small underline min-h-11 -mt-2" data-testid="ob-enough">מספיק בינתיים, להמשיך</a>
+              </>
+            )}
+          </div>
         )}
         <HelpButton context="פתיחת הדוכן" inline />
         <LegalLinks />

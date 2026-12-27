@@ -72,7 +72,8 @@ await empty.locator("button:text-is('שמירה')").click();
 await empty.waitForSelector("[data-testid=first-product-celebration]", { timeout: 25000 });
 check("the first product is celebrated, not toasted",
   await empty.locator("[data-testid=first-product-celebration]").isVisible());
-check("and since the stall is still closed, the main button leads to opening it",
+check("the stall is still closed: add another product first, opening it is right below",
+  (await empty.locator("[data-testid=celebration-more]").isVisible()) &&
   (await empty.getAttribute("[data-testid=celebration-next]", "href")) === "/activate");
 await empty.screenshot({ path: `${shots}/52-celebration.png` });
 

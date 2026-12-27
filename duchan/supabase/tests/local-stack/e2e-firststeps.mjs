@@ -69,7 +69,7 @@ try {
   await p.fill("input[aria-label='שם המוצר']", "צמיד");
   check("שם בלי מחיר: עדיין לא", await p.locator("[data-testid=ob-save-product]").isDisabled());
   await p.fill("input[aria-label='מחיר המוצר']", "8");
-  await p.click("[data-testid=ob-save-product]");
+  await p.click("[data-testid=ob-save-product]"); await p.click("[data-testid=ob-enough]", { timeout: 40000 });
   await p.waitForURL("**/dashboard", { timeout: 40000 });
   /* מסך הקוד בהודעה: במספר שמוסיפים כשפותחים את הדוכן */
   await p.goto(`${BASE}/activate`);
@@ -120,8 +120,10 @@ try {
   check("כרטיס אחד, כפתור ראשי אחד: לשלוח להורים", await p.locator("[data-testid=parent-nudge-send]").isVisible() &&
     (await p.locator("[data-testid=orders-empty] a.btn, [data-testid=orders-empty] button.btn").count()) === 0 &&
     ((await p.getAttribute("[data-testid=first-steps-publish]", "href")) ?? "") === "/activate");
-  check("הכרטיס קצר — בלי פסקאות", ((await p.textContent("[data-testid=first-step-card]")) ?? "").length < 110,
-    String(((await p.textContent("[data-testid=first-step-card]")) ?? "").length));
+  // בלי מה שכתוב על המדף (פלוס ותג מחיר): אלה סימנים בציור, לא טקסט
+  const cardText = await p.evaluate(() => { const c = document.querySelector("[data-testid=first-step-card]").cloneNode(true); c.querySelector("[data-testid=shelf]")?.remove(); return c.textContent; });
+  check("הכרטיס קצר — בלי פסקאות", cardText.length < 110, String(cardText.length));
+  check("עם מוצר אחד: המדף עם שני מקומות ריקים שמובילים למוצר חדש", (await p.locator("[data-testid=first-step-card] [data-testid=shelf-empty] a[href='/dashboard/products?new=1']").count()) === 2);
   {
     const href = decodeURIComponent((await p.getAttribute("[data-testid=parent-nudge-send]", "href")) ?? "");
     const slug = (await db.query("select slug from stores where id=$1", [st.id])).rows[0].slug;
