@@ -11,6 +11,7 @@ import { storePath } from "@/lib/short-link";
 import GiftBagsArt from "@/app/gift-bags-art";
 import Icon from "@/app/icons";
 import ClosedStall from "@/app/activate/closed-stall";
+import { PayTrack } from "@/app/activate/payment-wait";
 import { WhenOpenSteps, HOW_IT_OPENS } from "@/app/when-open";
 
 /**
@@ -59,9 +60,10 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
           <h3 className="text-[20px] font-black leading-tight">הדוכן סגור כרגע</h3>
           <p className="text-[13.5px] text-[var(--muted)] leading-relaxed max-w-[20rem]">
             {store.payment_claimed_at
-              ? "התשלום בבדיקה. ברגע שהכסף מגיע, הדוכן נפתח ואפשר לשתף אותו."
+              ? "סימנתם ששילמתם. כשהכסף מגיע, הדוכן נפתח ואפשר לשתף אותו."
               : HOW_IT_OPENS}
           </p>
+          {store.payment_claimed_at && <PayTrack className="w-full mt-3" />}
         </div>
         <a
           href="/activate"

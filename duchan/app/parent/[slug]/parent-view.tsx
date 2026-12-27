@@ -4,6 +4,7 @@ import VerifyNumber from "@/app/activate/verify-number";
 import { ParentSafetyCard } from "@/app/dashboard/safety-tips";
 import { useState } from "react";
 import ClosedStall from "@/app/activate/closed-stall";
+import PaymentWait from "@/app/activate/payment-wait";
 import HomeStall from "@/app/home-stall";
 import Icon, { type IconName } from "@/app/icons";
 import { LearnsTable, SafetyList } from "@/app/price/sections";
@@ -102,9 +103,10 @@ export default function ParentView(p: {
       {/* ── מה נבנה ── */}
       <section className="text-center">
         {/* לפני התשלום הדוכן מכוסה, כמו שהילדים רואים אותו: סגור עד שמשלמים */}
+        {/* גם אחרי "שילמנו" הוא נשאר מכוסה: סימון הוא לא פתיחה (מרינה, 27.12.2026) */}
         {state === "open" ? (
           <ClosedStall name={p.name} className="w-full max-w-[320px] mx-auto" />
-        ) : (
+        ) : state === "pending" ? null : (
           <HomeStall name={p.name} celebrate={state === "live"} className="w-full max-w-[320px] mx-auto block" />
         )}
         {state === "live" ? (
@@ -119,11 +121,15 @@ export default function ParentView(p: {
             {/* בלי "תודה! קיבלנו": ההורה רק סימן ששלח, ואנחנו עוד לא ראינו את
                 הכסף. "קיבלנו" נקרא כאילו התשלום הגיע (מרינה, 12.2026). נשאר רק
                 ההסבר מה קורה עכשיו, בצבע של "בהמתנה" ולא של "הצליח". */}
-            <div className="mt-3 bg-[var(--warn-bg)] border border-[var(--warn-line)] p-4 text-right" data-testid="parent-pending">
-              <p className="text-[14px] leading-relaxed">
-                עכשיו אנחנו בודקים שהתשלום הגיע, ואז פותחים את הדוכן להזמנות. לרוב זה לוקח כמה שעות.
+            <div data-testid="parent-pending">
+              <h1 className="text-[24px] font-black leading-tight">הדוכן עדיין סגור</h1>
+              <p className="text-[14.5px] text-[var(--muted)] leading-relaxed mt-1.5 mb-4">
+                סימנתם ששילמתם, ועכשיו אנחנו בודקים שהתשלום הגיע. כשהוא מגיע, אנחנו פותחים את הדוכן להזמנות.
               </p>
-              <p className="text-[13px] text-[var(--muted)] mt-1.5">לא צריך לשלם שוב ולא צריך לעשות שום דבר נוסף.</p>
+              <PaymentWait name={p.name} />
+              <p className="text-[13.5px] leading-relaxed mt-3">
+                לרוב זה לוקח כמה שעות. לא צריך לשלם שוב ולא צריך לעשות שום דבר נוסף.
+              </p>
             </div>
           </>
         ) : (

@@ -188,7 +188,16 @@ check("ומה יקרה אחר כך: נפתח להזמנות, והמסך מתחל
 const line1 = await girl.textContent("[data-testid=payment-wait-line]");
 await girl.waitForTimeout(2900);
 const line2 = await girl.textContent("[data-testid=payment-wait-line]");
-check("לואדר: קופה עם מטבעות, ומשפט שמתחלף", (await girl.locator("[data-testid=payment-wait] svg").count()) === 1 && !!line1 && line1 !== line2, `${line1} → ${line2}`);
+check("לואדר: הדוכן מצויר סגור, ומשפט שמתחלף", (await girl.locator("[data-testid=payment-wait] [data-testid=closed-stall]").count()) === 1 && !!line1 && line1 !== line2, `${line1} → ${line2}`);
+/* מרינה, 27.12.2026: "שיבינו שזה שהם סימנו לא אומר שהחנות נפתחה" */
+check("כתוב בגדול שהדוכן עדיין סגור", ((await girl.textContent("[data-testid=payment-pending]")) ?? "").includes("הדוכן עדיין סגור"));
+check("שלוש תחנות: סימנתם, בודקים, ורק אז נפתח", /סימנתם ששילמתם.*בודקים שהכסף הגיע.*רק אז הדוכן נפתח/s.test((await girl.textContent("[data-testid=pay-track]")) ?? ""));
+for (const [path, name] of [["/dashboard", "מסך ההזמנות"], ["/dashboard/settings", "הדוכן שלי"]]) {
+  const tab = await girl.context().newPage(); await tab.goto(`${BASE}${path}`);
+  check(`גם ב${name} רואים את זה`, await tab.waitForSelector(path === "/dashboard" ? "[data-testid=store-state-banner]" : "[data-testid=pay-track]", { timeout: 15000 }).then(() => true, () => false) && ((await tab.textContent("body")) ?? "").includes("הדוכן עדיין סגור"));
+  await tab.screenshot({ path: `${shots}/43-wait${path.replace(/\//g, "-")}.png` });
+  await tab.close();
+}
 await girl.click("[data-testid=not-paid-yet] summary");
 check("'עוד לא שילמתם בפועל?' פותח את הדרכים לשלם", (await girl.locator("[data-testid=not-paid-yet] a").count()) >= 1);
 await girl.screenshot({ path: `${shots}/43-pending.png`, fullPage: true });

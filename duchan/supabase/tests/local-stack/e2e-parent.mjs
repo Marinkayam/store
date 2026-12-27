@@ -118,6 +118,8 @@ try {
   const pendingText = (await parent.textContent("main")) ?? "";
   check("אחרי 'שילמנו' לא כתוב 'קיבלנו', רק שבודקים שהתשלום הגיע",
     !pendingText.includes("קיבלנו") && (await parent.textContent("[data-testid=parent-pending]"))?.includes("בודקים שהתשלום הגיע") === true);
+  check("ההורה רואה דוכן סגור, וכתוב 'הדוכן עדיין סגור'",
+    pendingText.includes("הדוכן עדיין סגור") && (await parent.locator("[data-testid=closed-stall]").count()) === 1 && (await parent.locator("[data-testid=pay-track]").count()) === 1);
   check("ובלי ההסברים שלפני התשלום (מה זה דוכן, על מה הכסף, יזמות)",
     !pendingText.includes("מה זה דוכן?") && (await parent.locator("[data-testid=parent-why]").count()) === 0 && !pendingText.includes("להיות יזמים"));
   check("הבטיחות גלויה וברורה: שלושה כללים בכרטיס, והשאר בלחיצה",
