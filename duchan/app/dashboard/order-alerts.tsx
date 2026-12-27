@@ -32,7 +32,7 @@ function deviceName(): string {
   return "מחשב";
 }
 
-export default function OrderAlerts({ storeId, cta }: { storeId: string; cta?: string }) {
+export default function OrderAlerts({ storeId, cta, quiet }: { storeId: string; cta?: string; /** כפתור עם מסגרת, כשיש במסך כפתור ראשי אחר */ quiet?: boolean }) {
   const [ready, setReady] = useState(false);
   const [standalone, setStandalone] = useState(false);
   const [support, setSupport] = useState<Support>("ok");
@@ -151,7 +151,7 @@ export default function OrderAlerts({ storeId, cta }: { storeId: string; cta?: s
 
   if (!open && cta) {
     return (
-      <button onClick={() => setOpen(true)} className="btn btn-primary w-full text-[14px] leading-snug" data-testid="alerts-open">
+      <button onClick={() => setOpen(true)} className={`btn ${quiet ? "btn-secondary" : "btn-primary"} w-full text-[14px] leading-snug`} data-testid="alerts-open">
         {cta}
       </button>
     );
@@ -189,7 +189,7 @@ export default function OrderAlerts({ storeId, cta }: { storeId: string; cta?: s
       </button>
     </div>
   ) : (
-    <button onClick={enable} disabled={busy === "enable"} data-testid="alerts-enable" className="btn btn-primary w-full disabled:opacity-60">
+    <button onClick={enable} disabled={busy === "enable"} data-testid="alerts-enable" className={`btn ${quiet ? "btn-secondary" : "btn-primary"} w-full disabled:opacity-60`}>
       {busy === "enable" ? "רגע…" : "להפעיל התראות"}
     </button>
   );

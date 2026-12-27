@@ -20,7 +20,7 @@ import ProductStep from "./product-step";
  * מסבך. איך כל האתרים עובדים". אין מספר טלפון, קוד או אישורים בהרשמה. צבע
  * נבחר ב"הדוכן שלי", והמספר ואישור ההורים נדרשים כשפותחים להזמנות (/activate).
  */
-export interface DraftProduct { name: string; price: string; imageData: string | null }
+export interface DraftProduct { name: string; price: string; imageData: string | null; stock: number }
 type View = "name" | "done" | "product";
 type Made = { storeId: string; slug: string };
 
@@ -36,7 +36,7 @@ export default function Onboarding() {
   const [ref, setRef] = useState<string | null>(null);
   /** כבר מחוברים: הדוכן נשמר בחשבון שלהם, ולא צריך סיסמה */
   const [signedIn, setSignedIn] = useState(false);
-  const [p, setP] = useState<DraftProduct>({ name: "", price: "", imageData: null });
+  const [p, setP] = useState<DraftProduct>({ name: "", price: "", imageData: null, stock: 1 });
 
   useEffect(() => {
     try { setRef(JSON.parse(sessionStorage.getItem("duchan-draft") ?? "{}").ref ?? null); } catch { /* אין אחסון */ }
@@ -92,7 +92,7 @@ export default function Onboarding() {
         image_key = up.key;
       }
       const { error } = await supabaseBrowser().from("products").insert({
-        store_id: made.storeId, name: p.name.trim().slice(0, 40), price: parsePrice(p.price) ?? 0, image_key, stock: 1,
+        store_id: made.storeId, name: p.name.trim().slice(0, 40), price: parsePrice(p.price) ?? 0, image_key, stock: p.stock,
       });
       if (error) { setErr("המוצר לא נשמר. אפשר לנסות שוב."); return; }
       window.location.assign("/dashboard");

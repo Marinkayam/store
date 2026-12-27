@@ -100,7 +100,7 @@ export default function SafetyTips({ storeId }: { storeId: string }) {
             } catch {}
             setSeen(true);
           }}
-          className="mt-4 w-full bg-[var(--ink)] text-white py-3 text-[14px] font-bold"
+          className="mt-4 w-full border-[1.5px] border-[var(--ink)] py-3 text-[14px] font-bold"
           data-testid="safety-ok"
         >
           הבנו

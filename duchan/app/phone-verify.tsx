@@ -40,6 +40,7 @@ export default function PhoneVerify({
   initialPhone,
   fixed = false,
   attach,
+  plain = false,
 }: {
   title: string;
   subtitle: string;
@@ -51,6 +52,8 @@ export default function PhoneVerify({
   fixed?: boolean;
   /** מוסיפים את המספר לדוכן שאין לו, במקום להיכנס איתו */
   attach?: { storeId: string; token?: string };
+  /** להורים: בלי "לא יודעים מה המספר?" */
+  plain?: boolean;
 }) {
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState(initialPhone ?? "");
@@ -216,7 +219,7 @@ export default function PhoneVerify({
         >
           {busy ? "שולחים…" : cta}
         </button>
-        {!fixed && (
+        {!fixed && !plain && (
                   <button
           type="button"
           onClick={() => setShowFindHelp(true)}

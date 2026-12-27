@@ -40,12 +40,12 @@ export default function AlertsNudge({ storeId }: { storeId: string }) {
   };
   // קומפקטי: כותרת, איקס, וכפתור. ההוראות לאייפון כבר בתוך OrderAlerts.
   return (
-    <section className="mx-gutter mt-4 bg-white border border-[var(--ink)] p-3.5 flex flex-col gap-2.5" data-testid="alerts-nudge" aria-labelledby="alerts-nudge-title">
+    <section className="bg-white border border-[var(--line)] p-3.5 flex flex-col gap-2.5" data-testid="alerts-nudge" aria-labelledby="alerts-nudge-title">
       <div className="flex items-start justify-between gap-3">
         <h2 id="alerts-nudge-title" className="text-[14.5px] font-bold leading-snug">לקבל התראה על כל הזמנה</h2>
         <CloseX onClick={later} label="לא עכשיו" testid="alerts-nudge-later" />
       </div>
-      <OrderAlerts storeId={storeId} cta="להפעיל התראות" />
+      <OrderAlerts storeId={storeId} cta="להפעיל התראות" quiet />
     </section>
   );
 }

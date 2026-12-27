@@ -7,6 +7,7 @@ import { useStore } from "../dashboard/use-store";
 import HelpButton from "../help-button";
 import LegalLinks from "../legal-links";
 import Icon from "../icons";
+import { storePath } from "@/lib/short-link";
 import HomeStall from "../home-stall";
 import ExplainerVideo from "../explainer-video";
 import { BIT_REQUEST, PAY_BIT_FIXED, TEAM_FUND } from "@/lib/pricing";
@@ -59,7 +60,7 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
   }, []);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const storeUrl = store ? `${origin}/s/${store.slug}` : "";
+  const storeUrl = store ? `${origin}${storePath(store.slug)}` : "";
   const priceUrl = `${origin}/price`;
 
   const waOwner = (text: string) =>
@@ -187,24 +188,24 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
           <h1 data-testid="store-live" className="text-[24px] font-black -mt-1">הדוכן שלכם פתוח!</h1>
           <WhenOpenSteps title="מה עכשיו?" className="max-w-xs mx-auto w-full" />
           <div className="bg-white border border-[var(--line)] px-4 py-3 text-[13px] font-mono" dir="ltr">
-            {storeUrl}
+            {storeUrl.replace(/^https?:\/\//, "")}
           </div>
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(storeUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-            className="bg-[var(--ink)] text-white py-3 text-sm font-bold"
-          >
-            {copied ? "הועתק ✓" : "העתקת הלינק"}
-          </button>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`רוצים לראות את הדוכן שלי? ${storeUrl}`)}`}
             className="bg-[var(--whatsapp)] text-white py-3 text-sm font-bold"
           >
             שיתוף בוואטסאפ
           </a>
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(storeUrl);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="border-[1.5px] border-[var(--ink)] bg-white py-3 text-sm font-bold"
+          >
+            {copied ? "הועתק ✓" : "העתקת הלינק"}
+          </button>
           <a href="/dashboard" className="text-sm text-[var(--muted)] underline">
             לניהול הדוכן ←
           </a>
