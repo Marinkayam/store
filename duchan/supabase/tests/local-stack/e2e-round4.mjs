@@ -162,7 +162,7 @@ try {
     const admin = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await admin.goto(`${BASE}/login?next=/admin`);
     await verifyPhone(admin, "0509990000");
-    await admin.waitForURL(/admin|dashboard|onboarding/, { timeout: 20000 });
+    await admin.waitForURL((u) => u.pathname.startsWith("/admin") || u.pathname === "/pin", { timeout: 20000 });
     await admin.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
     const ov = await admin.evaluate(async () => (await (await fetch("/api/admin/overview")).json()).stores ?? []);
     const mine = ov.find((x) => x.id === store.id);
