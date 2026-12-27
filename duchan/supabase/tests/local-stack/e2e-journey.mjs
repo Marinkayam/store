@@ -54,6 +54,7 @@ for (const [n, title] of [["צמיד", "המוצר השני"], ["עוגייה", 
 }
 await k.waitForSelector("[data-testid=parent-nudge-send]"); await k.waitForTimeout(1200); await look(k, "המדף מלא");
 check("המדף מלא: ההודעה להורים מוכנה, עם שלושה מוצרים", decodeURIComponent((await k.getAttribute("[data-testid=parent-nudge-send]", "href")) ?? "").includes("עם 3 מוצרים"));
+check("וכתוב כמה זה עולה, לפני ששולחים להורים", /₪\d+ פעם אחת/.test((await k.textContent("[data-testid=ob-shelf]")) ?? ""));
 await k.click("[data-testid=ob-to-stall]"); await k.waitForURL("**/dashboard", { timeout: 30000 }); await k.waitForSelector("[data-testid=orders-empty]", { timeout: 20000 });
 check("מהשם ועד דוכן עם מוצר: פחות משתי דקות", Date.now() - t0 < 120000, `${Math.round((Date.now() - t0) / 1000)} שניות`);
 check("דוכן חדש לא רואה חלון 'חדש בדוכן'", (await k.locator("[data-testid=updates-popup]").count()) === 0);

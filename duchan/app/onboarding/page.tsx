@@ -5,6 +5,7 @@ import { squareImage, MediaError } from "@/lib/media";
 import { uploadBlob } from "@/lib/upload-client";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { parsePrice } from "@/lib/money";
+import { ACTIVATION_PRICE } from "@/lib/pricing";
 import { NAME_DEVICE_KEY } from "@/lib/pin-client";
 import { STORE_PICK_KEY } from "../dashboard/use-store";
 import HomeStall from "../home-stall";
@@ -186,14 +187,14 @@ export default function Onboarding() {
           <div className="flex flex-col gap-5 text-center pt-2" data-testid="ob-shelf">
             <div>
               <h1 className="t-title">{shelf.length >= SHELF_SIZE ? "המדף מלא!" : shelf.length === 1 ? "המוצר הראשון על המדף!" : "עוד אחד, והמדף מלא"}</h1>
-              <p className="t-sub mt-1">{shelf.length >= SHELF_SIZE ? "עכשיו מראים להורים, והם פותחים את הדוכן." : "לוחצים על מקום ריק ומוסיפים תמונה."}</p>
+              <p className="t-sub mt-1 text-balance">{shelf.length >= SHELF_SIZE ? `ההורים משלמים ₪${ACTIVATION_PRICE} פעם אחת, והדוכן נפתח.` : "לוחצים על מקום ריק ומוסיפים תמונה."}</p>
             </div>
             <Shelf items={shelf} onPick={nextFrom} />
             {alert}
             {shelf.length >= SHELF_SIZE ? (
               <>
                 <ParentNudge store={{ id: made.storeId, slug: made.slug, display_name: title }} products={shelf.length} />
-                <a href="/dashboard" className="t-small underline min-h-11 -mt-2" data-testid="ob-to-stall">לדוכן שלי</a>
+                <a href="/dashboard" className="text-[13px] text-[var(--muted)] underline min-h-11 mt-4 self-center flex items-center" data-testid="ob-to-stall">לדוכן שלי</a>
               </>
             ) : (
               <>
