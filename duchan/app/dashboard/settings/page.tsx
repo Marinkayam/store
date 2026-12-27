@@ -26,6 +26,7 @@ import Dock from "../dock";
 import { arrangeOrDefault, cleanMeta, layoutOrDefault, sizeOrDefault } from "@/lib/category-style";
 import SettingsHub, { type HubGroup } from "./hub";
 import Choice from "@/app/choice";
+import { PayTrack } from "@/app/activate/payment-wait";
 import SellerCoupons from "../share/seller-coupons";
 import ShareSection from "./share-section";
 import TeamSection from "./team-section";
@@ -677,7 +678,7 @@ export default function SettingsPage() {
             className="mt-3 bg-white/90 px-3 py-2 text-[12px] text-[var(--warn-ink)] leading-relaxed"
             style={{ fontFamily: "var(--font-body)" }}
           >
-            אפשר לראות אותו, אבל עוד אי אפשר להזמין. פותחים אותו יחד עם ההורים.
+            אפשר לראות אותו, אבל עוד אי אפשר להזמין. {store.payment_claimed_at ? "הוא נפתח כשהכסף מגיע." : "פותחים אותו יחד עם ההורים."}
           </div>
         )}
         <a
@@ -869,20 +870,20 @@ export default function SettingsPage() {
                 <div data-testid="publish-partner" className="bg-[var(--canvas)] border border-[var(--line)] p-4 text-[13px] leading-relaxed">
                   <b>הדוכן עוד לא פתוח להזמנות.</b> את הפתיחה ואת התשלום עושה ראש הדוכן. בינתיים אפשר להוסיף מוצרים ולעצב.
                 </div>
+              ) : !store.activated_at && store.payment_claimed_at ? (
+                <a href="/activate" data-testid="publish-cta" className="block bg-white border border-[var(--line)] p-4">
+                  <span className="block text-[16px] font-bold">הדוכן עדיין סגור</span>
+                  <span className="block text-[13px] text-[var(--muted)] leading-relaxed mt-0.5 mb-3.5">סימנתם ששילמתם. כשהכסף מגיע, הדוכן נפתח.</span>
+                  <PayTrack />
+                </a>
               ) : !store.activated_at ? (
                 <a href="/activate" data-testid="publish-cta" className="fx-shine bg-[var(--ink)] text-white p-4 block">
                   <div className="text-[15px] font-bold">
-                    {store.payment_claimed_at ? "התשלום בבדיקה" : "לפתוח את הדוכן להזמנות ←"}
+                    לפתוח את הדוכן להזמנות ←
                   </div>
-                  {store.payment_claimed_at ? (
-                    <div className="text-[12px] opacity-80 leading-relaxed mt-1">
-                      סימנתם שהתשלום נשלח. ברגע שנראה שהכסף הגיע, הדוכן יתחיל לקבל הזמנות.
-                    </div>
-                  ) : (
                     <div className="text-[12.5px] opacity-80 leading-relaxed mt-1">
                       משלמים ₪{ACTIVATION_PRICE} פעם אחת, ואנחנו פותחים את הדוכן לחברים.{TEAM_FUND.active ? " הכסף מועבר כתרומה." : ""}
                     </div>
-                  )}
                 </a>
               ) : null}
               {/* הצעה להוסיף למסך הבית — נעלמת כשכבר מותקן או כשסוגרים */}

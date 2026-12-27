@@ -6,6 +6,7 @@ import type { Store } from "@/lib/types";
 import { ACTIVATION_PRICE } from "@/lib/pricing";
 import Icon from "@/app/icons";
 import OrderAlerts from "./order-alerts";
+import { PayTrack } from "../activate/payment-wait";
 import ExplainerVideo from "../explainer-video";
 import ParentNudge from "./parent-nudge";
 import StatusImage from "./status-image";
@@ -103,12 +104,15 @@ export default function FirstSteps({
        השיתוף לא נפתח לפני שהדוכן פתוח: חבר שמקבל לינק לדוכן סגור לא חוזר. */
     publish: claimed
       ? {
-          title: <span data-testid="store-state-banner">התשלום בבדיקה</span>,
-          line: "הדוכן עוד סגור. ברגע שהכסף מגיע הוא נפתח, ואז שולחים אותו לחברים.",
+          title: <span data-testid="store-state-banner">הדוכן עדיין סגור</span>,
+          line: "סימנתם ששילמתם. כשהכסף מגיע הדוכן נפתח, ואז שולחים אותו לחברים.",
           body: (
-            <a href="/activate" className="bg-[var(--ink)] text-white text-center py-3 text-[14px] font-bold" data-testid="first-step-payment-status">
-              לראות מה מצב התשלום
-            </a>
+            <>
+              <PayTrack className="my-2" />
+              <a href="/activate" className="border-[1.5px] border-[var(--ink)] text-center py-3 text-[14px] font-bold" data-testid="first-step-payment-status">
+                לראות מה מצב התשלום
+              </a>
+            </>
           ),
         }
       : {

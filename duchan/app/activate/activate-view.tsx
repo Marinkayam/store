@@ -250,14 +250,14 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
             לבד אם אישרנו ומתחלף ל"הדוכן שלכם באוויר" (ראו הבדיקה התקופתית למעלה). */}
         <div className="text-center">
           <h1 data-testid="payment-pending" className="text-[22px] font-black leading-snug">
-            התשלום בבדיקה
+            הדוכן עדיין סגור
           </h1>
-          <p className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1">
-            בודקים שהכסף הגיע, ואז {store.display_name} נפתח להזמנות.
+          <p className="text-[14px] text-[var(--muted)] leading-relaxed mt-1">
+            סימנתם ששילמתם, ועכשיו בודקים שהכסף הגיע. כשהוא מגיע, הדוכן נפתח להזמנות.
           </p>
         </div>
         <div className="mt-5">
-          <PaymentWait />
+          <PaymentWait name={store.display_name} />
         </div>
 
         {needNumber && (

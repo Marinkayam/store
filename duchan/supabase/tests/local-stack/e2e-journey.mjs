@@ -63,6 +63,10 @@ await d.fill("input[aria-label='מספר טלפון']", L); await d.click("butto
 await d.waitForTimeout(900); check("אחרי המספר עוברים לבד לתשלום", await d.locator("#pay").evaluate((e) => e.getBoundingClientRect().top < innerHeight / 2)); step++; if (SHOTS) await d.screenshot({ path: `${SHOTS}/${String(step).padStart(2, "0")}.png` });
 await d.locator("[data-testid=parent-paid]").scrollIntoViewIfNeeded(); await d.click("[data-testid=parent-paid]"); await d.waitForSelector("[data-testid=parent-pending]", { timeout: 15000 }); await look(d, "ההורה: שילמנו");
 await k.reload({ waitUntil: "networkidle" }); await k.waitForSelector("[data-testid=payment-pending]"); await look(k, "הילדה: מחכים");
+/* מרינה, 27.12.2026: "שיבינו שזה שהם סימנו לא אומר שהחנות נפתחה" */
+await k.goto(`${BASE}/dashboard`); await k.waitForSelector("[data-testid=pay-track]"); await look(k, "מסך ההזמנות בזמן שמחכים");
+check("בזמן שמחכים: 'הדוכן עדיין סגור', ואין כפתור שיתוף", ((await k.textContent("body")) ?? "").includes("הדוכן עדיין סגור") && (await k.locator("[data-testid=orders-empty-whatsapp]").count()) === 0);
+await k.goto(`${BASE}/activate`); await k.waitForSelector("[data-testid=payment-pending]");
 
 /* ── מרינה פותחת ── */
 const a = await phone(); await a.goto(`${BASE}/login`); await verifyPhone(a, "0509990000"); await a.waitForTimeout(1500); await a.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
