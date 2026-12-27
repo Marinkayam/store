@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { allRows } from "@/lib/all-rows";
 
 // GET — כל מה שהחמ"ל צריך בקריאה אחת: חנויות מועשרות + סיכומים כלליים.
 
@@ -55,10 +56,11 @@ export async function GET() {
     storesQ = await readStores(STORE_COLUMNS_BASE);
   }
 
-  const [productsQ, ordersQ, viewsQ, pushQ, unverQ] = await Promise.all([
-    db.from("products").select("store_id, deleted_at"),
-    db.from("orders").select("store_id, status, total, created_at"),
-    db.from("store_views").select("store_id, day, views"),
+  // מוצרים, הזמנות וצפיות: כל השורות, לא רק 1,000 הראשונות (lib/all-rows.ts)
+  const [products, orders, views, pushQ, unverQ] = await Promise.all([
+    allRows<{ store_id: string; deleted_at: string | null }>((a, b) => db.from("products").select("store_id, deleted_at").order("id").range(a, b)),
+    allRows<{ store_id: string; status: string; total: number; created_at: string }>((a, b) => db.from("orders").select("store_id, status, total, created_at").order("id").range(a, b)),
+    allRows<{ store_id: string; day: string; views: number }>((a, b) => db.from("store_views").select("store_id, day, views").order("store_id").order("day").range(a, b)),
     // מי מקבל התראה על הזמנה (0061). מרינה, 11.2026: "האם יש פוש כשמגיעה הזמנה?"
     db.from("store_push_subscriptions").select("store_id").is("disabled_at", null),
     // נרשמו עם קוד סודי ועוד לא אימתו את המספר (0086)
@@ -69,9 +71,6 @@ export async function GET() {
   const unverified = new Set(((unverQ.error ? [] : unverQ.data) ?? []).map((r) => r.phone as string));
 
   const stores = (storesQ.data ?? []) as unknown as StoreRow[];
-  const products = productsQ.data ?? [];
-  const orders = ordersQ.data ?? [];
-  const views = viewsQ.data ?? [];
 
   const agg = new Map<string, {
     products: number; deletedProducts: number;

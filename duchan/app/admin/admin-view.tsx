@@ -26,6 +26,7 @@ import AdminPush from "./admin-push";
 import AdminStats from "./admin-stats";
 import SiteStats from "./site-stats";
 import AdminCities from "./admin-cities";
+import OpenNudges from "./open-nudges";
 import Icon from "@/app/icons";
 import { SQUISH_OPEN } from "@/lib/squish-open";
 
@@ -356,12 +357,6 @@ export default function AdminView({ aiConfigured = false }: { aiConfigured?: boo
     [stores]
   );
 
-  /** בנו דוכן ולא ביקשו לפרסם. לא פעולה — תמונת מצב. */
-  const draftsNoClaim = useMemo(
-    () => stores.filter((s) => !s.activated_at && !s.payment_claimed_at),
-    [stores]
-  );
-
   const waLink = (s: { contact_phone: string; display_name: string }) =>
     `https://wa.me/${s.contact_phone}?text=${encodeURIComponent(
       `היי! כאן מרינה מדוכן 👋\nראיתי את "${s.display_name}" ורציתי לומר שלום 💜`
@@ -572,6 +567,8 @@ function SchemaWarning() {
         {/* ── סקירה ── */}
         {tab === "overview" && (
           <>
+            {/* בנו דוכן ועוד לא פתחו: הודעה מוכנה בוואטסאפ (0090) */}
+            <OpenNudges onOpen={(id) => { setTab("stores"); openDetail(id); }} />
             {/* צפיות: מקום אחד, עם בחירת טווח וחלוקה לדוכנים. קודם הן הופיעו
                 גם כמספר "כניסות · 7 ימים" וגם כרשימת "הכי נצפות השבוע". */}
             <AdminStats />
@@ -604,26 +601,6 @@ function SchemaWarning() {
                 <p className="text-xs text-[var(--muted)] py-2">הכל מטופל.</p>
               )}
             </section>
-
-            {/* בנו דוכן ועוד לא ביקשו לפרסם — לא פעולה, תמונת מצב */}
-            {draftsNoClaim.length > 0 && (
-              <section className="bg-white border border-[var(--line)] p-3">
-                <h2 className="text-[13px] font-bold">בנו דוכן ועוד לא פרסמו · {draftsNoClaim.length}</h2>
-                <div className="flex flex-col gap-1.5 mt-2">
-                  {draftsNoClaim.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => { setTab("stores"); openDetail(s.id); }}
-                      className="flex items-center gap-2.5 text-right border-t border-[var(--line)] pt-1.5 first:border-0 first:pt-0"
-                    >
-                      <Avatar s={s} size={8} />
-                      <span className="text-[12.5px] flex-1 truncate">{s.display_name}</span>
-                      <span className="text-[12px] text-[var(--muted)]">{s.products} מוצרים</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
           </>
         )}
 
