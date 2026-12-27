@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import LegalLinks from "@/app/legal-links";
-import { GUIDES, GUIDES_PUBLISHED, guideBySlug, type GuideSection } from "@/lib/guides";
+import { GUIDES, GUIDES_PUBLISHED, guideBySlug, type Guide, type GuideSection } from "@/lib/guides";
 import Scene from "../scenes";
 import IdeaArt from "../ideas-art";
 import HomeStall from "@/app/home-stall";
@@ -30,7 +30,7 @@ export default async function GuidePage({ params }: Props) {
   const url = `${SITE_URL}/guides/${g.slug}`;
   const org = { "@type": "Organization", name: "דוכן", url: SITE_URL };
   const ld = [
-    { "@context": "https://schema.org", "@type": "Article", headline: g.h1, description: g.description, inLanguage: "he", datePublished: GUIDES_PUBLISHED, dateModified: g.updated, mainEntityOfPage: url, image: `${SITE_URL}/og/${g.slug}.png`, author: org, publisher: org },
+    { "@context": "https://schema.org", "@type": "Article", headline: g.h1, description: g.description, inLanguage: "he", datePublished: g.published ?? GUIDES_PUBLISHED, dateModified: g.updated, mainEntityOfPage: url, image: `${SITE_URL}/og/${g.slug}.png`, author: org, publisher: org },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "דוכן", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "מדריכים", item: `${SITE_URL}/guides` }, { "@type": "ListItem", position: 3, name: g.h1, item: url }] },
   ];
   return (
@@ -58,7 +58,7 @@ export default async function GuidePage({ params }: Props) {
       <section className="w-full max-w-md mx-auto px-gutter pt-7">
         <h2 className="text-[19px] font-black">עוד מדריכים</h2>
         <ul className="mt-3 grid grid-cols-2 gap-3">
-          {GUIDES.filter((x) => x.slug !== g.slug).map((x) => (
+          {related(g).map((x) => (
             <li key={x.slug}>
               <a href={`/guides/${x.slug}`} className="fx-press block">
                 <span className="block p-2" style={{ background: x.bg }}><Scene name={x.hero} className="w-full" /></span>
@@ -67,11 +67,18 @@ export default async function GuidePage({ params }: Props) {
             </li>
           ))}
         </ul>
+        <a href="/guides" className="block text-center text-[15px] underline min-h-11 pt-4">כל המדריכים</a>
       </section>
       <LegalLinks />
       {ld.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(x) }} />)}
     </main>
   );
+}
+
+/** ארבעה מדריכים קרובים: קודם מאותו נושא, ואז הבאים ברשימה */
+function related(g: Guide): Guide[] {
+  const i = GUIDES.indexOf(g), rest = [...GUIDES.slice(i + 1), ...GUIDES.slice(0, i)];
+  return [...rest.filter((x) => x.group === g.group), ...rest.filter((x) => x.group !== g.group)].slice(0, 4);
 }
 
 const TINT = ["#F4B8DA", "#FFD98A", "#B8DCC4", "#C9B7DA", "#BFD7F2", "#FFC2A8"];
@@ -99,6 +106,27 @@ function Section({ s, i, stall }: { s: GuideSection; i: number; stall: boolean }
                 <span className="block text-[14px] font-bold leading-snug mt-1.5 text-balance">{t}</span>
               </li>
             ))}
+          </ul>
+        ) : s.list && s.mark === "names" ? (
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 mt-6">
+            {s.list.map((t, n) => (
+              <li key={t} className="relative text-center text-[17px] font-black py-3 px-2 border-2 border-[#3B3A36]" style={{ background: TINT[(n + i) % TINT.length] }}>
+                <span aria-hidden className="absolute -top-[14px] right-5 w-[2px] h-3 bg-[#3B3A36]" /><span aria-hidden className="absolute -top-[14px] left-5 w-[2px] h-3 bg-[#3B3A36]" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        ) : s.list && s.mark === "chat" ? (
+          <ul className="mt-4 flex flex-col gap-4">
+            {s.list.map((t) => {
+              const [q, a] = t.split("|");
+              return (
+                <li key={t} className="flex flex-col gap-1.5 text-[16px] leading-snug">
+                  {q && <span className="self-start max-w-[82%] bg-[#EFE8DD] px-3.5 py-2.5 rounded-2xl rounded-tr-none">{q}</span>}
+                  <span className="self-end max-w-[86%] bg-[#DCF3CF] px-3.5 py-2.5 rounded-2xl rounded-tl-none">{a}</span>
+                </li>
+              );
+            })}
           </ul>
         ) : s.list ? (
           <ul className="mt-4 flex flex-col gap-3">

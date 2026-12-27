@@ -7,16 +7,20 @@
  */
 import { ACTIVATION_PRICE } from "@/lib/pricing";
 import type { SceneKey } from "@/app/guides/scenes";
+import { MORE_GUIDES } from "./guides-more";
 
-/** art = הציור (app/guides/scenes.tsx). mark = איך נראית הרשימה: ideas ציור לכל פריט, ask שאלות, no מה לא לעשות, אחרת ✓ */
-export type GuideSection = { h: string; p?: string[]; list?: string[]; art?: SceneKey; mark?: "ideas" | "ask" | "no" };
-export type Guide = { slug: string; title: string; h1: string; description: string; short: string; updated: string; hero: SceneKey; bg: string; intro: string; sections: GuideSection[] };
+/** art = הציור (app/guides/scenes.tsx). mark = איך נראית הרשימה: ideas ציור לכל פריט, ask שאלות, no מה לא לעשות,
+ *  names שלטים של שמות, chat שיחה (שאלה|תשובה), אחרת ✓ */
+export type GuideSection = { h: string; p?: string[]; list?: string[]; art?: SceneKey; mark?: "ideas" | "ask" | "no" | "names" | "chat" };
+export type GuideGroup = "start" | "make" | "sell" | "money" | "parents";
+export const GROUPS: Record<GuideGroup, string> = { start: "מתחילים", make: "מה מוכרים", sell: "מוכרים יותר", money: "כסף", parents: "להורים" };
+export type Guide = { slug: string; title: string; h1: string; description: string; short: string; updated: string; /** בלי זה: GUIDES_PUBLISHED */ published?: string; hero: SceneKey; bg: string; group: GuideGroup; intro: string; sections: GuideSection[] };
 const D = "2026-12-27";
 export const GUIDES_PUBLISHED = "2026-12-26";
 
 export const GUIDES: Guide[] = [
   {
-    slug: "what-to-sell", updated: D, hero: "hero-sell", bg: "#FFF1D6",
+    slug: "what-to-sell", updated: D, hero: "hero-sell", bg: "#FFF1D6", group: "make",
     title: "מה ילדים יכולים למכור? 30 רעיונות · דוכן",
     h1: "מה ילדים יכולים למכור? 30 רעיונות",
     description: "30 רעיונות למכירה לילדים: דברים שמכינים בבית, סקווישים ומשחקים שכבר לא צריך, אוכל, מתנות ודברים לחגים. ואיך בוחרים את הרעיון הראשון.",
@@ -33,7 +37,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "sell-squishies", updated: D, hero: "hero-squish", bg: "#FCE4EA",
+    slug: "sell-squishies", updated: D, hero: "hero-squish", bg: "#FCE4EA", group: "make",
     title: "איך מוכרים סקווישים? מדריך קצר לילדים · דוכן",
     h1: "איך מוכרים סקווישים?",
     description: "איך מוכרים סקווישים בקלות: מה בודקים לפני, איך מצלמים, איך קובעים מחיר לסקוויש חדש או משומש, ואיך מגיעים לקונים מטיקטוק ומוואטסאפ.",
@@ -50,7 +54,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "set-a-price", updated: D, hero: "hero-price", bg: "#E6F2E9",
+    slug: "set-a-price", updated: D, hero: "hero-price", bg: "#E6F2E9", group: "money",
     title: "איך קובעים מחיר למוצר? מדריך לילדים · דוכן",
     h1: "איך קובעים מחיר למוצר?",
     description: "איך ילדים קובעים מחיר למוצר: כמה עלו החומרים, כמה רוצים להרוויח, ואיך יודעים אם המחיר טוב. עם דוגמה פשוטה של צמידים.",
@@ -66,7 +70,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "kids-business", updated: D, hero: "hero-steps", bg: "#DDEEF7",
+    slug: "kids-business", updated: D, hero: "hero-steps", bg: "#DDEEF7", group: "start",
     title: "איך פותחים עסק קטן לילדים? 6 צעדים · דוכן",
     h1: "איך פותחים עסק קטן לילדים? 6 צעדים",
     description: "איך פותחים עסק קטן בגיל 9 עד 14: מדברים עם ההורים, בוחרים מוצר אחד, קובעים מחיר, מצלמים, מספרים לחברים ומוסרים. בלי ידע ובלי כסף גדול.",
@@ -83,7 +87,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "for-parents", updated: D, hero: "hero-parents", bg: "#EFE8F5",
+    slug: "for-parents", updated: D, hero: "hero-parents", bg: "#EFE8F5", group: "parents",
     title: "הילדים רוצים למכור באינטרנט? מדריך להורים · דוכן",
     h1: "הילדים רוצים למכור באינטרנט? מדריך להורים",
     description: "מדריך להורים: מה ילדים לומדים מעסק קטן, על מה מסכמים לפני שמתחילים, איך שומרים על פרטיות ובטיחות, ומי מקבל את הכסף.",
@@ -97,5 +101,6 @@ export const GUIDES: Guide[] = [
       { h: "איך זה עובד בדוכן", list: ["הילדים בונים, ואתם מאשרים לפני שהדוכן נפתח להזמנות.", `פתיחה עולה ₪${ACTIVATION_PRICE} פעם אחת, והסכום מועבר כתרומה. אין מנוי ואין עמלה.`, "הטלפון והכתובת לא מופיעים בדוכן. את הטלפון מקבל רק מי ששלח הזמנה.", "הדוכנים עצמם לא מופיעים בגוגל. מגיעים אליהם עם לינק, עם מילת קוד, או בחיפוש שם הדוכן ב-duchan.app. את החיפוש אפשר לכבות.", "מתמונות שמעלים נמחק המיקום שבו צולמו."] },
     ],
   },
+  ...MORE_GUIDES,
 ];
 export const guideBySlug = (s: string) => GUIDES.find((g) => g.slug === s) ?? null;

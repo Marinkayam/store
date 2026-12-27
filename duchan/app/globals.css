@@ -863,6 +863,8 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
 @keyframes g-flag { to { transform: skewY(6deg) scaleX(.93); } }
 .g-look { animation: g-look 4s ease-in-out infinite; }
 @keyframes g-look { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-34px, 14px); } }
+.g-look2 { animation: g-look2 2.6s ease-in-out infinite; }
+@keyframes g-look2 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(12px, -8px); } }
 .g-write { animation: g-write 1.6s ease-in-out infinite; }
 @keyframes g-write { 50% { transform: translate(-9px, 3px); } }
 .g-dash { animation: g-dash 1s linear infinite; }

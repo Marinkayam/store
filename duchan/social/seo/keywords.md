@@ -50,3 +50,20 @@ duhan · dukhan · duchen · duchn · dchan · duchna · ducahn · duhcan · doc
 | /guides/set-a-price | איך קובעים מחיר · כמה לבקש על צמיד · איך מחשבים רווח לילדים |
 | /guides/kids-business | איך פותחים עסק לילדים · עסק בגיל 12 · לפתוח חנות בגיל 11 |
 | /guides/for-parents | חינוך פיננסי לילדים · יזמות לילדים · הילד רוצה למכור באינטרנט |
+
+## 12 המדריכים הנוספים
+
+| מדריך | שאלה שהוא עונה עליה |
+|---|---|
+| `/guides/make-bracelets` | איך מכינים צמידי חרוזים למכירה? |
+| `/guides/product-photos` | איך מצלמים מוצרים יפה בטלפון? |
+| `/guides/sell-used-toys` | איך מוכרים משחקים וספרים שכבר לא צריך? |
+| `/guides/lemonade-stand` | איך עושים דוכן לימונדה? |
+| `/guides/sell-cookies` | איך מוכרים עוגיות שמכינים בבית? |
+| `/guides/purim-baskets` | איך מוכרים משלוחי מנות לפורים? |
+| `/guides/stall-names` | איך בוחרים שם לדוכן? 24 רעיונות |
+| `/guides/ask-parents` | איך מבקשים מההורים לפתוח חנות? |
+| `/guides/first-customers` | איך מביאים קונים ראשונים? |
+| `/guides/talk-to-buyers` | מה כותבים לקונים? הודעות מוכנות |
+| `/guides/save-money` | מה עושים עם הכסף שהרווחנו? |
+| `/guides/wrap-orders` | איך אורזים הזמנה יפה ובזול? |

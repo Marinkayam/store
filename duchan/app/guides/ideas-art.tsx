@@ -10,7 +10,7 @@ const heart = (x: number, y: number, k = 1, fill = P) => <path transform={`trans
 const star = (x: number, y: number, k = 1, fill = Y) => <path transform={`translate(${x} ${y}) scale(${k})`} d="M0 -10 L3 -3.4 L10 -3 L4.6 1.6 L6.3 8.6 L0 4.8 L-6.3 8.6 L-4.6 1.6 L-10 -3 L-3 -3.4 Z" fill={fill} {...s} strokeWidth={2 / k} />;
 const face = (x: number, y: number) => <><circle cx={x - 5} cy={y} r="1.6" fill={K} /><circle cx={x + 5} cy={y} r="1.6" fill={K} /><path d={`M${x - 2.5} ${y + 3} q2.5 2.6 5 0`} {...line} strokeWidth="1.6" /></>;
 
-const ART: Record<string, React.ReactNode> = {
+export const ART: Record<string, React.ReactNode> = {
   "צמידי חרוזים": <>{Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return <circle key={i} cx={32 + 19 * Math.cos(a)} cy={32 + 17 * Math.sin(a)} r="5.6" fill={[P, B, Y, L][i % 4]} {...s} strokeWidth="1.6" />; })}</>,
   "מחזיקי מפתחות": <><circle cx="32" cy="16" r="9" {...line} strokeWidth="3" /><path d="M32 25 V33" {...line} strokeWidth="3" />{star(32, 45, 1.25)}</>,
   "שרשראות ועגילים": <><path d="M10 10 Q14 42 32 42 Q50 42 54 10" {...line} strokeDasharray="1 5" strokeWidth="4" />{heart(32, 50, 1.1)}</>,
