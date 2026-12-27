@@ -71,7 +71,7 @@ await girl.goto(`${BASE}/login`);
 await verifyPhone(girl, "0501234567");
 await girl.waitForURL("**/dashboard", { timeout: 20000 });
 await girl.waitForSelector("[data-testid=store-state-banner]", { timeout: 15000 });
-check("הדשבורד מסמן שהדוכן בתצוגה מקדימה ולא חסום",
+check("הדשבורד מסמן שהדוכן בסגור ולא חסום",
   await usable(girl, "[data-testid=store-state-banner]"));
 await girl.screenshot({ path: `${shots}/40-dashboard-draft.png` });
 
@@ -353,7 +353,7 @@ check("הלינק נפתח מיד אחרי האישור, בלי המתנה ל-IS
 
 await girl.goto(`${BASE}/activate`);
 await girl.waitForSelector("[data-testid=store-live]", { timeout: 15000 });
-check("והילדה רואה שהדוכן באוויר", (await girl.textContent("body")).includes(`/s/${seed.slug}`));
+check("והילדה רואה שהדוכן באוויר", (await girl.textContent("body")).includes(`/${seed.slug}`));
 await girl.screenshot({ path: `${shots}/45-live.png` });
 
 /* ── 5ב: הכסף של הילדה נפרד מהתשלום לדוכן ── */

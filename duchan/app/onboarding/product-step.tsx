@@ -63,6 +63,15 @@ export default function ProductStep({ p, set, pick, photoErr, busy, onNext, onSk
           </div>
         </div>
       </div>
+      {/* כמה יש: בלי השאלה הזו המוצר נשמר כ"אחד", ומופיע "נשאר אחרון" בלי שיבינו למה */}
+      <div className="w-full max-w-[320px] mx-auto flex items-center justify-between" data-testid="ob-stock">
+        <span className="text-[16px] font-bold">כמה יש לכם?</span>
+        <span className="flex items-center gap-1">
+          <button type="button" aria-label="פחות" disabled={p.stock <= 1} onClick={() => set({ stock: p.stock - 1 })} className="w-11 h-11 bg-white text-[22px] font-bold disabled:opacity-30">−</button>
+          <b className="w-11 text-center text-[19px] tabular-nums" aria-live="polite">{p.stock}</b>
+          <button type="button" aria-label="עוד" onClick={() => set({ stock: Math.min(999, p.stock + 1) })} className="w-11 h-11 bg-white text-[22px] font-bold">+</button>
+        </span>
+      </div>
       {photoErr && <p role="alert" className="t-small text-[var(--danger)] text-center">{photoErr}</p>}
 
       <button disabled={!ready || busy} onClick={onNext} data-testid="ob-save-product" className="btn btn-primary">{busy ? "שומרים…" : "להוסיף לדוכן ←"}</button>

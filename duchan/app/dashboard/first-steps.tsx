@@ -81,7 +81,7 @@ export default function FirstSteps({
   const TRACK: { key: Exclude<StepKey, "order">; label: string }[] = [
     { key: "open", label: "דוכן" },
     { key: "product", label: "מוצר" },
-    { key: "publish", label: "פרסום" },
+    { key: "publish", label: "פתיחה" },
     { key: "share", label: "חברים" },
   ];
 

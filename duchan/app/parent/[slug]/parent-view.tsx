@@ -138,8 +138,8 @@ export default function ParentView(p: {
         )}
         <div className="flex flex-col gap-2 mt-4">
           {state === "open" && (
-            <a href="#pay" className="bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold" data-testid="parent-to-pay">
-              איך משלמים ←
+            <a href={needNumber ? "#number" : "#pay"} className="bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold" data-testid="parent-to-pay">
+              {needNumber ? "לפתוח את הדוכן ←" : "איך משלמים ←"}
             </a>
           )}
           <a href={p.storeHref} target="_blank" rel="noreferrer" className="border-[1.5px] border-[var(--ink)] py-3 text-[14px] font-bold">
@@ -209,13 +209,17 @@ export default function ParentView(p: {
 
       {/* ── המספר להזמנות. נרשמים בלי מספר (12.2026), וההורה מוסיף אותו ── */}
       {needNumber && state !== "live" && (
-        <section className="mt-10 pt-6 border-t border-[var(--line)]" data-testid="parent-number">
-          <VerifyNumber storeId={p.storeId} token={p.token} onDone={() => setNeedNumber(false)} />
+        <section id="number" className="mt-10 pt-6 border-t border-[var(--line)] scroll-mt-4" data-testid="parent-number">
+          <p className="text-[13px] font-bold text-[var(--lavender-deep)] text-center mb-1">{state === "open" ? "צעד 1 מתוך 2" : "נשאר דבר אחד"}</p>
+          <VerifyNumber storeId={p.storeId} token={p.token} onDone={() => { setNeedNumber(false); setTimeout(() => document.getElementById("pay")?.scrollIntoView({ behavior: "smooth" }), 100); }} />
         </section>
       )}
 
       {/* ── איך משלמים ── */}
-      {state === "open" && (
+      {state === "open" && needNumber && (
+        <p className="mt-6 pt-4 border-t border-[var(--line)] text-[15px] text-[var(--muted)] text-center" data-testid="pay-after-number">צעד 2: משלמים ₪{p.price}, אחרי שמוסיפים מספר.</p>
+      )}
+      {state === "open" && !needNumber && (
         <section id="pay" className="mt-10 scroll-mt-4" data-testid="parent-pay">
           <h2 className="text-[20px] font-black">איך משלמים</h2>
           <p className="text-[13.5px] text-[var(--muted)] mt-1">שלושה צעדים, פחות מדקה.</p>
@@ -326,13 +330,12 @@ export default function ParentView(p: {
             {err && <p role="alert" className="text-[13px] text-[var(--danger)] mt-2">{err}</p>}
             <button
               onClick={claim}
-              disabled={busy || needNumber}
+              disabled={busy}
               className="mt-2 w-full bg-[var(--ink)] text-white py-4 text-[16px] font-bold disabled:opacity-50"
               data-testid="parent-paid"
             >
               {busy ? "רגע…" : "שילמנו ✓"}
             </button>
-            {needNumber && <p className="text-[13px] text-[var(--muted)] mt-2">קודם מוסיפים למעלה את המספר שהקונים יכתבו אליו.</p>}
             <p className="text-[12px] text-[var(--muted)] mt-2 leading-relaxed">
               בלחיצה אתם גם מאשרים את פתיחת הדוכן. דוכן פתוח נמצא כשמחפשים את השם שלו ב-duchan.app, ואפשר לכבות את זה.
             </p>

@@ -743,8 +743,6 @@ export default function OrdersPage() {
         </p>
       )}
 
-      {/* התראה על כל הזמנה, למי שעוד אין לו (alerts-nudge.tsx) */}
-      {store.activated_at && orders.length > 0 && <AlertsNudge storeId={store.id} />}
       {/* חיפוש — מופיע רק כשיש מספיק הזמנות בשביל שיהיה בו טעם */}
       {orders.length >= 5 && (
         <div className="px-gutter pt-5">
@@ -782,7 +780,7 @@ export default function OrdersPage() {
         </div>
       )}
 
-      <div className="px-gutter pt-5 pb-8 flex flex-col gap-5">
+      <div className="px-gutter pt-5 pb-8 flex flex-col gap-5" data-orders={orders.some((o) => o.status === "sent") ? "waiting" : "clear"}>
         {/* "להוסיף למסך הבית" יושב כאן ולא בהגדרות: זה המסך שהיא פותחת
             הכי הרבה, וזה הרגע שבו כדאי לה שיהיה לזה קיצור. הכרטיס נעלם
             לבד כשהאפליקציה כבר במסך הבית, או כשסוגרים אותו. */}
@@ -815,7 +813,10 @@ export default function OrdersPage() {
           <SafetyTips storeId={store.id} />
         )}
 
-        {active.map(renderCard)}
+        {active.slice(0, 1).map(renderCard)}
+        {/* התראה על כל הזמנה, למי שעוד אין לו (alerts-nudge.tsx). אחרי ההזמנה הראשונה ברשימה, לא לפניה */}
+        {store.activated_at && orders.length > 0 && <AlertsNudge storeId={store.id} />}
+        {active.slice(1).map(renderCard)}
 
         {closed.length > 0 && (
           <details className="border border-[var(--line)] bg-white" data-testid="orders-done">

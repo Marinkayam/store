@@ -192,7 +192,7 @@ const s1 = (await db.query("select display_name, contact_phone from stores where
 check("השותף/ה משנה עיצוב ושם — נשמר (בלי לגעת בטלפון ההזמנות)", s1.display_name === "דוכן משותף ✓" && s1.contact_phone === "972501234567", JSON.stringify(s1));
 await db.query("update stores set display_name=$2 where id=$1", [store.id, store.display_name]);
 await p1.page.goto(`${BASE}/activate`, { waitUntil: "networkidle" });
-check("/activate לשותף/ה: 'את הפרסום עושה ראש הדוכן' (אם לא פורסם) או הדוכן באוויר",
+check("/activate לשותף/ה: 'את פתיחת הדוכן עושה ראש הדוכן' (אם לא פורסם) או הדוכן באוויר",
   (await p1.page.locator("[data-testid=activate-partner], [data-testid=store-live]").count()) === 1);
 
 /* ── 5. עקיפה ישירה מול הדאטהבייס, עם הטוקן של השותף/ה ── */

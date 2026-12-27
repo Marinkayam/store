@@ -633,7 +633,7 @@ export default function SettingsPage() {
   const statusChip =
     store.status === "blocked" ? { t: "הושבת", bg: "var(--danger-bg)", fg: "var(--danger)" }
     : store.status !== "active" ? { t: "בהפסקה", bg: "var(--warn-bg)", fg: "var(--warn-ink)" }
-    : !store.activated_at ? { t: "תצוגה מקדימה", bg: "var(--warn-bg)", fg: "var(--warn-ink)" }
+    : !store.activated_at ? { t: "הדוכן סגור", bg: "var(--warn-bg)", fg: "var(--warn-ink)" }
     : { t: "פתוח להזמנות", bg: "var(--ok-bg)", fg: "var(--ok-ink)" };
 
   const hero = (
@@ -677,7 +677,7 @@ export default function SettingsPage() {
             className="mt-3 bg-white/90 px-3 py-2 text-[12px] text-[var(--warn-ink)] leading-relaxed"
             style={{ fontFamily: "var(--font-body)" }}
           >
-            הדוכן בתצוגה מקדימה: אפשר להיכנס ולראות אותו, אבל הזמנות נפתחות רק אחרי הפרסום.
+            אפשר לראות אותו, אבל עוד אי אפשר להזמין. פותחים אותו יחד עם ההורים.
           </div>
         )}
         <a
@@ -863,7 +863,7 @@ export default function SettingsPage() {
             <div className="flex flex-col gap-3">
               {!store.activated_at && isPartner ? (
                 <div data-testid="publish-partner" className="bg-[var(--canvas)] border border-[var(--line)] p-4 text-[13px] leading-relaxed">
-                  <b>הדוכן עוד לא פתוח להזמנות.</b> את הפרסום ואת התשלום עושה ראש הדוכן. בינתיים אפשר להוסיף מוצרים ולעצב.
+                  <b>הדוכן עוד לא פתוח להזמנות.</b> את הפתיחה ואת התשלום עושה ראש הדוכן. בינתיים אפשר להוסיף מוצרים ולעצב.
                 </div>
               ) : !store.activated_at ? (
                 <a href="/activate" data-testid="publish-cta" className="fx-shine bg-[var(--ink)] text-white p-4 block">
@@ -876,7 +876,7 @@ export default function SettingsPage() {
                     </div>
                   ) : (
                     <div className="text-[12.5px] opacity-80 leading-relaxed mt-1">
-                      משלמים ₪{ACTIVATION_PRICE} פעם אחת, ואנחנו פותחים את הדוכן לחברים.{TEAM_FUND.active ? ` הכסף הוא תרומה ל${TEAM_FUND.short}.` : ""}
+                      משלמים ₪{ACTIVATION_PRICE} פעם אחת, ואנחנו פותחים את הדוכן לחברים.{TEAM_FUND.active ? " הכסף מועבר כתרומה." : ""}
                     </div>
                   )}
                 </a>

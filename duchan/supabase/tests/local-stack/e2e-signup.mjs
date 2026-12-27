@@ -98,7 +98,7 @@ const s2 = await open("/onboarding"); await signupStall(s2, NAMES[1], "moon-846"
 const [sis] = await stall(NAMES[1]);
 const link = await s2.evaluate(async (id) => (await (await fetch(`/api/stores/parent-link?storeId=${id}`)).json()).path, sis.id);
 const dad = await open(link); await dad.waitForSelector("[data-testid=parent-number]"); if (SHOTS) await dad.screenshot({ path: `${SHOTS}/8-parent.png`, fullPage: true });
-check("ההורה לא מסמן 'שילמנו' לפני שיש מספר", await dad.locator("[data-testid=parent-paid]").isDisabled());
+check("ההורה לא מסמן 'שילמנו' לפני שיש מספר", (await dad.locator("[data-testid=parent-paid]").count()) === 0);
 await db.query("delete from phone_otps where phone=$1", [E]);
 await dad.fill("input[aria-label='מספר טלפון']", L); await dad.click("button:has-text('לשלוח קוד')"); await dad.waitForSelector("input[aria-label='קוד אימות']"); await dad.fill("input[aria-label='קוד אימות']", await lastCode(L));
 await dad.waitForSelector("[data-testid=parent-number]", { state: "detached", timeout: 20000 });

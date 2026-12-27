@@ -160,7 +160,7 @@ try {
       check("'לא עכשיו' מסתיר", (await nudge.count()) === 0);
     }
     const admin = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-    await admin.goto(`${BASE}/login`);
+    await admin.goto(`${BASE}/login?next=/admin`);
     await verifyPhone(admin, "0509990000");
     await admin.waitForURL(/admin|dashboard|onboarding/, { timeout: 20000 });
     await admin.goto(`${BASE}/admin`, { waitUntil: "networkidle" });

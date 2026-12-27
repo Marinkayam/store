@@ -39,7 +39,7 @@ export default function KupaCelebrate() {
   const [show, setShow] = useState<Show | null>(null);
   const busy = useRef(false);
 
-  const check = useCallback(async () => {
+  const check = useCallback(async (afterAction = false) => {
     if (!store || busy.current || show) return;
     // לפני הפרסום יש לילד/ה משימה אחת: מוצרים ופרסום. חגיגות מטבעות באמצע
     // זה עוד דבר להבין (מרינה, 10.2026: "עמוס... לא מובן מה לעשות").
@@ -54,6 +54,17 @@ export default function KupaCelebrate() {
     try {
       const k = await fetchKupa(store.id);
       if (!k) return;
+      // נכנסו למסך ההזמנות ומחכה הזמנה: היא קודמת לכל חגיגה. "פתחנו לכם משחק"
+      // הסתיר את ההזמנה הראשונה (12.2026). החגיגה מחכה למסך אחר, או לרגע
+      // שמסמנים "שולם" (afterAction).
+      if (!afterAction && path === "/dashboard") {
+        let state: string | undefined;
+        for (let i = 0; i < 12 && !state; i++) {
+          state = document.querySelector<HTMLElement>("[data-orders]")?.dataset.orders;
+          if (!state) await new Promise((r) => setTimeout(r, 400));
+        }
+        if (state !== "clear" || window.location.pathname !== "/dashboard") return;
+      }
       const seen = readSeen(store.id);
       const reached = k.badges.filter((b) => b.reached);
       if (!seen) {
@@ -76,15 +87,15 @@ export default function KupaCelebrate() {
     } finally {
       busy.current = false;
     }
-  }, [store, show]);
+  }, [store, show, path]);
 
   useEffect(() => {
-    const t = setTimeout(check, 700);
+    const t = setTimeout(() => check(), 700);
     return () => clearTimeout(t);
   }, [path, check]);
 
   useEffect(() => {
-    const onCheck = () => setTimeout(check, 400);
+    const onCheck = () => setTimeout(() => check(true), 400);
     const onVis = () => document.visibilityState === "visible" && check();
     window.addEventListener(KUPA_CHECK, onCheck);
     document.addEventListener("visibilitychange", onVis);
@@ -123,11 +134,12 @@ function Sheet({ show, published, onClose }: { show: Show; published: boolean; o
   const { kupa, fresh, kind } = show;
   const count = useCountUp(show.from, kupa.coins);
   const [night] = useNight();
-  const first = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
+  // הפוקוס על החלון עצמו, לא על הכפתור: בלי מסגרת כחולה גסה סביבו
+  const box = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     confettiBurst(window.innerWidth / 2, window.innerHeight * 0.42);
-    first.current?.focus();
+    box.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -162,10 +174,12 @@ function Sheet({ show, published, onClose }: { show: Show; published: boolean; o
       <div
         role="dialog"
         aria-modal="true"
+        ref={box}
+        tabIndex={-1}
         aria-labelledby="kupa-cele-title"
         data-testid="kupa-celebrate"
         data-kind={kind}
-        className="kp-sheet-up fixed bottom-0 inset-x-0 max-w-md mx-auto z-[91] bg-white px-gutter pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center flex flex-col gap-3 max-h-[92vh] overflow-y-auto"
+        className="outline-none kp-sheet-up fixed bottom-0 inset-x-0 max-w-md mx-auto z-[91] bg-white px-gutter pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center flex flex-col gap-3 max-h-[92vh] overflow-y-auto"
       >
         <CloseX corner onClick={onClose} testid="kupa-x" className="bg-white/85 text-[var(--ink)]" />
         <div className={kind === "friend" || (kind === "badge" && top) ? "relative mx-auto" : "-mx-gutter -mt-5"}>
@@ -239,9 +253,6 @@ function Sheet({ show, published, onClose }: { show: Show; published: boolean; o
         <div className="flex flex-col gap-2 mt-1">
           {canShare ? (
             <a
-              ref={(el) => {
-                first.current = el;
-              }}
               href={`https://wa.me/?text=${encodeURIComponent(`${shareLine}\n${link}`)}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -252,9 +263,6 @@ function Sheet({ show, published, onClose }: { show: Show; published: boolean; o
             </a>
           ) : null}
           <a
-            ref={(el) => {
-              if (!canShare) first.current = el;
-            }}
             href={`/dashboard/kupa${lessonKey}`}
             data-testid="kupa-open"
             className={canShare ? "border-[1.5px] border-[var(--ink)] py-3 text-[14px] font-bold" : "bg-[var(--ink)] text-white py-3.5 text-[15px] font-bold"}

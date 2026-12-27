@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { useStore, confettiBurst } from "./use-store";
 import HomeStall from "../home-stall";
 import { storePath } from "@/lib/short-link";
@@ -38,7 +39,10 @@ export default function LiveCelebration() {
     } catch {
       return; // בלי אחסון אין דרך לדעת שכבר הראינו — עדיף לא להציק בכל כניסה
     }
-    setOpen(true);
+    // כבר יש הזמנות (נכנסו מטלפון נוסף)? החגיגה מאחוריהם, וההזמנה חשובה יותר
+    let alive = true;
+    supabaseBrowser().from("orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).then(({ count }) => { if (alive && !count) setOpen(true); });
+    return () => { alive = false; };
   }, [store?.id, store?.activated_at]);
 
   if (!open || !store) return null;
@@ -47,14 +51,14 @@ export default function LiveCelebration() {
 
 function Sheet({ name, slug, onClose }: { name: string; slug: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
-  const first = useRef<HTMLAnchorElement | null>(null);
+  const sheet = useRef<HTMLDivElement | null>(null);
   const link = typeof window !== "undefined" ? `${window.location.origin}${storePath(slug)}` : "";
 
   useEffect(() => {
     for (let i = 0; i < 3; i++) {
       setTimeout(() => confettiBurst(window.innerWidth / 2, window.innerHeight * 0.38), 250 + i * 260);
     }
-    first.current?.focus();
+    sheet.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -64,11 +68,13 @@ function Sheet({ name, slug, onClose }: { name: string; slug: string; onClose: (
     <>
       <div className="fixed inset-0 bg-black/45 z-[95]" onClick={onClose} aria-hidden />
       <div
+        ref={sheet}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="live-title"
         data-testid="live-celebration"
-        className="kp-sheet-up fixed bottom-0 inset-x-0 max-w-md mx-auto z-[96] bg-white px-gutter pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center flex flex-col gap-3 max-h-[92vh] overflow-y-auto"
+        className="outline-none kp-sheet-up fixed bottom-0 inset-x-0 max-w-md mx-auto z-[96] bg-white px-gutter pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center flex flex-col gap-3 max-h-[92vh] overflow-y-auto"
       >
 <CloseX corner onClick={onClose} testid="live-x" className="bg-white/85 text-[var(--ink)]" />
 
@@ -83,7 +89,6 @@ function Sheet({ name, slug, onClose }: { name: string; slug: string; onClose: (
 
         <div className="flex flex-col gap-2 mt-1">
           <a
-            ref={first}
             href={`https://wa.me/?text=${encodeURIComponent(`הדוכן שלי פתוח! בואו לראות:\n${link}`)}`}
             target="_blank"
             rel="noreferrer"
@@ -107,7 +112,7 @@ function Sheet({ name, slug, onClose }: { name: string; slug: string; onClose: (
           <a
             href="/dashboard/products"
             onClick={onClose}
-            className="bg-[var(--ink)] text-white py-3 text-sm font-bold"
+            className="text-[14px] underline min-h-11 pt-3"
             data-testid="live-add-products"
           >
             להמשיך להעלות מוצרים ←

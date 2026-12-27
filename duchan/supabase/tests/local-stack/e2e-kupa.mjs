@@ -319,7 +319,14 @@ const reachedKeys = k0.badges.filter((b) => b.reached).map((b) => b.key);
 const target = k0.badges.filter((b) => b.reached && b.key !== "open").slice(-1)[0];
 await p.evaluate(({ id, badges, level, coins, friends }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level, coins, friends })),
   { id: store.id, badges: reachedKeys.filter((k) => k !== target.key), level: k0.level, coins: k0.coins - target.coins, friends: F0 });
+// כשמחכה הזמנה, מסך ההזמנות לא מוסתר בחגיגה: היא מחכה למסך הבא
 await p.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+await p.waitForSelector("[data-orders]");
+if ((await p.getAttribute("[data-orders]", "data-orders")) === "waiting") {
+  await p.waitForTimeout(3000);
+  check("מחכה הזמנה: החגיגה לא מסתירה אותה", (await cele.count()) === 0);
+}
+await p.goto(`${BASE}/dashboard/settings`, { waitUntil: "networkidle" });
 await cele.waitFor({ timeout: 8000 });
 check(`אות חדש: חגיגה עם '${target.title}'`, (await cele.getAttribute("data-kind")) === "badge" && ((await p.textContent("#kupa-cele-title")) ?? "") === target.title);
 check(`+${target.coins} מטבעות`, ((await cele.textContent()) ?? "").includes(`+${target.coins}`));
@@ -359,14 +366,14 @@ if (k0.level > 0) {
     check("ובתשובה רק שם הדוכן של החבר", kF.friends.every((f) => Object.keys(f).sort().join() === "at,name"));
     await p.evaluate(({ id, badges, level, coins, friends }) => localStorage.setItem(`kupa-seen:${id}`, JSON.stringify({ badges, level, coins, friends })),
       { id: store.id, badges: kF.badges.filter((b) => b.reached).map((b) => b.key), level: kF.level, coins: k0.coins, friends: F0 });
-    await p.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+    await p.goto(`${BASE}/dashboard/settings`, { waitUntil: "networkidle" });
     await cele.waitFor({ timeout: 8000 });
     const txt = (await cele.textContent()) ?? "";
     check("חגיגת חבר: 'חבר פתח דוכן דרככם!'", (await cele.getAttribute("data-kind")) === "friend" && ((await p.textContent("#kupa-cele-title")) ?? "").includes("חבר פתח דוכן דרככם"));
     check("עם שם הדוכן של החבר, הדוכן המצויר ו-+50", txt.includes(fr.display_name.trim()) && (await p.locator("[data-testid=kupa-friend]").count()) === 1 && txt.includes("+50"), txt.slice(0, 120));
     await p.screenshot({ path: `${SHOTS}/kupa-friend.png` });
     await p.click("[data-testid=kupa-close]");
-    await p.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+    await p.goto(`${BASE}/dashboard/settings`, { waitUntil: "networkidle" });
     await p.waitForTimeout(1800);
     check("והחגיגה לא חוזרת בכניסה הבאה", (await p.locator("[data-testid=kupa-celebrate]").count()) === 0);
     await db.query("update stores set referred_by=$2, activated_at=$3 where id=$1", [fr.id, fr.referred_by, fr.activated_at]);
