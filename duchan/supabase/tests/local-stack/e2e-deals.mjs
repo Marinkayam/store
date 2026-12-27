@@ -203,7 +203,10 @@ try {
   check("עם שניים: 'מבצע 2 ב-₪15 · חסכתם ₪5'", ((await buyer.textContent("[data-testid=line-deal]")) ?? "").includes("חסכתם ₪5"));
   check("וההצעה נעלמת", (await buyer.locator("[data-testid=deal-nudge]").count()) === 0);
   check("'חסכת במבצעים ₪5' מעל הסה\"כ", ((await buyer.textContent("[data-testid=deal-saved]")) ?? "").includes("₪5"));
-  check("סה\"כ לתשלום ₪15", ((await buyer.textContent("[data-testid=order-total]")) ?? "").includes("₪15"));
+  // דוכן ההדגמה שולח, ומאז 25.12.2026 הסה"כ כולל משלוח
+  const shipFee = store.ships ? Number(store.shipping_price ?? 0) : 0;
+  const totalText = (await buyer.textContent("[data-testid=order-total]")) ?? "";
+  check("סה\"כ לתשלום: ₪15 והמשלוח", totalText.includes(`₪${15 + shipFee}`), totalText.slice(0, 60));
   await buyer.screenshot({ path: `${SHOTS}/deal-cart.png` });
   check("בלי שגיאות JS", jsErrors.length === 0, jsErrors.join(" | "));
   await browser.close();

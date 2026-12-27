@@ -779,6 +779,10 @@ export default function SettingsPage() {
       title: "מה רואים בדוכן",
       rows: [
         {
+          key: "week", icon: "sparkle", title: "מבצעי השבוע", href: "/dashboard/week", testid: "settings-week-link",
+          summary: store.week_on ? "מופיעים בדוכן" : "מוצרים במחיר מיוחד, בראש הדוכן",
+        },
+        {
           key: "products", icon: "star", title: "המוצרים בדוכן",
           summary: `${featuredTitle.trim() || "המומלצים שלי"} · ${showSoldOut ? "מציג גם מה שאזל" : "מה שאזל מוסתר"}`,
         },

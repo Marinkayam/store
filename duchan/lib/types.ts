@@ -87,6 +87,8 @@ export interface Store {
   /** 0076: מצב חופשה (lib/away.ts) */
   away?: boolean | null;
   away_until?: string | null;
+  /** 0089: מבצעי השבוע מופיעים בדוכן. null = עוד לא נגעו */
+  week_on?: boolean | null;
   created_at: string;
 }
 
@@ -114,6 +116,8 @@ export interface Product {
   is_mystery?: boolean | null; // שקית הפתעה (0056)
   deal?: Deal | null; // מבצע: מחיר מבצע · 1+1 · כמות במחיר (0064). ראה lib/deals.ts
   option_stock?: Record<string, number> | null; // מלאי לכל אפשרות (0065). ראה lib/option-stock.ts
+  in_week?: boolean | null; // ברשימה של מבצעי השבוע (0089)
+  week_deal?: Deal | null; // המבצע לשבוע. חל רק כש-store.week_on (0089)
   is_visible: boolean | null; // null = מוצג
   deleted_at: string | null;
   created_at: string;
@@ -248,7 +252,8 @@ export interface PublicProduct {
   featured?: boolean | null;
   drop_at?: string | null; // דרופ — נפתח להזמנה בזמן הזה (0056)
   is_mystery?: boolean | null; // שקית הפתעה (0056)
-  deal?: Deal | null; // מבצע (0064). ראה lib/deals.ts
+  deal?: Deal | null; // המבצע שחל עכשיו, כולל מבצעי השבוע (lib/deals.ts, currentDeal)
+  in_week?: boolean | null; // מופיע בחלק "מבצעי השבוע" (0089). תמיד false כשהם כבויים
   option_stock?: Record<string, number> | null; // מלאי לכל אפשרות (0065)
   created_at: string; // דרוש לתגית "חדש"
 }

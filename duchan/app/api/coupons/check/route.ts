@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sumPrices } from "@/lib/money";
-import { applyDeals, parseDeal } from "@/lib/deals";
+import { applyDeals, currentDeal } from "@/lib/deals";
 import { couponLabel, couponProblem, discountFor, normalizeCode } from "@/lib/coupons";
 import { findCoupon } from "@/lib/coupons-server";
 
@@ -41,8 +41,10 @@ export async function POST(req: NextRequest) {
       .is("deleted_at", null)
       .or("is_visible.is.null,is_visible.eq.true");
   // מבצעים (0064) — הקופון חל על הסכום *אחרי* המבצע, כמו בהזמנה עצמה
-  let { data: products, error } = await read("id, price, deal");
+  let { data: products, error } = await read("id, price, deal, in_week, week_deal");
+  if (error) ({ data: products, error } = await read("id, price, deal"));
   if (error) ({ data: products } = await read("id, price"));
+  const { data: wk } = await db.from("stores").select("week_on").eq("id", store.id).maybeSingle();
   const byId = new Map(
     ((products ?? []) as unknown as { id: string; price: number; deal?: unknown }[]).map((p) => [p.id, p])
   );
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
         productId: p.id,
         price: Number(p.price),
         qty: Math.max(0, Math.min(99, Math.floor(Number(i.qty)) || 0)),
-        deal: parseDeal(p.deal),
+        deal: currentDeal(p, wk?.week_on === true),
       }))
     ).map((l) => l.line)
   );

@@ -358,8 +358,10 @@ export default function StoreView({
 
   /* "המומלצים" — חלק קבוע בראש הדוכן, לא קטגוריה ולא כפתור. מופיע כשאין
      סינון; כשבוחרים קטגוריה רואים רק אותה. */
-  const featured = category ? [] : sorted.filter((p) => p.featured);
-  const rest = featured.length ? sorted.filter((p) => !p.featured) : sorted;
+  /* "מבצעי השבוע" (0089) מעל הכול. מוצר שמופיע שם לא מופיע שוב למטה. */
+  const week = category ? [] : sorted.filter((p) => p.in_week);
+  const featured = category ? [] : sorted.filter((p) => p.featured && !p.in_week);
+  const rest = week.length || featured.length ? sorted.filter((p) => !week.includes(p) && !featured.includes(p)) : sorted;
 
   /* ── דרופ (0056) ──
      מוצר עם drop_at בעתיד מוצג עם ספירה לאחור ונעול להזמנה. השעון: שעון
@@ -1239,16 +1241,24 @@ export default function StoreView({
               {products.length > 0 ? "הכל נמכר! מוצרים חדשים בקרוב" : "עוד אין כאן מוצרים."}
             </p>
           </div>
-        ) : featured.length ? (
+        ) : week.length || featured.length ? (
           <div className="flex flex-col gap-5">
-            <section className="flex flex-col gap-3.5" data-testid="featured-section">
-              <SectionTitle text={store.featured_title?.trim() || "המומלצים שלי"} star plate={plate} testId="featured-title" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">{featured.map((p, i) => renderCard(p, i))}</div>
+            {week.length > 0 && (
+            <section className="flex flex-col gap-3.5" data-testid="week-section">
+              <SectionTitle text="מבצעי השבוע" icon plate={plate} testId="week-title" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">{week.map((p, i) => renderCard(p, i))}</div>
             </section>
+            )}
+            {featured.length > 0 && (
+            <section className={`flex flex-col gap-3.5 ${week.length ? "mt-3" : ""}`} data-testid="featured-section">
+              <SectionTitle text={store.featured_title?.trim() || "המומלצים שלי"} star plate={plate} testId="featured-title" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">{featured.map((p, i) => renderCard(p, week.length + i))}</div>
+            </section>
+            )}
             {rest.length > 0 && (
               <section className="flex flex-col gap-3.5 mt-3">
                 <SectionTitle text="עוד מוצרים" plate={plate} testId="rest-title" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">{rest.map((p, i) => renderCard(p, featured.length + i))}</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">{rest.map((p, i) => renderCard(p, week.length + featured.length + i))}</div>
               </section>
             )}
           </div>
@@ -2280,11 +2290,14 @@ function PickRows({
 function SectionTitle({
   text,
   star = false,
+  icon = false,
   plate,
   testId,
 }: {
   text: string;
   star?: boolean;
+  /** הכוכב הזוהר של מבצעי השבוע */
+  icon?: boolean;
   plate?: Record<string, string>;
   testId: string;
 }) {
@@ -2295,6 +2308,7 @@ function SectionTitle({
       style={plate}
     >
       {star && <span aria-hidden style={{ color: "var(--s-primary-text)" }}>★</span>}
+      {icon && <Icon name="sparkle" size={20} tone="none" className="shrink-0" />}
       {text}
     </h2>
   );

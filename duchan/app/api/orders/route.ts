@@ -6,7 +6,7 @@ import { normalizePhone } from "@/lib/phone";
 import { safeOptionLabel } from "@/lib/product-options";
 import type { OrderItem } from "@/lib/types";
 import { sumPrices } from "@/lib/money";
-import { applyDeals, parseDeal } from "@/lib/deals";
+import { applyDeals, currentDeal } from "@/lib/deals";
 import { stockOfOption } from "@/lib/option-stock";
 import { isSource } from "@/lib/stats";
 import { isAway, awayLine } from "@/lib/away";
@@ -102,6 +102,7 @@ export async function POST(req: NextRequest) {
     id: string; name: string; price: number; track_stock: boolean; stock: number;
     option_label: string | null; options: string[] | null;
     drop_at?: string | null; is_mystery?: boolean | null; deal?: unknown; option_stock?: unknown;
+    in_week?: boolean | null; week_deal?: unknown;
   };
   const readProducts = (cols: string) =>
     db
@@ -115,9 +116,18 @@ export async function POST(req: NextRequest) {
   // ולא הזמנה שנופלת (ראה ההסבר על p_buyer_phone למטה)
   // מבצעים (0064) בשכבה משלהם — עמודה חסרה מורידה רק את המבצע
   // מלאי לכל אפשרות (0065) בשכבה משלו, כמו המבצעים
+  // מבצעי השבוע (0089) בשכבה משלהם, מאותה סיבה
   let { data: productRows, error: prodErr } = await readProducts(
-    "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery, deal, option_stock"
+    "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery, deal, option_stock, in_week, week_deal"
   );
+  if (prodErr) {
+    console.error("[orders] product select (week) failed, falling back:", prodErr.message);
+    ({ data: productRows, error: prodErr } = await readProducts(
+      "id, name, price, track_stock, stock, option_label, options, drop_at, is_mystery, deal, option_stock"
+    ));
+  }
+  const { data: wk } = await db.from("stores").select("week_on").eq("id", store.id).maybeSingle();
+  const weekOn = wk?.week_on === true;
   if (prodErr) {
     console.error("[orders] product select (option_stock) failed, falling back:", prodErr.message);
     ({ data: productRows, error: prodErr } = await readProducts(
@@ -184,7 +194,7 @@ export async function POST(req: NextRequest) {
       ...(option ? { option } : {}),
       ...(p.is_mystery ? { mystery: true as const } : {}),
     });
-    dealIn.push({ productId: p.id, price, qty, deal: parseDeal(p.deal) });
+    dealIn.push({ productId: p.id, price, qty, deal: currentDeal(p, weekOn) });
   }
   // מלאי על הסל כולו, לא שורה-שורה: ורוד ×2 וכחול ×2 מאותו מוצר הם 4
   // מהמלאי הכולל, וכל צבע מול המלאי שלו (0065)

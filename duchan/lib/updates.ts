@@ -16,12 +16,19 @@
  *
  * בחלון קופצים לכל היותר MAX_CARDS. כל השאר ב"הדוכן שלי" ← "מה חדש בדוכן".
  */
-export type UpdateArt = "delivery" | "pin" | "word" | "stickers" | "photos" | "search";
+export type UpdateArt = "delivery" | "pin" | "word" | "stickers" | "photos" | "search" | "week";
 export type Update = { id: string; at: string; title: string; what: string; why: string; where: string[]; href: string; art: UpdateArt };
 
 export const MAX_CARDS = 4;
 
 export const UPDATES: Update[] = [
+  {
+    id: "week", at: "2026-12-27T12:30:00Z", art: "week",
+    title: "מבצעי השבוע",
+    what: "בוחרים מוצרים ומחיר מיוחד, והם מופיעים בראש הדוכן. מדליקים ומכבים בלחיצה.",
+    why: "כדי שיהיה קל לעשות מבצע לכמה מוצרים ביחד.",
+    where: ["מוצרים", "מבצעי השבוע"], href: "/dashboard/week",
+  },
   {
     id: "password", at: "2026-12-26T20:24:00Z", art: "pin",
     title: "נכנסים עם שם וסיסמה",

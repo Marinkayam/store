@@ -1125,6 +1125,21 @@ export default function ProductsPage() {
             </button>
           </div>
         )}
+        {/* מבצעי השבוע (0089): מסך משלהם, app/dashboard/week */}
+        {products.length > 0 && !sorting && (
+          <a href="/dashboard/week" data-testid="products-week-link" className="fx-press flex items-center gap-3 border-y border-[var(--line)] py-3 px-0.5">
+            <Icon name="sparkle" size={22} />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[14px] font-bold">מבצעי השבוע</span>
+              <span className="block text-[12.5px] text-[var(--muted)]" data-testid="products-week-state">
+                {store.week_on
+                  ? (() => { const n = products.filter((p) => p.in_week).length; return n === 0 ? "דלוק, ועוד אין מוצרים" : n === 1 ? "מוצר אחד במבצע עכשיו" : `${n} מוצרים במבצע עכשיו`; })()
+                  : "בוחרים מוצרים ומחיר מיוחד לשבוע"}
+              </span>
+            </span>
+            <span aria-hidden className="text-[var(--muted)]">←</span>
+          </a>
+        )}
         {products.length >= 6 && !sorting && (
           <div className="relative">
             <input
