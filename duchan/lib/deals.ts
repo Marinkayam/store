@@ -40,6 +40,22 @@ export function parseDeal(raw: unknown): Deal | null {
   return null;
 }
 
+/**
+ * המבצע שחל עכשיו על מוצר (0089): אם מבצעי השבוע דלוקים והמוצר ברשימה,
+ * המבצע של השבוע. אחרת המבצע הקבוע שלו, אם יש. הדוכן, ההזמנה והקופון
+ * קוראים מכאן, כדי שהמחיר בסל והמחיר בהזמנה יהיו תמיד אותו מחיר.
+ */
+export function currentDeal(
+  p: { price: number | string; deal?: unknown; in_week?: boolean | null; week_deal?: unknown },
+  weekOn: boolean | null | undefined
+): Deal | null {
+  if (weekOn && p.in_week) {
+    const w = parseDeal(p.week_deal);
+    if (dealActive(p.price, w)) return w;
+  }
+  return parseDeal(p.deal);
+}
+
 /** המבצע באמת זול יותר מהמחיר הרגיל? אחרת הוא לא מוצג ולא מחושב. */
 export function dealActive(price: number | string, deal: Deal | null | undefined): deal is Deal {
   if (!deal) return false;

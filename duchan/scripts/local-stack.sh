@@ -104,6 +104,8 @@ psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0087_log
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0088_link_accounts.sql >/dev/null 2>&1
 # ו-0082 אחרי 0070/0057: שלושתן מגדירות את guard_store_member_update, והאחרונה קובעת
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0082_pickup.sql >/dev/null 2>&1
+# ו-0089 אחרי 0082: גם היא מגדירה את guard_store_member_update
+psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0089_week_deals.sql >/dev/null 2>&1
 # ו-0083: מונה הכניסות לאתר, של השרת בלבד
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0083_site_stats.sql >/dev/null 2>&1
 

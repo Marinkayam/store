@@ -218,6 +218,9 @@ check("REST: שותף/ה לא יכול/ה למחוק את הדוכן", (await db
 st = await tamper({ tagline: "שותפים 🤝" });
 check("REST: שותף/ה משנה תיאור — מותר", st < 300, String(st));
 await db.query("update stores set tagline=$2 where id=$1", [store.id, store.tagline]);
+st = await tamper({ week_on: true });
+check("REST: שותף/ה מדליק/ה את מבצעי השבוע — מותר", st < 300 && (await db.query("select week_on from stores where id=$1", [store.id])).rows[0].week_on === true, String(st));
+await db.query("update stores set week_on=$2 where id=$1", [store.id, store.week_on]);
 st = (await rest(t1, "store_members", { method: "POST", body: JSON.stringify({ store_id: store.id, user_id: p1Id, phone: "972500000000" }) })).status;
 check("REST: לכתוב לטבלת הצוות — נדחה", st >= 400, String(st));
 const invRead = await rest(t1, `store_invites?store_id=eq.${store.id}`);

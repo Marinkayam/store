@@ -5,6 +5,7 @@ import type { PublicStore, PublicProduct } from "./types";
 import { bestSellerOf, soldProductIds } from "./badges";
 import { publicCityName } from "@/lib/localities";
 import { redactContacts } from "@/lib/public-text";
+import { currentDeal } from "@/lib/deals";
 
 /**
  * חנות שלא הופעלה עדיין היא "תצוגה מקדימה" ולא "סגורה": הלינק עובד, החברות
@@ -57,6 +58,8 @@ const STORE_CITY = `${STORE_FULL}, city_id`;
 const STORE_AWAY = `${STORE_CITY}, away, away_until`;
 /* 0082: איסוף עצמי. אם המיגרציה עוד לא רצה, נופלים ל-AWAY */
 const STORE_PICKUP = `${STORE_AWAY}, pickup, pickup_note`;
+/* 0089: מבצעי השבוע */
+const STORE_WEEK = `${STORE_PICKUP}, week_on`;
 
 const PRODUCT_BASE =
   "id, name, description, price, image_key, video_key, poster_key, track_stock, stock, sort_order, created_at";
@@ -66,6 +69,7 @@ const PRODUCT_DROPS = `${PRODUCT_FEAT}, drop_at, is_mystery`; // דרופ ושק
 const PRODUCT_DEALS = `${PRODUCT_DROPS}, deal`; // מבצעים (0064)
 const PRODUCT_FULL = `${PRODUCT_DEALS}, option_stock`; // מלאי לכל אפשרות (0065)
 const PRODUCT_PHOTOS = `${PRODUCT_FULL}, extra_images`; // עוד תמונות (0079)
+const PRODUCT_WEEK = `${PRODUCT_PHOTOS}, in_week, week_deal`; // מבצעי השבוע (0089)
 
 /** הטקסטים החופשיים של הדוכן, בלי פרטי קשר. רק שדות שקיימים בשורה. */
 const TEXT_FIELDS = [
@@ -92,7 +96,7 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
   // מהמלא לבסיס, שכבה אחרי שכבה: עמודה שעוד לא קיימת מורידה רק את מה
   // שנוסף אחריה, לא את כל מה שנוסף מאז ומעולם
   let store: unknown = null;
-  for (const cols of [STORE_PICKUP, STORE_AWAY, STORE_CITY, STORE_FULL, STORE_CATS, STORE_LOOKS, STORE_PREV, STORE_BASE]) {
+  for (const cols of [STORE_WEEK, STORE_PICKUP, STORE_AWAY, STORE_CITY, STORE_FULL, STORE_CATS, STORE_LOOKS, STORE_PREV, STORE_BASE]) {
     const { data, error } = await readStore(cols);
     if (!error) {
       store = data;
@@ -124,7 +128,7 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
 
   // כמו החנות: שכבה-שכבה, כדי שעמודה חדשה שחסרה לא תמחק אפשרויות וקטגוריות
   let products: unknown[] | null = null;
-  for (const cols of [PRODUCT_PHOTOS, PRODUCT_FULL, PRODUCT_DEALS, PRODUCT_DROPS, PRODUCT_FEAT, PRODUCT_PREV, PRODUCT_BASE]) {
+  for (const cols of [PRODUCT_WEEK, PRODUCT_PHOTOS, PRODUCT_FULL, PRODUCT_DEALS, PRODUCT_DROPS, PRODUCT_FEAT, PRODUCT_PREV, PRODUCT_BASE]) {
     const { data, error: prodErr } = await readProducts(cols);
     if (!prodErr) {
       products = data;
@@ -163,8 +167,12 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
 
   /* פרטי קשר (טלפון, מייל, קישור) לא יוצאים בטקסט ציבורי — ראה lib/public-text.ts.
      המסד לא משתנה; רק מה שנשלח לדף הציבורי. */
-  const list = ((products ?? []) as unknown as PublicProduct[]).map((p) => ({
+  /* מבצעי השבוע (0089): הדף מקבל רק את המבצע שחל עכשיו. מבצע שהוכן וכבוי לא יוצא מכאן. */
+  const weekOn = row.week_on === true;
+  const list = ((products ?? []) as unknown as (PublicProduct & { week_deal?: unknown })[]).map(({ week_deal, ...p }) => ({
     ...p,
+    deal: currentDeal({ ...p, week_deal }, weekOn),
+    in_week: weekOn && p.in_week === true,
     name: redactContacts(p.name) || "מוצר",
     description: redactContacts(p.description),
   }));
@@ -185,6 +193,7 @@ export const getPublicStore = cache(async (slug: string): Promise<PublicStoreRes
     payout_paybox_phone: _payboxPhone,
     city_id: cityId,
     pickup: pickupRaw,
+    week_on: _weekOn,
     pickup_note: pickupNote, // המקום לא יוצא בדף הציבורי, רק אחרי הזמנה
     ...rest
   } = row;

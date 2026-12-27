@@ -18,7 +18,7 @@ export default function UpdateCard({ u, titleId }: { u: Update; titleId?: string
   );
 }
 
-const BG: Record<UpdateArt, string> = { delivery: "#EFE8F5", pin: "#E9EEDC", word: "#FBEBD9", stickers: "#FCE9EE", photos: "#E3EEFA", search: "#EFE8F5" };
+const BG: Record<UpdateArt, string> = { delivery: "#EFE8F5", pin: "#E9EEDC", word: "#FBEBD9", stickers: "#FCE9EE", photos: "#E3EEFA", search: "#EFE8F5", week: "#FBEBD9" };
 const wait = (s: number) => ({ animationDelay: `${s}s` });
 
 function Art({ kind }: { kind: UpdateArt }) {
@@ -50,6 +50,17 @@ function Art({ kind }: { kind: UpdateArt }) {
       <div className="w-[220px] flex flex-col gap-2 text-right text-[14px]">
         <span className="what-pop bg-white border-[1.5px] border-[var(--ink)] px-3 py-2 flex items-center gap-2"><Icon name="search" size={18} />סקוויש</span>
         <span className="what-pop bg-white px-3 py-2 font-bold" style={wait(0.35)}>הדוכן של הסקווישים</span>
+      </div>
+    );
+  if (kind === "week")
+    return (
+      <div className="flex items-center gap-3">
+        {([["cookie", 15, 10], ["gift", 20, 15]] as const).map(([n, was, now], i) => (
+          <span key={n} className="what-pop bg-white w-[96px] h-[112px] flex flex-col items-center justify-center gap-1.5" style={wait(0.1 + i * 0.25)}>
+            <Icon name={n} size={44} />
+            <span className="text-[15px] font-black">₪{now} <s className="text-[12px] font-normal text-[var(--muted)]">₪{was}</s></span>
+          </span>
+        ))}
       </div>
     );
   if (kind === "word")
