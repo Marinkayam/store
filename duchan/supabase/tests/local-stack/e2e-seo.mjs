@@ -51,6 +51,14 @@ for (const u of guides) {
   const g = await get(u), title = (g.text.match(/<title>([^<]*)/) ?? [])[1] ?? "", desc = (g.text.match(/<meta name="description" content="([^"]*)"/) ?? [])[1] ?? "";
   check(`${u}: כותרת עד 65, תיאור 70 עד 165, canonical, h1 אחד, Article`, g.status === 200 && title.length <= 65 && desc.length >= 70 && desc.length <= 165 && new RegExp(`rel="canonical" href="[^"]*${u}"`).test(g.text) && (g.text.match(/<h1/g) ?? []).length === 1 && g.text.includes('"@type":"Article"') && !robotsMeta(g.text).includes("noindex"), `${title.length}/${desc.length}`);
 }
+/* מרינה, 27.12.2026: "למה זה לא מאויר ויפה וכיפי?" */
+for (const u of guides) {
+  const { text } = await get(u), slug = u.split("/").pop();
+  const sections = (text.match(/<h2/g) ?? []).length - 1, art = (text.match(/data-scene=/g) ?? []).length;
+  const img = await fetch(`${BASE}/og/${slug}.png`);
+  check(`${slug}: מאויר, ועם תמונת שיתוף משלו`, art >= Math.min(sections, 7) && img.status === 200 && text.includes(`/og/${slug}.png`), `${sections} חלקים, ${art} ציורים`);
+}
+{ const { text } = await get("/guides/what-to-sell"); check("30 רעיונות, וציור לכל אחד", (text.match(/data-art="1"/g) ?? []).length === 30 && !text.includes('data-art="0"')); }
 check("מדריך שלא קיים: 404", (await get("/guides/nope")).status === 404);
 check("ויש קישור למדריכים בתחתית דף הבית", home.text.includes('href="/guides"'));
 const safe = await get("/safety");
