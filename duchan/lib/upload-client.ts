@@ -23,7 +23,7 @@ function normalizeType(raw: string): string {
  * בלי תקרת זמן, קליטה שנתקעת באמצע משאירה את ההעלאה "מעלים..." לנצח:
  * fetch לא מוותר לבד. אחרי התקרה הילדה מקבלת הודעה ויכולה לנסות שוב.
  */
-function timeoutSignal(ms: number): AbortSignal | undefined {
+export function waitUpTo(ms: number): AbortSignal | undefined {
   if (typeof AbortController === "undefined") return undefined;
   const c = new AbortController();
   setTimeout(() => c.abort(new DOMException("timeout", "TimeoutError")), ms);
@@ -51,7 +51,7 @@ export async function uploadBlob(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind, contentType, bytes: body.size, storeId }),
-      signal: timeoutSignal(20_000),
+      signal: waitUpTo(20_000),
     });
     data = await res.json();
     if (!res.ok) return { error: data.error ?? "ההעלאה נכשלה" };
@@ -69,7 +69,7 @@ export async function uploadBlob(
       headers: { "Content-Type": contentType },
       body,
       // 45 שניות ועוד 8 לכל מגה: תמונה בקליטה חלשה עוברת, סרטון כבד מקבל זמן
-      signal: timeoutSignal(45_000 + Math.ceil(body.size / 1_048_576) * 8_000),
+      signal: waitUpTo(45_000 + Math.ceil(body.size / 1_048_576) * 8_000),
     });
     if (!put.ok) return { error: `ההעלאה נכשלה (${put.status}), לנסות שוב` };
   } catch (e) {

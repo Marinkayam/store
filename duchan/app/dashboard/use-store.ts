@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { LOAD_AGAIN, loadFailed, withLimit } from "@/lib/load-failed";
 import type { Store } from "@/lib/types";
 
 /**
@@ -21,33 +23,72 @@ export function pickStore(id: string) {
   } catch {}
 }
 
+/* כמה רכיבים באותו מסך קוראים ל-useStore יחד: בקשה אחת לכולם, ואם היא
+   נכשלת היא נכשלת לכולם, בלי מסך שחצי ממנו נטען. */
+let inflight: Promise<{ list: Store[]; me: string | null }> | null = null;
+function fetchStores() {
+  inflight ??= withLimit(
+    (async () => {
+      const supa = supabaseBrowser();
+      const [{ data, error }, { data: auth, error: authError }] = await Promise.all([
+        supa.from("stores").select("*").order("created_at", { ascending: true }),
+        // מהטלפון ולא מהשרת: "של מי הדוכן" הוא תצוגה בלבד, ה-RLS הוא שמגן
+        supa.auth.getSession(),
+      ]);
+      if (error) throw new Error(error.message);
+      // הכניסה לא חודשה כי אין רשת: זו תקלה, לא "לא מחוברים"
+      if (!auth.session && isAuthRetryableFetchError(authError)) throw new Error("auth-unreachable");
+      return { list: (data as Store[] | null) ?? [], me: auth.session?.user.id ?? null };
+    })()
+  ).finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
 export function useStore() {
   const [store, setStore] = useState<Store | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
   const [role, setRole] = useState<StoreRole | null>(null);
   const [loading, setLoading] = useState(true);
+  /** לא נטען (רשת, שרת). loading נשאר true, כדי ששום מסך לא יחשוב ש"אין דוכן" */
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    const supa = supabaseBrowser();
-    Promise.all([
-      supa.from("stores").select("*").order("created_at", { ascending: true }),
-      supa.auth.getUser(),
-    ]).then(([{ data }, { data: auth }]) => {
-      const list = (data as Store[] | null) ?? [];
-      let picked: string | null = null;
-      try {
-        picked = localStorage.getItem(STORE_PICK_KEY);
-      } catch {}
-      // בחירה שכבר לא קיימת (יצאתי מהדוכן, הוציאו אותי) — חוזרים לראשון
-      const s = list.find((x) => x.id === picked) ?? list[0] ?? null;
-      setStores(list);
-      setStore(s);
-      setRole(s ? (s.owner_id === auth.user?.id ? "owner" : "partner") : null);
-      setLoading(false);
-    });
+  const load = useCallback(() => {
+    setFailed(false);
+    fetchStores().then(
+      ({ list, me }) => {
+        /* הכניסה פגה בזמן שהמסך היה פתוח: בלי משתמש המסד מחזיר רשימה ריקה,
+           וזה נראה כמו "אין דוכן". הולכים להיכנס שוב, וחוזרים לאותו מסך. */
+        if (!me && /^\/(dashboard|activate)/.test(window.location.pathname)) {
+          window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+          return;
+        }
+        let picked: string | null = null;
+        try {
+          picked = localStorage.getItem(STORE_PICK_KEY);
+        } catch {}
+        // בחירה שכבר לא קיימת (יצאתי מהדוכן, הוציאו אותי) — חוזרים לראשון
+        const s = list.find((x) => x.id === picked) ?? list[0] ?? null;
+        setStores(list);
+        setStore(s);
+        setRole(s ? (s.owner_id === me ? "owner" : "partner") : null);
+        setLoading(false);
+      },
+      (e: Error) => {
+        setFailed(true);
+        loadFailed("stores", e.message);
+      }
+    );
   }, []);
 
-  return { store, setStore, stores, role, loading };
+  useEffect(() => {
+    load();
+    window.addEventListener(LOAD_AGAIN, load);
+    return () => window.removeEventListener(LOAD_AGAIN, load);
+  }, [load]);
+
+  return { store, setStore, stores, role, loading, failed };
 }
 
 export function confettiBurst(x: number, y: number) {

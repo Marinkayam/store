@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import type { Kupa } from "@/lib/kupa";
 import type { Sample } from "@/lib/kupa-lessons";
 import type { Deco } from "@/lib/kupa-shop";
@@ -35,13 +36,18 @@ export async function fetchKupa(storeId: string): Promise<KupaData | null> {
   }
 }
 
-export function useKupa(storeId: string | undefined) {
+/** required: המסך של המשחק עצמו. בשאר המקומות המשחק הוא קישוט, ובלעדיו ממשיכים כרגיל */
+export function useKupa(storeId: string | undefined, required = false) {
+  const got = useRef(false);
   const [kupa, setKupa] = useState<KupaData | null>(null);
   const refresh = useCallback(async () => {
     if (!storeId) return;
     const k = await fetchKupa(storeId);
-    if (k) setKupa(k);
-  }, [storeId]);
+    if (k) {
+      got.current = true;
+      setKupa(k);
+    } else if (required && !got.current) loadFailed("kupa");
+  }, [storeId, required]);
   useEffect(() => {
     refresh();
     window.addEventListener(KUPA_CHECK, refresh);

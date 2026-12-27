@@ -34,7 +34,7 @@ const TABS: { key: Tab; label: string; icon: "shop" | "check" | "star" | "gift" 
 
 export default function KupaPage() {
   const { store, loading } = useStore();
-  const { kupa } = useKupa(store?.id);
+  const { kupa } = useKupa(store?.id, true);
   const [open, setOpen] = useState<BadgeState | null>(null);
   /* "מה זה?" — לחיצה על המטבעות או על הכוכבים בראש העמוד */
   const [explain, setExplain] = useState<"coins" | "stars" | null>(null);

@@ -22,7 +22,7 @@ export async function searchStalls(db: SupabaseClient, q: string): Promise<{ hit
   const rows: Row[] = [];
   for (let page = 0; page < 5; page++) {
     const { data, error } = await db.from("stores").select("id, slug, display_name, emoji, avatar_key").or("searchable.is.null,searchable.eq.true").eq("status", "active").not("activated_at", "is", null).order("id").range(page * 1000, page * 1000 + 999);
-    if (error) return none;
+    if (error) throw new Error("search-unavailable"); // תקלה, לא "לא מצאנו"
     rows.push(...((data ?? []) as Row[]));
     if ((data ?? []).length < 1000) break;
   }

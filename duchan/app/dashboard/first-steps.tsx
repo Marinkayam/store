@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Store } from "@/lib/types";
 import { ACTIVATION_PRICE } from "@/lib/pricing";
@@ -53,7 +54,8 @@ export default function FirstSteps({
       .is("deleted_at", null)
       .order("created_at", { ascending: true })
       .limit(SHELF_SIZE)
-      .then(({ count, data }) => {
+      .then(({ count, data, error }) => {
+        if (error) return loadFailed("first-steps", error.message);
         setShelf((data ?? []).map((p) => ({ src: mediaUrl(p.poster_key) ?? mediaUrl(p.image_key), price: Number(p.price) })));
         setProducts(count ?? 0);
       });

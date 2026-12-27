@@ -2,6 +2,7 @@
 
 import ExplainerVideo from "@/app/explainer-video";
 import { useEffect, useState } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import { useStore } from "../use-store";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { shortStoreLink, storePath } from "@/lib/short-link";
@@ -69,7 +70,8 @@ export default function TikTokPage() {
       .eq("store_id", store.id)
       .order("created_at")
       .order("id")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) return loadFailed("tiktok", error.message);
         const all = (data as Row[]) ?? [];
         const list = all
           .map((p, i) => ({ ...p, no: i + 1 }))

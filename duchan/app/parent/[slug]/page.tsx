@@ -24,11 +24,13 @@ export default async function ParentPage({
 }) {
   const { slug } = await params;
   const { t } = await searchParams;
-  const { data: store } = await supabaseAdmin()
+  const { data: store, error } = await supabaseAdmin()
     .from("stores")
     .select("id, slug, display_name, activated_at, payment_claimed_at, contact_phone")
     .eq("slug", slug)
     .maybeSingle();
+  // תקלה במסד היא לא "הלינק לא תקין": app/error.tsx מציע לרענן
+  if (error) throw new Error("parent-unavailable");
   const valid = !!store && checkParentToken(store.id, t);
 
   return (

@@ -1,4 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabaseUrl } from "@/lib/supabase/url";
 import { NextResponse, type NextRequest } from "next/server";
 import { SQUISH_OPEN } from "@/lib/squish-open";
@@ -73,7 +74,11 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  /* שרת הכניסה לא ענה (עומס, רשת): זה לא אומר שהם לא מחוברים. בלי זה תקלה
+     של שנייה הייתה "מנתקת" את כולם. הדשבורד עצמו פתוח להצגה בלבד: הנתונים
+     מגיעים מהמסד, וה-RLS בודק שם את הכניסה. החמ"ל לא נכלל. */
+  const authDown = !user && isAuthRetryableFetchError(authError) && request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
 
   const path = request.nextUrl.pathname;
   const needsAuth =
@@ -85,7 +90,7 @@ export async function middleware(request: NextRequest) {
     path.startsWith("/squish/me") ||
     path.startsWith("/squish/trades") ||
     path.startsWith("/squish/discover");
-  if (needsAuth && !user) {
+  if (needsAuth && !user && !(authDown && path.startsWith("/dashboard"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);

@@ -2,7 +2,10 @@
 
 import CloseX from "@/app/close-x";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { mediaUrl } from "@/lib/media";
+import { newUuid } from "@/lib/uuid";
+import { waitUpTo } from "@/lib/upload-client";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { deliveryLine, formatPayPhone, payMethods, paymentLinkLine, payoutLine, payoutSummary, payoutTarget, totalLines, type PayMethod } from "@/lib/payouts";
 import { BADGES, badgeFor } from "@/lib/badges";
@@ -33,6 +36,20 @@ interface CartLine {
   price: number;
   qty: number;
   option?: string; // "ורוד", אותו מוצר בשני צבעים הוא שתי שורות בסל
+}
+
+/** מיישר סל לפי הדוכן של עכשיו: מוצר שירד נופל, כמות נחתכת למלאי, והשם והמחיר עדכניים */
+function fitCart(lines: CartLine[], products: PublicProduct[]): CartLine[] {
+  return lines
+    .map((l) => {
+      const p = products.find((x) => x.id === l.id);
+      if (!p) return null;
+      if (l.option && !(p.options ?? []).includes(l.option)) return null;
+      const cap = p.track_stock ? Math.max(0, p.stock) : 99;
+      const qty = Math.min(Math.max(1, Math.floor(Number(l.qty) || 1)), cap);
+      return qty > 0 ? { ...l, name: p.name, price: Number(p.price), qty } : null;
+    })
+    .filter(Boolean) as CartLine[];
 }
 
 /** מזהה שורת סל: מוצר + בחירה. */
@@ -77,16 +94,7 @@ export default function StoreView({
     try {
       const raw = JSON.parse(localStorage.getItem(cartKey) ?? "null") as { at: number; lines: CartLine[] } | null;
       if (raw && Date.now() - raw.at < 7 * 24 * 3600_000 && Array.isArray(raw.lines)) {
-        const lines = raw.lines
-          .map((l) => {
-            const p = products.find((x) => x.id === l.id);
-            if (!p) return null;
-            if (l.option && !(p.options ?? []).includes(l.option)) return null;
-            const cap = p.track_stock ? Math.max(0, p.stock) : 99;
-            const qty = Math.min(Math.max(1, Math.floor(Number(l.qty) || 1)), cap);
-            return qty > 0 ? { ...l, name: p.name, price: Number(p.price), qty } : null;
-          })
-          .filter(Boolean) as CartLine[];
+        const lines = fitCart(raw.lines, products);
         if (lines.length) setCart(lines);
       }
     } catch {}
@@ -100,6 +108,12 @@ export default function StoreView({
       else localStorage.removeItem(cartKey);
     } catch {}
   }, [cart, cartKey]);
+  /* הדוכן השתנה כשהדף פתוח (מוצר ירד, מחיר עודכן): הסל מתיישר לפיו */
+  useEffect(() => {
+    if (cartLoaded.current) setCart((c) => (c.length ? fitCart(c, products) : c));
+  }, [products]);
+  /** הסכום החדש שכבר הראינו לקונה אחרי ששינו מחיר. null = הסכום שעל המסך */
+  const okTotal = useRef<number | null>(null);
   const [current, setCurrent] = useState<PublicProduct | null>(null);
   const [qty, setQty] = useState(1);
   const [choice, setChoice] = useState<string | null>(null);
@@ -141,6 +155,8 @@ export default function StoreView({
     payFirst: boolean;
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const router = useRouter();
+  const sendRef = useRef<{ key: string; id: string } | null>(null);
   const [toast, setToast] = useState("");
   // null = לא בעלת החנות (או שעוד לא נבדק). קונה לא רואה מזה כלום.
   const [owner, setOwner] = useState<{ newOrders: number } | null>(null);
@@ -690,13 +706,20 @@ export default function StoreView({
             : " · בית פרטי"
         }`
       : undefined;
+    /* אותה הזמנה בדיוק = אותו מזהה, גם בניסיון השני. שינו משהו בסל? מזהה חדש */
+    const withSendRef = (payload: Record<string, unknown>) => {
+      const key = JSON.stringify(payload);
+      if (sendRef.current?.key !== key) sendRef.current = { key, id: newUuid() };
+      return JSON.stringify({ ...payload, ref: sendRef.current.id });
+    };
     setSending(true);
     step("submit");
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        signal: waitUpTo(30_000),
+        body: withSendRef({
           slug: store.slug,
           items: cart.map((l) => ({ productId: l.id, qty: l.qty, option: l.option })),
           note: [note.trim(), gift && giftNote.trim() ? `ברכה למתנה: ${giftNote.trim()}` : ""].filter(Boolean).join(" · ").slice(0, 200) || undefined,
@@ -709,6 +732,8 @@ export default function StoreView({
           shipDetails,
           payMethod: chosenPay ?? undefined,
           couponCode: coupon?.code,
+          // הסכום שהקונה רואה. אם המחיר השתנה בינתיים, השרת אומר ולא מחייב בשקט
+          seenTotal: okTotal.current === null ? [payable] : [payable, okTotal.current],
           // מאיפה הגיע הקונה (0074), אותה קטגוריה כמו בסטטיסטיקה
           source: stat.current?.src,
         }),
@@ -724,6 +749,16 @@ export default function StoreView({
           showToast("ההזמנה לא נשלחה כי הקוד כבר לא תקף. אפשר לשלוח שוב בלי הקוד");
           return;
         }
+        // הדוכן השתנה בזמן שהסל היה פתוח: מביאים אותו מחדש, והסל מתיישר לבד
+        if (data.field === "price") okTotal.current = Number(data.total);
+        if (data.field === "gone" && data.productId) {
+          const gone = cart.find((l) => l.id === data.productId);
+          setCart((c) => c.filter((l) => l.id !== data.productId));
+          showToast(gone ? `"${gone.name}" כבר לא בדוכן, אז הורדנו אותו מהסל` : data.error);
+          router.refresh();
+          return;
+        }
+        if (data.field === "price" || data.field === "stock") router.refresh();
         showToast(data.error ?? "משהו השתבש וההזמנה לא נשלחה. אפשר לנסות שוב");
         return; // לא מנקים את הסל עד שהשרת אישר
       }
@@ -787,6 +822,8 @@ export default function StoreView({
       /* ההזמנה נקלטה במערכת — המוכרת רואה אותה בדשבורד. וואטסאפ ירד
          מ"ההזמנה עצמה" לכפתור קשר למי שמתקשה; ההודעה המוכנה נשארת
          כדי שהשיחה, אם תיפתח, תגיע עם כל ההקשר. */
+      sendRef.current = null;
+      okTotal.current = null;
       setCart([]);
       setCoupon(null);
       setCouponInput("");
@@ -829,7 +866,8 @@ export default function StoreView({
       }
     } catch {
       step("fail");
-      showToast("אין חיבור, ההזמנה לא נשלחה. אפשר לנסות שוב עוד רגע");
+      // לא אומרים "לא נשלחה": אולי נקלטה והתשובה אבדה. שליחה חוזרת לא תיצור הזמנה שנייה (0091)
+      showToast("אין חיבור טוב. הסל שמור, אפשר ללחוץ שוב על שליחה");
     } finally {
       setSending(false);
     }

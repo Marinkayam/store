@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { loadFailed } from "@/lib/load-failed";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SHARE_TEXTS, inviteText, type ShareContext } from "@/lib/share-texts";
 import type { Store } from "@/lib/types";
@@ -41,7 +42,8 @@ export default function ShareSection({ store, onToast }: { store: Store; onToast
       .eq("store_id", store.id)
       .is("deleted_at", null)
       .order("sort_order", { ascending: true })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) return loadFailed("share", error.message);
         setProducts(data?.length ?? 0);
         setTopProduct(data?.[0]?.name ?? null);
       });

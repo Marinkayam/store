@@ -2,10 +2,12 @@
 
 // הדשבורד שקט בכוונה: אפור-לבן קבוע. כל הצבע שייך לחנויות.
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useStore } from "./use-store";
+import LoadFailed from "@/app/load-failed";
+import { LOAD_AGAIN, LOAD_FAILED } from "@/lib/load-failed";
 import Icon, { type IconName } from "../icons";
 import StoreSwitcher from "./store-switcher";
 import { hasUnsaved, setUnsaved, UNSAVED_PROMPT } from "@/lib/unsaved";
@@ -74,6 +76,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { store } = useStore();
   const newOrders = useNewOrders(store?.id, path);
 
+  /* מסך שלא נטען (lib/load-failed.ts): מציגים "הדוכן שמור, לנסות שוב" במקום
+     מסך ריק או "אין דוכן". ניסיון חוזר מרכיב את המסך מחדש, וכך הכל נטען שוב. */
+  const [down, setDown] = useState(false);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const on = () => setDown(true);
+    window.addEventListener(LOAD_FAILED, on);
+    return () => window.removeEventListener(LOAD_FAILED, on);
+  }, []);
+  const again = useCallback(() => {
+    setDown(false);
+    setRound((n) => n + 1);
+    window.dispatchEvent(new Event(LOAD_AGAIN));
+  }, []);
+  // מעבר למסך אחר הוא גם ניסיון חדש
+  const lastPath = useRef(path);
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    setDown((d) => {
+      if (d) setTimeout(again, 0);
+      return d;
+    });
+  }, [path, again]);
+
   /* מעבר בין מסכים מתחיל מלמעלה: אזור הגלילה משותף לכל הטאבים, ובלי זה
      מסך חדש היה נפתח באמצע, איפה שהקודם נעצר. */
   const scroller = useRef<HTMLDivElement>(null);
@@ -100,7 +127,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <HanukkahGarland />
         <SeasonGarland />
         <StoreSwitcher />
-        {children}
+        {down ? <LoadFailed onRetry={again} /> : <Fragment key={round}>{children}</Fragment>}
       </div>
       {/* כפתורי הפעולה של העמוד (מוצר חדש, שמירה) נכנסים לכאן דרך <Dock>:
           חלק מהמעטפת, צמודים לניווט, ושום תוכן לא מציץ מתחתם */}
