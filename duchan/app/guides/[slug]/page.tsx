@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import LegalLinks from "@/app/legal-links";
-import { GUIDES, guideBySlug } from "@/lib/guides";
+import { GUIDES, GUIDES_PUBLISHED, guideBySlug, type GuideSection } from "@/lib/guides";
+import Scene from "../scenes";
+import IdeaArt from "../ideas-art";
+import HomeStall from "@/app/home-stall";
+import ClosedStall from "@/app/activate/closed-stall";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;
@@ -16,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: g.title,
     description: g.description,
     alternates: { canonical: `/guides/${g.slug}` },
-    openGraph: { type: "article", title: g.h1, description: g.description, url: `/guides/${g.slug}`, images: [{ url: "/og.png", width: 1200, height: 630 }] },
+    openGraph: { type: "article", title: g.h1, description: g.description, url: `/guides/${g.slug}`, images: [{ url: `/og/${g.slug}.png`, width: 1200, height: 630, alt: g.h1 }] },
   };
 }
 
@@ -26,41 +30,87 @@ export default async function GuidePage({ params }: Props) {
   const url = `${SITE_URL}/guides/${g.slug}`;
   const org = { "@type": "Organization", name: "דוכן", url: SITE_URL };
   const ld = [
-    { "@context": "https://schema.org", "@type": "Article", headline: g.h1, description: g.description, inLanguage: "he", datePublished: g.updated, dateModified: g.updated, mainEntityOfPage: url, image: `${SITE_URL}/og.png`, author: org, publisher: org },
+    { "@context": "https://schema.org", "@type": "Article", headline: g.h1, description: g.description, inLanguage: "he", datePublished: GUIDES_PUBLISHED, dateModified: g.updated, mainEntityOfPage: url, image: `${SITE_URL}/og/${g.slug}.png`, author: org, publisher: org },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "דוכן", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "מדריכים", item: `${SITE_URL}/guides` }, { "@type": "ListItem", position: 3, name: g.h1, item: url }] },
   ];
   return (
     <main className="min-h-screen bg-[var(--canvas)] flex flex-col" data-testid="guide">
-      <article className="w-full max-w-md mx-auto px-gutter pt-6 flex flex-col">
-        <nav aria-label="איפה אני" className="text-[13px] text-[var(--muted)]">
-          <a href="/" className="underline">דוכן</a> · <a href="/guides" className="underline">מדריכים</a>
-        </nav>
-        <h1 className="text-[27px] font-bold leading-tight mt-3">{g.h1}</h1>
-        <p className="text-[16px] leading-relaxed mt-3">{g.intro}</p>
-        {g.sections.map((s) => (
-          <section key={s.h} className="border-t border-[var(--line)] mt-5 pt-4">
-            <h2 className="text-[18px] font-bold leading-snug">{s.h}</h2>
-            {s.p?.map((t) => <p key={t} className="text-[15.5px] leading-relaxed mt-2">{t}</p>)}
-            {s.list && (
-              <ul className="list-disc ps-5 mt-2 flex flex-col gap-1.5 text-[15.5px] leading-relaxed">
-                {s.list.map((t) => <li key={t}>{t}</li>)}
-              </ul>
-            )}
-          </section>
-        ))}
-        <a href="/" className="btn btn-primary w-full mt-7" data-testid="guide-start">לפתוח דוכן ←</a>
-        <p className="text-[13px] text-[var(--muted)] text-center mt-2">בונים בחינם, מהטלפון. ההורים מאשרים לפני שנפתחים.</p>
-        <section className="border-t border-[var(--line)] mt-7 pt-4">
-          <h2 className="text-[16px] font-bold">עוד מדריכים</h2>
-          <ul className="mt-2 flex flex-col gap-2 text-[15px]">
-            {GUIDES.filter((x) => x.slug !== g.slug).map((x) => (
-              <li key={x.slug}><a href={`/guides/${x.slug}`} className="underline">{x.h1}</a></li>
-            ))}
-          </ul>
-        </section>
+      <article className="flex flex-col">
+        <header style={{ background: g.bg }}>
+          <div className="w-full max-w-md mx-auto px-gutter pt-5 pb-7 text-center">
+            <nav aria-label="איפה אני" className="text-[13px] text-right">
+              <a href="/" className="underline">דוכן</a> · <a href="/guides" className="underline">מדריכים</a>
+            </nav>
+            <Scene name={g.hero} className="w-full max-w-[320px] mx-auto mt-2" />
+            <h1 className="text-[29px] font-black leading-tight mt-2 text-balance">{g.h1}</h1>
+            <p className="text-[16.5px] leading-relaxed mt-3">{g.intro}</p>
+          </div>
+        </header>
+        {g.sections.map((s, i) => <Section key={s.h} s={s} i={i} stall={g.slug === "for-parents" && i === g.sections.length - 1} />)}
       </article>
+      <div style={{ background: g.bg }}>
+        <div className="w-full max-w-md mx-auto px-gutter pt-7 pb-8 text-center">
+          <HomeStall name="הדוכן שלכם" className="w-full max-w-[250px] mx-auto block" />
+          <a href="/" className="btn btn-primary w-full mt-4" data-testid="guide-start">לפתוח דוכן ←</a>
+          <p className="text-[13.5px] mt-2">בונים בחינם, מהטלפון. ההורים מאשרים לפני שנפתחים.</p>
+        </div>
+      </div>
+      <section className="w-full max-w-md mx-auto px-gutter pt-7">
+        <h2 className="text-[19px] font-black">עוד מדריכים</h2>
+        <ul className="mt-3 grid grid-cols-2 gap-3">
+          {GUIDES.filter((x) => x.slug !== g.slug).map((x) => (
+            <li key={x.slug}>
+              <a href={`/guides/${x.slug}`} className="fx-press block">
+                <span className="block p-2" style={{ background: x.bg }}><Scene name={x.hero} className="w-full" /></span>
+                <span className="block text-[14.5px] font-bold leading-snug mt-1.5">{x.h1}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       <LegalLinks />
       {ld.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(x) }} />)}
     </main>
+  );
+}
+
+const TINT = ["#F4B8DA", "#FFD98A", "#B8DCC4", "#C9B7DA", "#BFD7F2", "#FFC2A8"];
+const MARK = { ask: ["?", "#C9B7DA"], no: ["×", "#F2A7B8"], ok: ["✓", "#B8DCC4"] } as const;
+
+/** חלק אחד במדריך: ציור, כותרת, ומשפטים קצרים. המספר מהכותרת הופך לעיגול. */
+function Section({ s, i, stall }: { s: GuideSection; i: number; stall: boolean }) {
+  const m = s.h.match(/^(\d+)\. (.*)$/);
+  const [sign, color] = MARK[s.mark === "ask" || s.mark === "no" ? s.mark : "ok"];
+  return (
+    <section className={i % 2 ? "bg-white" : ""}>
+      <div className="w-full max-w-md mx-auto px-gutter py-7">
+        {s.art && <Scene name={s.art} className="w-full max-w-[270px] mx-auto mb-3" />}
+        {stall && <div className="max-w-[270px] mx-auto mb-3"><ClosedStall name="הדוכן שלהם" /></div>}
+        <h2 className={`text-[22px] font-black leading-tight flex items-center gap-2.5 ${s.art || stall ? "justify-center text-center" : ""}`}>
+          {m && <span className="w-9 h-9 shrink-0 rounded-full grid place-items-center text-[18px] border-2 border-[#3B3A36]" style={{ background: TINT[(Number(m[1]) - 1) % TINT.length] }}>{m[1]}</span>}
+          <span className="text-balance">{m ? m[2] : s.h}</span>
+        </h2>
+        {s.p?.map((t) => <p key={t} className="text-[16.5px] leading-relaxed mt-2.5">{t}</p>)}
+        {s.list && s.mark === "ideas" ? (
+          <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 mt-4" data-testid="guide-ideas">
+            {s.list.map((t, n) => (
+              <li key={t} className="text-center">
+                <span className="block aspect-square p-3.5" style={{ background: TINT[(n + i) % TINT.length] }}><IdeaArt name={t} /></span>
+                <span className="block text-[14px] font-bold leading-snug mt-1.5 text-balance">{t}</span>
+              </li>
+            ))}
+          </ul>
+        ) : s.list ? (
+          <ul className="mt-4 flex flex-col gap-3">
+            {s.list.map((t) => (
+              <li key={t} className="flex gap-3 text-[16.5px] leading-snug">
+                <span className="w-7 h-7 shrink-0 rounded-full grid place-items-center text-[16px] font-black" style={{ background: color }} aria-hidden>{sign}</span>
+                <span className="pt-0.5">{t}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </section>
   );
 }

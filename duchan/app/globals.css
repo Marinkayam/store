@@ -847,6 +847,38 @@ html.a11y-still .home-reveal { opacity: 1; transform: none; }
   .pw-travel { transform: translateX(-50%); }
 }
 
+/* ── המדריכים המאוירים (app/guides) ── */
+.g-bob, .g-squish, .g-wiggle, .g-twinkle, .g-sway, .g-rise { transform-box: fill-box; }
+.g-bob { animation: g-bob 2.6s ease-in-out infinite; }
+@keyframes g-bob { 50% { transform: translateY(-5px); } }
+.g-squish { transform-origin: 50% 100%; animation: g-squish 2.8s ease-in-out infinite; }
+@keyframes g-squish { 0%, 45%, 100% { transform: scale(1, 1); } 60% { transform: scale(1.16, .78); } 72% { transform: scale(.94, 1.08); } 84% { transform: scale(1.03, .97); } }
+.g-wiggle { transform-origin: 50% 50%; animation: g-wiggle 3s ease-in-out infinite; }
+@keyframes g-wiggle { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.g-twinkle { transform-origin: center; animation: g-twinkle 1.8s ease-in-out infinite; }
+@keyframes g-twinkle { 50% { transform: scale(.55); opacity: .5; } }
+.g-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: g-flicker .9s ease-in-out infinite alternate; }
+@keyframes g-flicker { to { transform: scale(.86, 1.12); } }
+.g-flag { transform-box: fill-box; transform-origin: 100% 50%; animation: g-flag 1.6s ease-in-out infinite alternate; }
+@keyframes g-flag { to { transform: skewY(6deg) scaleX(.93); } }
+.g-look { animation: g-look 4s ease-in-out infinite; }
+@keyframes g-look { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-34px, 14px); } }
+.g-write { animation: g-write 1.6s ease-in-out infinite; }
+@keyframes g-write { 50% { transform: translate(-9px, 3px); } }
+.g-dash { animation: g-dash 1s linear infinite; }
+@keyframes g-dash { to { stroke-dashoffset: -22; } }
+.g-scale { transform-origin: 120px 44px; animation: g-scale 3.4s ease-in-out infinite; }
+@keyframes g-scale { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.g-drive { animation: g-drive 2.6s ease-in-out infinite; }
+@keyframes g-drive { 0%, 100% { transform: translate(-6px, 0); } 25% { transform: translate(0, -2px); } 50% { transform: translate(8px, 0); } 75% { transform: translate(2px, -2px); } }
+.g-fall { animation: g-fall 2.4s linear infinite; }
+@keyframes g-fall { from { transform: translateY(-20px); opacity: 1; } to { transform: translateY(110px); opacity: 0; } }
+.g-sway { animation: g-sway 3s ease-in-out infinite; }
+@keyframes g-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.g-rise { transform-origin: 50% 100%; animation: g-rise .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes g-rise { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { [class^="g-"], [class*=" g-"] { animation: none; } }
+
 /* ── "מה זה דוכן?" בכרטיסים (app/what/page.tsx) ──
    מרינה, 17.12.2026: "תגדיל את האנימציות ותוסיף קונפטי בסוף" */
 .what-in { animation: what-in .55s cubic-bezier(.2, 1.4, .4, 1) both; }
