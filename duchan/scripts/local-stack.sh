@@ -102,6 +102,7 @@ psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0072_cit
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0081_account_pins.sql >/dev/null 2>&1
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0087_login_names.sql >/dev/null 2>&1
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0088_link_accounts.sql >/dev/null 2>&1
+psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0090_open_nudges.sql >/dev/null 2>&1
 # ו-0082 אחרי 0070/0057: שלושתן מגדירות את guard_store_member_update, והאחרונה קובעת
 psql -h localhost -p 5433 -U postgres -d duchan -qf supabase/migrations/0082_pickup.sql >/dev/null 2>&1
 # ו-0089 אחרי 0082: גם היא מגדירה את guard_store_member_update

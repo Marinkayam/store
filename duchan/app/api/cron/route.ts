@@ -45,6 +45,7 @@ const BACKUP: Record<string, string[]> = {
   store_codes: ["store_id"],
   admin_push_subscriptions: ["id"],
   admin_phones: ["phone"],
+  open_nudges: ["store_id"],
   announcements: ["id"],
   app_settings: ["key"],
   // רשימת היישובים קטנה, ודוכנים מצביעים עליה: בלעדיה שחזור למסד ריק נכשל
