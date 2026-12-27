@@ -407,7 +407,7 @@ export default function ActivateView({ price, bitUrl, payboxUrl, ownerWhatsapp }
       {/* צעד 2, רק למי שעוד אין מספר: מוסיפים אותו כשההורים כבר לידם */}
       {needNumber && (
         <section className="pt-4 pb-4 border-t border-[var(--line)]" data-testid="step-verify">
-          <StepTitle n={2} muted={!consentOn}>לאיזה מספר יכתבו הקונים?</StepTitle>
+          <StepTitle n={2} muted={!consentOn}>לאיזה מספר יישלחו ההזמנות?</StepTitle>
           {consentOn && <div className="mt-2"><VerifyNumber bare storeId={store.id} phone={toVerify} onDone={numberDone} /></div>}
         </section>
       )}

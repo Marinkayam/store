@@ -46,7 +46,7 @@ export default function VerifyNumber({ storeId, token, phone, bare = false, onDo
   return (
     <div data-testid="add-number">
       <PhoneVerify
-        title={bare ? "" : "לאיזה מספר יכתבו הקונים?"} subtitle={token ? "שלכם, או של הילד או הילדה. שולחים אליו קוד." : "של אחד ההורים, או שלכם. שולחים אליו קוד."} plain={!!token} cta="לשלוח קוד"
+        title={bare ? "" : "לאיזה מספר יישלחו ההזמנות?"} subtitle={token ? "שלכם, או של הילד או הילדה. שולחים אליו קוד." : "של אחד ההורים, או שלכם. שולחים אליו קוד."} plain={!!token} cta="לשלוח קוד"
         initialPhone={phone ?? undefined} fixed={!!phone} attach={phone ? undefined : { storeId, token }}
         onVerified={(r) => (r.link ? setLink({ ...r.link, phone: r.phone }) : onDone(r.phone))}
       />
