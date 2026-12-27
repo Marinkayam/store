@@ -479,7 +479,7 @@ await friend.setInputFiles("input[type=file]", IMG);
 await friend.waitForSelector("[data-testid=ob-card] img");
 await friend.fill("input[aria-label='שם המוצר']", "צמיד קשת");
 await friend.fill("input[aria-label='מחיר המוצר']", "12");
-await friend.click("[data-testid=ob-save-product]");
+await friend.click("[data-testid=ob-save-product]"); await friend.click("[data-testid=ob-enough]", { timeout: 40000 });
 await friend.waitForURL("**/dashboard", { timeout: 40000 });
 
 const { rows: [noa] } = await db.query("select * from stores where contact_phone = '972529998877'");

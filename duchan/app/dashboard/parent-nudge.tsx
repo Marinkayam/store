@@ -31,7 +31,7 @@ function ago(ms: number): string {
   return d <= 0 ? "היום" : d === 1 ? "אתמול" : d === 2 ? "לפני יומיים" : `לפני ${d} ימים`;
 }
 
-export default function ParentNudge({ store, products }: { store: Store; products: number }) {
+export default function ParentNudge({ store, products }: { store: Pick<Store, "id" | "slug" | "display_name">; products: number }) {
   const [parentUrl, setParentUrl] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState<number | null>(null);
 

@@ -12,8 +12,9 @@ import type { DraftProduct } from "./page";
  */
 const PRICES = ["5", "10", "15", "20"];
 
-export default function ProductStep({ p, set, pick, photoErr, busy, onNext, onSkip }: {
+export default function ProductStep({ p, set, pick, photoErr, busy, onNext, onSkip, nth = 1 }: {
   p: DraftProduct; set: (patch: Partial<DraftProduct>) => void; pick: (f: File) => void; photoErr: string; busy: boolean; onNext: () => void; onSkip: () => void;
+  /** איזה מוצר זה: 1, 2 או 3 */ nth?: number;
 }) {
   const file = useRef<HTMLInputElement>(null);
   // 0 מותר: מוצר בחינם (מרינה, 11.2026). רק שדה ריק חוסם.
@@ -21,7 +22,7 @@ export default function ProductStep({ p, set, pick, photoErr, busy, onNext, onSk
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="text-center">
-        <h1 className="t-title">המוצר הראשון</h1>
+        <h1 className="t-title">{nth === 1 ? "המוצר הראשון" : nth === 2 ? "המוצר השני" : "המוצר השלישי"}</h1>
         <p className="t-sub mt-1">ככה זה ייראה בדוכן שלכם.</p>
       </div>
 
@@ -75,7 +76,7 @@ export default function ProductStep({ p, set, pick, photoErr, busy, onNext, onSk
       {photoErr && <p role="alert" className="t-small text-[var(--danger)] text-center">{photoErr}</p>}
 
       <button disabled={!ready || busy} onClick={onNext} data-testid="ob-save-product" className="btn btn-primary">{busy ? "שומרים…" : "להוסיף לדוכן ←"}</button>
-      <button onClick={onSkip} data-testid="ob-skip-product" className="btn btn-tertiary t-small -mt-2">אחר כך</button>
+      <button onClick={onSkip} data-testid="ob-skip-product" className="btn btn-tertiary t-small -mt-2">{nth === 1 ? "אחר כך" : "חזרה למדף"}</button>
     </div>
   );
 }

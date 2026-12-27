@@ -11,6 +11,8 @@ import ExplainerVideo from "../explainer-video";
 import ParentNudge from "./parent-nudge";
 import StatusImage from "./status-image";
 import TikTokEntry from "./tiktok/entry";
+import Shelf, { SHELF_SIZE, type ShelfItem } from "@/app/shelf";
+import { mediaUrl } from "@/lib/media";
 
 /**
  * המסך הראשון אחרי פתיחת דוכן — כשעוד אין אף הזמנה.
@@ -39,16 +41,22 @@ export default function FirstSteps({
   onCopied: () => void;
 }) {
   const [products, setProducts] = useState<number | null>(null);
+  const [shelf, setShelf] = useState<ShelfItem[]>([]);
   const [shared, setShared] = useState(false);
   const sharedKey = `duchan-shared-${store.id}`;
 
   useEffect(() => {
     supabaseBrowser()
       .from("products")
-      .select("id", { count: "exact", head: true })
+      .select("price, image_key, poster_key", { count: "exact" })
       .eq("store_id", store.id)
       .is("deleted_at", null)
-      .then(({ count }) => setProducts(count ?? 0));
+      .order("created_at", { ascending: true })
+      .limit(SHELF_SIZE)
+      .then(({ count, data }) => {
+        setShelf((data ?? []).map((p) => ({ src: mediaUrl(p.poster_key) ?? mediaUrl(p.image_key), price: Number(p.price) })));
+        setProducts(count ?? 0);
+      });
     try {
       setShared(!!localStorage.getItem(sharedKey));
     } catch {}
@@ -118,7 +126,13 @@ export default function FirstSteps({
       : {
           title: <span data-testid="store-state-banner">הדוכן מוכן! פותחים אותו</span>,
           line: `משלמים ₪${ACTIVATION_PRICE} פעם אחת כדי לפתוח את הדוכן להזמנות.`,
-          body: <ParentNudge store={store} products={products ?? 1} />,
+          body: (
+            <>
+              {/* עוד אין שלושה מוצרים: המדף עם המקומות הריקים, ולוחצים כדי למלא */}
+              {products !== null && products < SHELF_SIZE && <Shelf items={shelf} href="/dashboard/products?new=1" className="my-1" />}
+              <ParentNudge store={store} products={products ?? 1} />
+            </>
+          ),
         },
     share: {
       title: "שולחים את הלינק לחברים",

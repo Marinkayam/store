@@ -2262,28 +2262,28 @@ export default function ProductsPage() {
               <>הדוכן עוד סגור, אז חברים לא יכולים להזמין.<br />{HOW_IT_OPENS}</>
             )}
           </p>
+          {/* דוכן סגור: קודם ממלאים עוד מוצרים, ואז פותחים (app/shelf.tsx, המספרים שם) */}
           <a
             href={store.activated_at ? "/dashboard/settings#share" : "/activate"}
-            className="w-full max-w-xs bg-[var(--ink)] text-white py-4 text-[15px] font-bold"
+            className={`w-full max-w-xs py-4 text-[15px] font-bold ${store.activated_at ? "bg-[var(--ink)] text-white" : "order-1 border-[1.5px] border-[var(--line)]"}`}
             data-testid="celebration-next"
           >
             {store.activated_at ? "שליחה לחברים" : "לפתוח את הדוכן"}
           </a>
-          {/* להוסיף עוד מוצר זה לא "אחר כך" — זה מה שרוב הבנות יעשו עכשיו,
-              ולכן זה כפתור אמיתי ולא שורה אפורה בתחתית */}
           <button
             onClick={() => {
               setCelebrate(false);
               openEditor(null);
             }}
-            className="w-full max-w-xs border-[1.5px] border-[var(--line)] py-3.5 text-[14px] font-bold"
+            data-testid="celebration-more"
+            className={`w-full max-w-xs py-4 text-[15px] font-bold ${store.activated_at ? "border-[1.5px] border-[var(--line)]" : "bg-[var(--ink)] text-white"}`}
           >
             להוסיף עוד מוצר
           </button>
-          <a href={`/s/${store.slug}`} className="text-[13px] text-[var(--ink)] underline">
+          <a href={`/s/${store.slug}`} className="order-2 text-[13px] text-[var(--ink)] underline">
             לראות איך הדוכן נראה
           </a>
-          <button onClick={() => setCelebrate(false)} className="text-[12.5px] text-[var(--faint)]">
+          <button onClick={() => setCelebrate(false)} className="order-3 text-[12.5px] text-[var(--faint)]">
             סגירה
           </button>
         </div>

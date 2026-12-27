@@ -48,7 +48,7 @@ await page.setInputFiles("input[type=file]", IMG);
 await page.waitForSelector("[data-testid=ob-card] img");
 await page.fill("input[aria-label='שם המוצר']", "סקוויש חד-קרן");
 await page.fill("input[aria-label='מחיר המוצר']", "15");
-await page.click("[data-testid=ob-save-product]");
+await page.click("[data-testid=ob-save-product]"); await page.click("[data-testid=ob-enough]", { timeout: 40000 });
 await page.waitForURL("**/dashboard", { timeout: 40000 });
 await page.waitForTimeout(800);
 
