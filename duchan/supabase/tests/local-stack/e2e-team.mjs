@@ -131,7 +131,7 @@ await p1.page.waitForURL(`**/join/${inv1.token}`, { timeout: 20000 });
 check("אחרי הכניסה חוזרים לבד לעמוד ההצטרפות", true);
 await p1.page.waitForSelector("[data-testid=join-submit]");
 const guideInv = (await p1.page.textContent("[data-testid=role-guide][data-who=invitee]")) ?? "";
-check("בעמוד ההצטרפות: 'מה תוכלו לעשות' ו'את זה עושה ראש הדוכן'", guideInv.includes("מה תוכלו לעשות") && guideInv.includes("את זה עושה ראש הדוכן"));
+check("בעמוד ההצטרפות: 'מה אפשר לעשות' ו'את זה עושה ראש הדוכן'", guideInv.includes("מה אפשר לעשות") && guideInv.includes("את זה עושה ראש הדוכן"));
 await p1.page.screenshot({ path: `${SHOTS}/join-guide.png`, fullPage: true });
 await p1.page.click("[data-testid=join-submit]");
 check("בלי לסמן שההורים יודעים — לא מצטרפים", ((await p1.page.textContent("[data-testid=join-error]").catch(() => "")) ?? "").includes("ההורים"));
@@ -208,7 +208,13 @@ check("REST: שותף/ה משנה לינק תשלום — נדחה", st >= 400, 
 st = await tamper({ status: "blocked" });
 check("REST: לחסום את הדוכן — נדחה", st >= 400 && (await after()).status === "active", String(st));
 st = await tamper({ slug: "zzzzz" });
-check("REST: לשנות slug — נדחה", st >= 400 && (await after()).slug === store.slug, String(st));
+// guard_store_client_write (0066) מחזיר את הלינק הקודם בשקט, בלי שגיאה. לכן בודקים את מה שנשמר, לא את הקוד
+check("REST: שותף/ה מנסה לשנות את הלינק — הלינק נשאר", (await after()).slug === store.slug, String(st));
+await tamper({ slug: "zzzzz", tagline: "ניסיון" });
+check("REST: גם כשמצרפים לשינוי מותר — הלינק נשאר", (await after()).slug === store.slug);
+check("והלינק שניסו לקחת לא נפתח כדוכן", (await db.query("select 1 from stores where slug='zzzzz'")).rowCount === 0);
+await rest(t1, `stores?id=eq.${store.id}`, { method: "DELETE" });
+check("REST: שותף/ה לא יכול/ה למחוק את הדוכן", (await db.query("select 1 from stores where id=$1", [store.id])).rowCount === 1);
 st = await tamper({ tagline: "שותפים 🤝" });
 check("REST: שותף/ה משנה תיאור — מותר", st < 300, String(st));
 await db.query("update stores set tagline=$2 where id=$1", [store.id, store.tagline]);
