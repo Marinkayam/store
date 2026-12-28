@@ -30,7 +30,7 @@ export default function LoadFailed({ onRetry }: { onRetry: () => void }) {
   }, [onRetry]);
 
   return (
-    <div role="alert" data-testid="load-failed" className="flex flex-col items-center text-center gap-3 px-gutter pt-12 pb-10">
+    <div role="alert" data-testid="load-failed" className="min-h-[88dvh] flex flex-col items-center justify-center text-center gap-3 px-gutter py-8">
       <OopsStall fixing={fixing} />
       <h1 className="text-[20px] font-black leading-tight">{offline ? "אין אינטרנט כרגע" : "הדוכן לא נטען"}</h1>
       <p className="text-[14.5px] leading-relaxed max-w-[270px]">
