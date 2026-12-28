@@ -1,3 +1,4 @@
+import SiteHeader from "@/app/site-header";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -31,7 +32,8 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
   const { hits, more } = q.trim() ? await searchStalls(supabaseAdmin(), q) : { hits: [], more: false };
   const missed = !!q.trim() && !hits.length;
   return (
-    <main className="min-h-screen bg-[var(--canvas)] flex flex-col items-center px-gutter pt-10 pb-12 text-center gap-4">
+    <main className="min-h-screen bg-[var(--canvas)] flex flex-col items-center px-gutter pt-0 pb-12 text-center gap-4">
+      <div className="self-stretch -mx-gutter sticky top-0 z-30 mb-5"><SiteHeader /></div>
       {!hits.length && <HomeStall name={missed ? "?" : "דוכן"} className="w-full max-w-[260px] block" />}
       <h1 className="text-[24px] font-black leading-tight">{missed ? "לא מצאנו דוכן כזה" : hits.length ? (hits.length === 1 ? "מצאנו דוכן אחד" : more ? "מצאנו הרבה דוכנים" : `מצאנו ${hits.length} דוכנים`) : "מחפשים דוכן?"}</h1>
       {!hits.length && (

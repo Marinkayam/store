@@ -1,3 +1,4 @@
+import SiteHeader from "@/app/site-header";
 import type { Metadata } from "next";
 import HomeStall from "@/app/home-stall";
 import LegalLinks from "@/app/legal-links";
@@ -24,8 +25,8 @@ export default function GuidesPage() {
   const groups = (Object.keys(GROUPS) as GuideGroup[]).filter((k) => FILMED.some((g) => g.group === k)).map((k) => ({ key: k, label: GROUPS[k] }));
   return (
     <main className="min-h-screen bg-[var(--canvas)] flex flex-col" data-testid="guides">
+      <SiteHeader />
       <div className="w-full max-w-md sm:max-w-5xl mx-auto px-gutter pt-6">
-        <a href="/" className="text-[14px] underline inline-flex items-center min-h-11">דוכן</a>
         <h1 className="text-[29px] font-black leading-tight text-center">מדריכים בסרטונים</h1>
         <p className="text-[16.5px] text-center text-[var(--muted)] mt-1.5 mb-5">חצי דקה, ויודעים איך</p>
         <Shelf groups={groups} items={FILMED.map((g, i) => ({ slug: g.slug, group: g.group, card: <VideoCard g={g} first={i < 2} /> }))} />

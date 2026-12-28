@@ -1,3 +1,4 @@
+import SiteHeader from "@/app/site-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import LegalLinks from "@/app/legal-links";
@@ -39,6 +40,7 @@ export default async function GuidePage({ params }: Props) {
   ];
   return (
     <main className="min-h-screen bg-[var(--canvas)] flex flex-col" data-testid="guide">
+      <SiteHeader />
       <article className="flex flex-col">
         <header style={{ background: v ? undefined : g.bg }}>
           <div className="w-full max-w-md mx-auto px-gutter pt-5 pb-7 text-center">

@@ -6,7 +6,7 @@
  */
 export default function BackBar() {
   return (
-    <div className="sticky top-0 z-20 bg-white/95 border-b border-[var(--line)]">
+    <div>
       <div className="max-w-lg mx-auto px-3 h-12 flex items-center">
         <a
           href="/"
