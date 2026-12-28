@@ -20,14 +20,14 @@ import "./start.css";
  * שקיעה, לילה. בכל תחנה משפט אחד ודבר אחד לגעת בו: שם, מוצרים, צבע, חברים. מי שרק גוללים
  * רואים את הכול קורה לבד. השם והצבע עוברים להרשמה (duchan-draft).
  */
-const STEPS = 7, STEP_VH = 75;
+const STEPS = 8, LAST = STEPS - 1, STEP_VH = 75;
 const DEMO = ["הסקווישים שלי", "צמידים ועוד", "העוגיות של השכונה", "דוכן האוצרות"];
 const COLORS: { key: ThemeKey; name: string; deep: string; pale: string }[] = [
   { key: "berry", name: "לבנדר", deep: LAV, pale: "#E4D8EC" }, { key: "bubble", name: "מסטיק", deep: "#E8A5BB", pale: "#F9E0E8" }, { key: "melon", name: "אבטיח", deep: "#DF8C85", pale: "#F7DAD5" },
   { key: "lemon", name: "לימונדה", deep: "#EBCB74", pale: "#F8EBC2" }, { key: "mint", name: "מנטה", deep: "#94C2AC", pale: "#D7EBE1" }, { key: "slush", name: "ברד כחול", deep: "#9DBDDA", pale: "#DAE7F3" },
 ];
 const FRIENDS: { who: Who; name: string; x: number; from: number }[] = [{ who: "cat", name: "החתול", x: 62, from: -150 }, { who: "cookie", name: "העוגייה", x: 336, from: 150 }, { who: "lemon", name: "הלימון", x: 234, from: 230 }];
-const NEXT = ["לשים משהו על המדף", "לבחור צבע", "להזמין חברים", "לראות את הכסף", "ומה עם ההורים?", "לסיום"];
+const NEXT = ["לשים משהו על המדף", "לבחור צבע", "להזמין חברים", "לראות את הכסף", "ומי שומר עלינו?", "ומה עם ההורים?", "לסיום"];
 const SKIES = ["linear-gradient(#FBE6D8, #FBF6EC 70%)", "linear-gradient(#D6E6EC, #F6F4E9 75%)", "linear-gradient(#E9C3C9, #F6DDB6 72%)", "linear-gradient(#2F2848, #5B4E80 78%)"];
 const skyOf = (i: number) => (i === 0 ? 0 : i <= 3 ? 1 : i === 4 ? 2 : 3);
 const STARS = Array.from({ length: 26 }, (_, i) => ({ x: (i * 37 + 11) % 100, y: (i * 23 + 5) % 52, r: 1 + (i % 3) * 0.6 }));
@@ -103,7 +103,7 @@ export default function World() {
     const t = setTimeout(() => setOrders((o) => [...o, [0, 1, 2].find((i) => !o.includes(i))!]), orders.length ? 2600 : 3400);
     return () => clearTimeout(t);
   }, [at, orders.length]);
-  useEffect(() => { if (at === 6) [0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confettiBurst(window.innerWidth * x, window.innerHeight * 0.28), 350 + i * 180)); }, [at]);
+  useEffect(() => { if (at === LAST) [0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confettiBurst(window.innerWidth * x, window.innerHeight * 0.28), 350 + i * 180)); }, [at]);
 
   function goTo(i: number) {
     const el = track.current!;
@@ -159,7 +159,7 @@ export default function World() {
             <a href="/" className="text-[19px] font-black min-h-11 inline-flex items-center">דוכן</a>
             <span className="flex-1" />
             <button type="button" onClick={() => setSound((s) => !s)} aria-pressed={sound} className="min-h-11 px-2 text-[14px]" data-testid="start-sound">{sound ? "צליל פועל" : "בלי צליל"}</button>
-            {at < 6 && <button type="button" onClick={open} className="min-h-11 text-[15px] font-bold underline" data-testid="start-skip">לפתוח דוכן</button>}
+            {at < LAST && <button type="button" onClick={open} className="min-h-11 text-[15px] font-bold underline" data-testid="start-skip">לפתוח דוכן</button>}
           </header>
 
           <div className="st-capbox relative shrink-0 h-[134px] px-gutter" >
@@ -168,8 +168,9 @@ export default function World() {
             <div {...cap(2)}><h2 className="text-[29px] font-black leading-[1.1]">איזה צבע?</h2><p className="text-[16.5px] mt-2 leading-snug">מעצבים את הדוכן איך שבא לכם.</p></div>
             <div {...cap(3)}><h2 className="text-[29px] font-black leading-[1.1]">שולחים לינק לחברים</h2><p className="text-[16.5px] mt-2 leading-snug">הם בוחרים ומזמינים, וזה מגיע אליכם לוואטסאפ.<br />לחצו על חבר!</p></div>
             <div {...cap(4)}><h2 className="text-[29px] font-black leading-[1.1]">מכרתם ב-₪{total}!</h2><p className="text-[16.5px] mt-2 leading-snug">הקונים משלמים ישר לכם או להורים.<br />אנחנו לא לוקחים מזה כלום.</p></div>
-            <div {...cap(5)}><h2 className="text-[29px] font-black leading-[1.1]">וההורים? איתכם.</h2><p className="text-[16.5px] mt-2 leading-snug">בונים בחינם. כדי להיפתח צריך אישור של הורה,<br />ו-₪{ACTIVATION_PRICE} פעם אחת{DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}.</p></div>
-            <div {...cap(6)}><h2 className="text-[29px] font-black leading-[1.1] text-balance">{title ? <><span className="block truncate">{title}</span>כמעט פתוח!</> : "הדוכן שלכם מחכה!"}</h2><p className="text-[16.5px] mt-2 leading-snug">{title ? "נשאר רק לבחור סיסמה." : "נשאר רק לבחור שם וסיסמה."}</p></div>
+            <div {...cap(5)}><h2 className="text-[29px] font-black leading-[1.1]">הדוכן לא בגוגל. בכוונה.</h2><p className="text-[16.5px] mt-2 leading-snug">ככה אנחנו שומרים עליכם:<br />אנשים זרים לא מגיעים אליכם מחיפוש בגוגל.</p></div>
+            <div {...cap(6)}><h2 className="text-[29px] font-black leading-[1.1]">וההורים? איתכם.</h2><p className="text-[16.5px] mt-2 leading-snug">בונים בחינם. כדי להיפתח צריך אישור של הורה,<br />ו-₪{ACTIVATION_PRICE} פעם אחת{DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}.</p></div>
+            <div {...cap(LAST)}><h2 className="text-[29px] font-black leading-[1.1] text-balance">{title ? <><span className="block truncate">{title}</span>כמעט פתוח!</> : "הדוכן שלכם מחכה!"}</h2><p className="text-[16.5px] mt-2 leading-snug">{title ? "נשאר רק לבחור סיסמה." : "נשאר רק לבחור שם וסיסמה."}</p></div>
           </div>
 
           <div className="relative flex-1 min-h-0">
@@ -186,7 +187,7 @@ export default function World() {
                 <circle className="st-glow" cx="195" cy="158" r="92" fill="#FFE3A0" stroke="none" />
                 <rect x="50" y="64" width="11" height="240" fill={WOOD} /><rect x="329" y="64" width="11" height="240" fill={WOOD} />
               </g>
-              <g transform="translate(108 178) scale(2)" onClick={squish} style={{ cursor: "pointer" }} data-testid="start-berry"><g ref={berry} className="st-squish"><Actor who="berry" legs={false} joy={happy || at === 6 || at === 4} talk={at < 4 && !happy} up={at === 6 || at === 4} /></g></g>
+              <g transform="translate(108 178) scale(2)" onClick={squish} style={{ cursor: "pointer" }} data-testid="start-berry"><g ref={berry} className="st-squish"><Actor who="berry" legs={false} joy={happy || at === LAST || at === 4} talk={at < 4 && !happy} up={at === LAST || at === 4} /></g></g>
               {[0, 1, 2].map((i) => { const g = shown[i], sold = at === 4 || (at === 3 && orders.includes(i)); return g && !sold ? <g key={i} transform={`translate(${200 + i * 50} 223)`}><g key={g.key + (at >= 5 ? "n" : "")} className="st-pop"><Good k={g.key} /></g></g> : at === 1 ? <rect key={i} x={181 + i * 50} y="184" width="38" height="38" rx="3" fill="none" stroke={INK} strokeWidth="1.2" strokeDasharray="4 5" opacity=".45" /> : null; })}
               {at === 4 && (
                 <g transform="translate(250 223)"><g className="st-jar" data-on="1" stroke={INK} strokeWidth="1.7">
@@ -206,13 +207,14 @@ export default function World() {
                 <text x="195" y={27 + fs * 0.36} textAnchor="middle" fontSize={fs} fontWeight="800" fill={INK} stroke="none" data-testid="start-sign">{label}</text>
                 {at !== 4 && shown.map((g, i) => <g key={i}><path d={`M${200 + i * 50} 235 v7`} strokeWidth="1.1" /><rect x={184 + i * 50} y="242" width="32" height="17" fill="#fff" strokeWidth="1.2" /><text x={200 + i * 50} y="254.500" textAnchor="middle" fontSize="11.500" fontWeight="700" fill={INK} stroke="none">₪{g.price}</text></g>)}
               </g>
+              {at === 5 && <g transform="translate(195 306)"><g className="st-pop"><path d="M0 -92 C16 -80 32 -78 44 -78 C46 -40 34 -14 0 0 C-34 -14 -46 -40 -44 -78 C-32 -78 -16 -80 0 -92 Z" fill={LAV} stroke={INK} strokeWidth="1.9" strokeLinejoin="round" /><path d="M0 -80 C12 -71 24 -69 34 -69 C35 -39 26 -19 0 -9 C-26 -19 -35 -39 -34 -69 C-24 -69 -12 -71 0 -80 Z" fill={CREAM} stroke={INK} strokeWidth="1.2" /><path d="M0 -25 C-24 -42 -18 -61 -6 -58 Q0 -57 0 -50 Q0 -57 6 -58 C18 -61 24 -42 0 -25 Z" fill={PINK} stroke={INK} strokeWidth="1.5" /></g></g>}
               {FRIENDS.map((f, i) => {
-                const inn = at === 3 || at === 4 || at === 6, done = orders.includes(i);
+                const inn = at === 3 || at === 4 || at === LAST, done = orders.includes(i);
                 return (
                   <g key={f.who} transform={`translate(${f.x} 300)`}>
                     <g className="st-friend" data-in={inn || undefined} style={{ "--from": `${f.from}px`, transitionDelay: inn ? `${i * 0.28}s` : "0s" } as CSSProperties} onClick={() => buy(i)} data-testid={`start-friend-${f.who}`}>
-                      <g className={at === 6 || (at === 3 && !done) ? "st-hop" : undefined} style={{ animationDelay: `${i * 0.17}s` }}>
-                        <g transform="scale(1.3)"><Actor who={f.who} joy={done || at === 6} up={at === 6} /></g>
+                      <g className={at === LAST || (at === 3 && !done) ? "st-hop" : undefined} style={{ animationDelay: `${i * 0.17}s` }}>
+                        <g transform="scale(1.3)"><Actor who={f.who} joy={done || at === LAST} up={at === LAST} /></g>
                         {done && at === 3 && shown[i] && <g transform="translate(0 -36)"><g className="st-pop"><g transform="scale(.8)"><Good k={shown[i].key} /></g></g></g>}
                       </g>
                     </g>
@@ -254,16 +256,22 @@ export default function World() {
                 ) : <p className="text-[15.5px]">הם כבר בדרך…</p>}
               </div>
               <div {...cap(4)}><p className="text-[16px] px-gutter">{shown.map((g) => `${g.name} ₪${g.price}`).join(" + ")}</p></div>
-              <div {...cap(5)}>
-                <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-right text-[14px] leading-tight px-gutter">
-                  {SITE_SAFETY.slice(0, 4).map((s) => <li key={s.title} className="flex items-center gap-2"><Icon name={s.icon} size={20} />{s.title}</li>)}
+              <div {...cap(5)} data-testid="start-safe">
+                <p className="text-[15px] font-bold">אז איך מגיעים אליכם?</p>
+                <ul className="flex justify-center gap-5 text-[14px] leading-tight mt-2.5">
+                  {([["link", "עם הלינק"], ["key", "עם מילת הקוד"], ["search", "עם שם הדוכן"]] as const).map(([k, t]) => <li key={k} className="flex flex-col items-center gap-1.5"><Icon name={k === "key" ? "lock" : k} size={24} />{t}</li>)}
                 </ul>
-                <a href="/story" className="text-[14px] underline mt-2.5" tabIndex={at === 5 ? 0 : -1}>כל הפרטים להורים</a>
               </div>
-              <div {...cap(6)}><p className="text-[15.5px]">{title && color ? "השם והצבע שבחרתם עוברים איתכם." : title ? "השם שבחרתם עובר איתכם." : color ? "הצבע שבחרתם עובר איתכם." : "בונים בחינם, ישר מהטלפון."}</p></div>
+              <div {...cap(6)}>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-right text-[14px] leading-tight px-gutter">
+                  {[SITE_SAFETY[0], SITE_SAFETY[1], SITE_SAFETY[2], SITE_SAFETY[4]].map((s) => <li key={s.title} className="flex items-center gap-2"><Icon name={s.icon} size={20} />{s.title}</li>)}
+                </ul>
+                <a href="/story" className="text-[14px] underline mt-2.5" tabIndex={at === 6 ? 0 : -1}>כל הפרטים להורים</a>
+              </div>
+              <div {...cap(LAST)}><p className="text-[15.5px]">{title && color ? "השם והצבע שבחרתם עוברים איתכם." : title ? "השם שבחרתם עובר איתכם." : color ? "הצבע שבחרתם עובר איתכם." : "בונים בחינם, ישר מהטלפון."}</p></div>
             </div>
             <div className="px-gutter pb-5 pt-1 w-full max-w-sm mx-auto">
-              {at < 6
+              {at < LAST
                 ? <button type="button" onClick={() => goTo(at + 1)} className={`btn w-full st-next ${night ? "bg-white text-[#262626]" : "btn-primary"}`} data-testid="start-next">{NEXT[at]}</button>
                 : <button type="button" onClick={open} className="btn w-full bg-[#F0CE78] text-[#262626] font-bold" data-testid="start-open">לפתוח את הדוכן ←</button>}
             </div>
