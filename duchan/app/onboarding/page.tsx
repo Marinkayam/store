@@ -40,6 +40,7 @@ export default function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<Made | null>(null);
   const [ref, setRef] = useState<string | null>(null);
+  const [theme, setTheme] = useState<string | undefined>();
   /** כבר מחוברים: הדוכן נשמר בחשבון שלהם, ולא צריך סיסמה */
   const [signedIn, setSignedIn] = useState(false);
   const [p, setP] = useState<DraftProduct>(EMPTY);
@@ -47,7 +48,13 @@ export default function Onboarding() {
   const [shelf, setShelf] = useState<ShelfItem[]>([]);
 
   useEffect(() => {
-    try { setRef(JSON.parse(sessionStorage.getItem("duchan-draft") ?? "{}").ref ?? null); } catch { /* אין אחסון */ }
+    try {
+      const d = JSON.parse(sessionStorage.getItem("duchan-draft") ?? "{}");
+      setRef(d.ref ?? null);
+      // מדף הנחיתה (/start) מגיעים עם השם והצבע שכבר בחרו שם
+      if (typeof d.name === "string") setName((c) => c || d.name.slice(0, 40));
+      if (typeof d.theme === "string") setTheme(d.theme);
+    } catch { /* אין אחסון */ }
     supabaseBrowser().auth.getUser().then(({ data }) => setSignedIn(!!data.user)).catch(() => {});
   }, []);
 
@@ -69,7 +76,7 @@ export default function Onboarding() {
         setSignedIn(true);
         try { localStorage.setItem(NAME_DEVICE_KEY, title); } catch { /* אין אחסון */ }
       }
-      const s = await post("/api/stores", { displayName: title, ref });
+      const s = await post("/api/stores", { displayName: title, ref, theme });
       if (!s.ok) { setErr(s.data?.error ?? "לא הצלחנו לשמור. אפשר לנסות שוב."); return; }
       try { sessionStorage.removeItem("duchan-draft"); localStorage.setItem(STORE_PICK_KEY, s.data.storeId); } catch { /* אין אחסון */ }
       setMade(s.data); setView("done");
