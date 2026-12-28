@@ -7,7 +7,7 @@ import { confettiBurst } from "@/app/confetti";
 import { WHAT_SEEN } from "@/app/what/seen";
 import { ACTIVATION_PRICE, DONATION_NOTE } from "@/lib/pricing";
 import type { ThemeKey } from "@/lib/themes";
-import { Actor, Parent, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
+import { Actor, Parent, Shutter, Town, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
 import { play } from "./sound";
 import "./start.css";
 
@@ -187,9 +187,7 @@ export default function World() {
 
           <div className="relative flex-1 min-h-0">
             <svg className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[78%] w-[max(100%,900px)]" viewBox="0 0 900 300" preserveAspectRatio="xMidYMax slice" aria-hidden>
-              <path className="st-hill-a" d="M0 170 Q140 90 300 150 T620 130 T900 160 V300 H0 Z" />
-              {[[70, 150, 40], [190, 128, 34], [690, 132, 38], [805, 138, 44], [600, 140, 30], [288, 146, 30]].map(([x, y, w]) => <g key={x}><rect className="st-house" x={x} y={y - w * 0.7} width={w} height={w} /><path className="st-roof" d={`M${x - 5} ${y - w * 0.7} L${x + w / 2} ${y - w * 1.25} L${x + w + 5} ${y - w * 0.7} Z`} /><rect className="st-win" x={x + w * 0.22} y={y - w * 0.45} width={w * 0.22} height={w * 0.26} /><rect className="st-win" x={x + w * 0.58} y={y - w * 0.45} width={w * 0.22} height={w * 0.26} /></g>)}
-              <path className="st-hill-b" d="M0 215 Q190 150 420 205 T900 195 V300 H0 Z" />
+              <Town />
             </svg>
             <div className="st-ground absolute inset-x-0 bottom-0 h-[11%]" aria-hidden />
             <svg viewBox="0 0 390 356" preserveAspectRatio="xMidYMax meet" className="absolute inset-0 w-full h-full" role="img" aria-label={`הדוכן "${title || "שלכם"}": סוכך, מדף עם מוצרים, ותות שעומד מאחורי הדלפק`} data-testid="start-stall">
@@ -203,9 +201,7 @@ export default function World() {
               {[0, 1, 2].map((i) => { const g = shown[i], sold = at === 5 || (at === 4 && orders.includes(i)); return g && !sold ? <g key={i} transform={`translate(${200 + i * 50} 223)`}><g key={g.key + (at >= 6 ? "n" : "")} className="st-pop"><Good k={g.key} /></g></g> : at === 1 ? <rect key={i} x={181 + i * 50} y="184" width="38" height="38" rx="3" fill="none" stroke={INK} strokeWidth="1.2" strokeDasharray="4 5" opacity=".45" /> : null; })}
               <clipPath id="st-in"><rect x="61" y="67" width="268" height="156" /></clipPath>
               <g clipPath="url(#st-in)" aria-hidden><g className="st-shutter" data-shut={shut || undefined} stroke={INK} strokeWidth="1.3">
-                <rect x="58" y="60" width="274" height="164" fill="#D9BE97" />
-                {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M58 ${77 + i * 17} H332`} opacity=".55" />)}
-                <path d="M165 150 L195 134 L225 150" fill="none" /><rect x="150" y="150" width="90" height="42" fill={CREAM} strokeWidth="1.7" /><text x="195" y="179" textAnchor="middle" fontSize="23" fontWeight="800" fill={INK} stroke="none">סגור</text>
+                <Shutter />
               </g></g>
               {at === 5 && (
                 <g transform="translate(250 223)"><g className="st-jar" data-on="1" stroke={INK} strokeWidth="1.7">
@@ -223,11 +219,11 @@ export default function World() {
                 <path d="M148 40 V56 M242 40 V56" /><rect x="40" y="55" width="310" height="13" fill={DARK} />
                 <rect x={195 - signW / 2} y="6" width={signW} height="42" rx="9" fill={CREAM} style={{ transition: "all .15s" }} />
                 <text x="195" y={27 + fs * 0.36} textAnchor="middle" fontSize={fs} fontWeight="800" fill={INK} stroke="none" data-testid="start-sign">{label}</text>
-                {at !== 5 && shown.map((g, i) => <g key={i}><path d={`M${200 + i * 50} 235 v7`} strokeWidth="1.1" /><rect x={184 + i * 50} y="242" width="32" height="17" fill="#fff" strokeWidth="1.2" /><text x={200 + i * 50} y="254.500" textAnchor="middle" fontSize="11.500" fontWeight="700" fill={INK} stroke="none">₪{g.price}</text></g>)}
+                {at !== 5 && at !== 3 && shown.map((g, i) => <g key={i}><path d={`M${200 + i * 50} 235 v7`} strokeWidth="1.1" /><rect x={184 + i * 50} y="242" width="32" height="17" fill="#fff" strokeWidth="1.2" /><text x={200 + i * 50} y="254.500" textAnchor="middle" fontSize="11.500" fontWeight="700" fill={INK} stroke="none">₪{g.price}</text></g>)}
               </g>
               {at === 6 && <g transform="translate(195 306)"><g className="st-pop"><path d="M0 -92 C16 -80 32 -78 44 -78 C46 -40 34 -14 0 0 C-34 -14 -46 -40 -44 -78 C-32 -78 -16 -80 0 -92 Z" fill={LAV} stroke={INK} strokeWidth="1.9" strokeLinejoin="round" /><path d="M0 -80 C12 -71 24 -69 34 -69 C35 -39 26 -19 0 -9 C-26 -19 -35 -39 -34 -69 C-24 -69 -12 -71 0 -80 Z" fill={CREAM} stroke={INK} strokeWidth="1.2" /><path d="M0 -25 C-24 -42 -18 -61 -6 -58 Q0 -57 0 -50 Q0 -57 6 -58 C18 -61 24 -42 0 -25 Z" fill={PINK} stroke={INK} strokeWidth="1.5" /></g></g>}
-              <g transform="translate(350 345)" aria-hidden><g className="st-friend" data-in={at === 3 || undefined} style={{ "--from": "150px" } as CSSProperties}><Parent joy={pay === 2} /></g></g>
-              {at === 3 && pay === 1 && <g transform="translate(314 268)"><g className="st-send"><circle r="13" fill={MUS} stroke={INK} strokeWidth="1.5" /><text y="5" fontSize="14" fontWeight="800" textAnchor="middle" fill={INK}>₪</text></g></g>}
+              <g transform="translate(342 345)" aria-hidden><g className="st-friend" data-in={at === 3 || undefined} style={{ "--from": "150px" } as CSSProperties}><g transform="scale(1.08)"><Parent joy={pay === 2} /></g></g></g>
+              {at === 3 && pay === 1 && <g transform="translate(300 268)"><g className="st-send"><circle r="13" fill={MUS} stroke={INK} strokeWidth="1.5" /><text y="5" fontSize="14" fontWeight="800" textAnchor="middle" fill={INK}>₪</text></g></g>}
               {FRIENDS.map((f, i) => {
                 const inn = at === 4 || at === 5 || at === LAST, done = orders.includes(i);
                 return (
