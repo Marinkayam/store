@@ -1,0 +1,275 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useRouter } from "next/navigation";
+import Icon from "@/app/icons";
+import { confettiBurst } from "@/app/confetti";
+import { WHAT_SEEN } from "@/app/what/seen";
+import { SITE_SAFETY } from "@/lib/safety";
+import { ACTIVATION_PRICE, DONATION_NOTE } from "@/lib/pricing";
+import type { ThemeKey } from "@/lib/themes";
+import { Actor, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
+import { play } from "./sound";
+import "./start.css";
+
+/**
+ * דף הנחיתה: יום אחד בדוכן. מרינה, 28.12.2026: "תעשה לי דף נחיתה יפה... להפוך את הכול
+ * לחוויה אחת גדולה".
+ *
+ * במקום לספר על דוכן, בונים אחד. הדוכן עומד במקום, והגלילה מעבירה את היום: בוקר, צהריים,
+ * שקיעה, לילה. בכל תחנה משפט אחד ודבר אחד לגעת בו: שם, מוצרים, צבע, חברים. מי שרק גוללים
+ * רואים את הכול קורה לבד. השם והצבע עוברים להרשמה (duchan-draft).
+ */
+const STEPS = 7, STEP_VH = 75;
+const DEMO = ["הסקווישים שלי", "צמידים ועוד", "העוגיות של השכונה", "דוכן האוצרות"];
+const COLORS: { key: ThemeKey; name: string; deep: string; pale: string }[] = [
+  { key: "berry", name: "לבנדר", deep: LAV, pale: "#E4D8EC" }, { key: "bubble", name: "מסטיק", deep: "#E8A5BB", pale: "#F9E0E8" }, { key: "melon", name: "אבטיח", deep: "#DF8C85", pale: "#F7DAD5" },
+  { key: "lemon", name: "לימונדה", deep: "#EBCB74", pale: "#F8EBC2" }, { key: "mint", name: "מנטה", deep: "#94C2AC", pale: "#D7EBE1" }, { key: "slush", name: "ברד כחול", deep: "#9DBDDA", pale: "#DAE7F3" },
+];
+const FRIENDS: { who: Who; name: string; x: number; from: number }[] = [{ who: "cat", name: "החתול", x: 62, from: -150 }, { who: "cookie", name: "העוגייה", x: 336, from: 150 }, { who: "lemon", name: "הלימון", x: 234, from: 230 }];
+const NEXT = ["לשים משהו על המדף", "לבחור צבע", "להזמין חברים", "לראות את הכסף", "ומה עם ההורים?", "לסיום"];
+const SKIES = ["linear-gradient(#FBE6D8, #FBF6EC 70%)", "linear-gradient(#D6E6EC, #F6F4E9 75%)", "linear-gradient(#E9C3C9, #F6DDB6 72%)", "linear-gradient(#2F2848, #5B4E80 78%)"];
+const skyOf = (i: number) => (i === 0 ? 0 : i <= 3 ? 1 : i === 4 ? 2 : 3);
+const STARS = Array.from({ length: 26 }, (_, i) => ({ x: (i * 37 + 11) % 100, y: (i * 23 + 5) % 52, r: 1 + (i % 3) * 0.6 }));
+
+export default function World() {
+  const router = useRouter();
+  const track = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), sun = useRef<HTMLDivElement>(null), berry = useRef<SVGGElement>(null);
+  const [at, setAt] = useState(0);
+  const [name, setName] = useState("");
+  const [demo, setDemo] = useState("");
+  const [goods, setGoods] = useState<GoodKey[]>([]);
+  const [color, setColor] = useState<ThemeKey | null>(null);
+  const [orders, setOrders] = useState<number[]>([]);
+  const [happy, setHappy] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [ref, setRef] = useState<string | null>(null);
+
+  const c = COLORS.find((x) => x.key === color) ?? COLORS[0];
+  const title = name.trim(), sign = title || (at === 0 && demo) || "הדוכן שלכם";
+  const shown = goods.map((k) => GOODS.find((g) => g.key === k)!);
+  const total = orders.reduce((s, i) => s + (shown[i]?.price ?? 0), 0);
+  const night = at >= 5;
+  const beep = useCallback((k: "pop" | "ding") => { if (sound) play(k); }, [sound]);
+
+  /* הגיעו מדוכן של חבר: נשמר להרשמה, כמו בדף הבית */
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get("ref");
+    if (!r || !/^[a-z0-9]{3,12}$/i.test(r)) return;
+    setRef(r);
+    fetch("/api/track/ref", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: r }) }).catch(() => {});
+  }, []);
+
+  /* הגלילה קובעת באיזו תחנה אנחנו, ואיפה השמש */
+  useEffect(() => {
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const el = track.current;
+      if (!el) return;
+      const step = (el.offsetHeight - window.innerHeight) / (STEPS - 1);
+      const p = Math.max(0, Math.min(STEPS - 1, -el.getBoundingClientRect().top / step));
+      setAt(Math.round(p));
+      const d = Math.min(1, p / 4.7);
+      if (sun.current) sun.current.style.transform = `translate(${84 - d * 70}vw, calc(var(--band) + ${((1 - Math.sin(d * Math.PI)) * 7 + (d > 0.88 ? (d - 0.88) * 330 : 0)).toFixed(2)}svh))`;
+    };
+    const on = () => { raf ||= requestAnimationFrame(read); };
+    read();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, []);
+
+  /* השלט כותב לעצמו שמות, עד שמקלידים */
+  useEffect(() => {
+    if (title || at !== 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let w = 0, n = 0, wait = 6;
+    const id = setInterval(() => {
+      if (wait-- > 0) return;
+      const t = DEMO[w % DEMO.length];
+      n++; wait = 0;
+      if (n <= t.length) setDemo(t.slice(0, n));
+      else if (n > t.length + 16) { w++; n = 0; }
+    }, 105);
+    return () => clearInterval(id);
+  }, [title, at]);
+
+  /* מי שרק גוללים: המדף מתמלא לבד, והחברים קונים לבד */
+  useEffect(() => { if (at >= 2) setGoods((g) => (g.length >= 3 ? g : [...g, ...GOODS.map((x) => x.key).filter((k) => !g.includes(k))].slice(0, 3))); }, [at]);
+  useEffect(() => {
+    if (at > 3) setOrders((o) => [...o, ...[0, 1, 2].filter((i) => !o.includes(i))]);
+    if (at !== 3 || orders.length >= 3) return;
+    const t = setTimeout(() => setOrders((o) => [...o, [0, 1, 2].find((i) => !o.includes(i))!]), orders.length ? 2600 : 3400);
+    return () => clearTimeout(t);
+  }, [at, orders.length]);
+  useEffect(() => { if (at === 6) [0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confettiBurst(window.innerWidth * x, window.innerHeight * 0.28), 350 + i * 180)); }, [at]);
+
+  function goTo(i: number) {
+    const el = track.current!;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: el.offsetTop + ((el.offsetHeight - window.innerHeight) / (STEPS - 1)) * i, behavior: calm ? "auto" : "smooth" });
+  }
+  function look(e: PointerEvent) {
+    const s = stage.current!, r = s.getBoundingClientRect();
+    s.style.setProperty("--lx", (((e.clientX - r.left) / r.width - 0.4) * 4.4).toFixed(2));
+    s.style.setProperty("--ly", (((e.clientY - r.top) / r.height - 0.55) * 4.4).toFixed(2));
+  }
+  function squish() {
+    beep("pop"); setHappy(true); setTimeout(() => setHappy(false), 900);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    berry.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.3,.6)" }, { transform: "scale(.86,1.14)" }, { transform: "scale(1.06,.95)" }, { transform: "scale(1)" }], { duration: 620, easing: "ease-out" });
+  }
+  function put(k: GoodKey) {
+    beep("pop");
+    setGoods((g) => (g.includes(k) ? g.filter((x) => x !== k) : g.length < 3 ? [...g, k] : [g[1], g[2], k]));
+  }
+  function buy(i: number) { if (at !== 3 || orders.includes(i)) return; beep("ding"); setOrders((o) => (o.includes(i) ? o : [...o, i])); }
+  function open() {
+    try {
+      localStorage.setItem(WHAT_SEEN, "1");
+      sessionStorage.setItem("duchan-draft", JSON.stringify({ step: 1, ref, ...(title ? { name: title } : {}), ...(color ? { theme: color } : {}) }));
+    } catch { /* אין אחסון */ }
+    router.push("/onboarding");
+  }
+
+  const cap = (i: number) => ({ className: "st-cap", "data-on": at === i || undefined, onFocusCapture: () => { if (at !== i) goTo(i); } });
+  const last = orders[orders.length - 1];
+  const fs = sign.length <= 9 ? 25 : sign.length <= 14 ? 21 : sign.length <= 20 ? 16.5 : 13;
+  const signW = Math.min(290, Math.max(130, sign.length * fs * 0.6 + 40));
+  const label = sign.length > 26 ? `${sign.slice(0, 25)}…` : sign;
+
+  return (
+    <div ref={track} className="relative" style={{ height: `calc(100svh + ${(STEPS - 1) * STEP_VH}svh)` }} data-testid="start-world">
+      <div ref={stage} className="st-stage sticky top-0 h-[100lvh] overflow-hidden" data-at={at} data-night={night || undefined} data-time={at === 4 ? "dusk" : undefined} onPointerMove={look} onPointerDown={look}>
+        {SKIES.map((s, i) => <div key={i} className="st-sky" data-on={skyOf(at) === i || undefined} style={{ background: s }} aria-hidden />)}
+        <div className="st-sky" data-on={night || undefined} aria-hidden>
+          {STARS.map((s, i) => <i key={i} className="st-star absolute rounded-full bg-[#FFF3CF]" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.r * 2, height: s.r * 2, animationDelay: `${(i % 7) * 0.4}s` }} />)}
+          <svg viewBox="-30 -30 60 60" className="absolute w-[60px] left-[10%] top-[var(--band)]"><path d="M8 -22 A23 23 0 1 0 21 12 A18 18 0 1 1 8 -22 Z" fill="#FFE9A8" stroke={INK} strokeWidth="1.6" /></svg>
+        </div>
+        <div ref={sun} className="absolute top-0 left-0 will-change-transform" style={{ transform: "translate(84vw, calc(var(--band) + 7svh))" }} aria-hidden>
+          <svg viewBox="-34 -34 68 68" className="w-[68px] -ml-[34px]"><g stroke="#E0B75C" strokeWidth="2.4" strokeLinecap="round">{Array.from({ length: 10 }, (_, i) => <path key={i} d="M0 -23 V-29" transform={`rotate(${i * 36})`} />)}</g><circle r="17" fill="#F0CE78" stroke={INK} strokeWidth="1.5" /></svg>
+        </div>
+        {!night && [[1, 0, 74], [9, -17, 52], [5, -31, 60]].map(([y, d, w], i) => (
+          <svg key={i} viewBox="0 0 80 34" className="st-cloud absolute left-0" style={{ top: `calc(var(--band) + ${y}svh)`, width: w, animationDelay: `${d}s` }} aria-hidden><path d="M14 30 C0 30 0 15 13 16 C14 3 34 1 38 12 C46 4 62 8 61 18 C76 16 78 30 65 30 Z" fill="#fff" opacity=".85" /></svg>
+        ))}
+
+        <div className="st-inner relative h-[100svh] flex flex-col">
+          <header className="flex items-center gap-3 px-gutter pt-3 h-[52px] shrink-0 w-full max-w-5xl mx-auto">
+            <a href="/" className="text-[19px] font-black min-h-11 inline-flex items-center">דוכן</a>
+            <span className="flex-1" />
+            <button type="button" onClick={() => setSound((s) => !s)} aria-pressed={sound} className="min-h-11 px-2 text-[14px]" data-testid="start-sound">{sound ? "צליל פועל" : "בלי צליל"}</button>
+            {at < 6 && <button type="button" onClick={open} className="min-h-11 text-[15px] font-bold underline" data-testid="start-skip">לפתוח דוכן</button>}
+          </header>
+
+          <div className="st-capbox relative shrink-0 h-[134px] px-gutter" >
+            <div {...cap(0)}><h1 className="text-[31px] font-black leading-[1.1]">בואו נבנה דוכן.</h1><p className="text-[16.5px] mt-2 leading-snug">חנות קטנה באינטרנט, רק שלכם.<br />מוכרים בה לחברים.</p></div>
+            <div {...cap(1)}><h2 className="text-[29px] font-black leading-[1.1]">מה תמכרו?</h2><p className="text-[16.5px] mt-2 leading-snug">דברים שהכנתם, או שכבר לא צריך.<br />בחרו שלושה.</p></div>
+            <div {...cap(2)}><h2 className="text-[29px] font-black leading-[1.1]">איזה צבע?</h2><p className="text-[16.5px] mt-2 leading-snug">מעצבים את הדוכן איך שבא לכם.</p></div>
+            <div {...cap(3)}><h2 className="text-[29px] font-black leading-[1.1]">שולחים לינק לחברים</h2><p className="text-[16.5px] mt-2 leading-snug">הם בוחרים ומזמינים, וזה מגיע אליכם לוואטסאפ.<br />לחצו על חבר!</p></div>
+            <div {...cap(4)}><h2 className="text-[29px] font-black leading-[1.1]">מכרתם ב-₪{total}!</h2><p className="text-[16.5px] mt-2 leading-snug">הקונים משלמים ישר לכם או להורים.<br />אנחנו לא לוקחים מזה כלום.</p></div>
+            <div {...cap(5)}><h2 className="text-[29px] font-black leading-[1.1]">וההורים? איתכם.</h2><p className="text-[16.5px] mt-2 leading-snug">בונים בחינם. כדי להיפתח צריך אישור של הורה,<br />ו-₪{ACTIVATION_PRICE} פעם אחת{DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}.</p></div>
+            <div {...cap(6)}><h2 className="text-[29px] font-black leading-[1.1] text-balance">{title ? <><span className="block truncate">{title}</span>כמעט פתוח!</> : "הדוכן שלכם מחכה!"}</h2><p className="text-[16.5px] mt-2 leading-snug">{title ? "נשאר רק לבחור סיסמה." : "נשאר רק לבחור שם וסיסמה."}</p></div>
+          </div>
+
+          <div className="relative flex-1 min-h-0">
+            <svg className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[78%] w-[max(100%,900px)]" viewBox="0 0 900 300" preserveAspectRatio="xMidYMax slice" aria-hidden>
+              <path className="st-hill-a" d="M0 170 Q140 90 300 150 T620 130 T900 160 V300 H0 Z" />
+              {[[70, 150, 40], [190, 128, 34], [690, 132, 38], [805, 138, 44], [600, 140, 30], [288, 146, 30]].map(([x, y, w]) => <g key={x}><rect className="st-house" x={x} y={y - w * 0.7} width={w} height={w} /><path className="st-roof" d={`M${x - 5} ${y - w * 0.7} L${x + w / 2} ${y - w * 1.25} L${x + w + 5} ${y - w * 0.7} Z`} /><rect className="st-win" x={x + w * 0.22} y={y - w * 0.45} width={w * 0.22} height={w * 0.26} /><rect className="st-win" x={x + w * 0.58} y={y - w * 0.45} width={w * 0.22} height={w * 0.26} /></g>)}
+              <path className="st-hill-b" d="M0 215 Q190 150 420 205 T900 195 V300 H0 Z" />
+            </svg>
+            <div className="st-ground absolute inset-x-0 bottom-0 h-[11%]" aria-hidden />
+            <svg viewBox="0 0 390 356" preserveAspectRatio="xMidYMax meet" className="absolute inset-0 w-full h-full" role="img" aria-label={`הדוכן "${title || "שלכם"}": סוכך, מדף עם מוצרים, ותות שעומד מאחורי הדלפק`} data-testid="start-stall">
+              <g stroke={INK} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+                <ellipse cx="195" cy="306" rx="172" ry="7" fill="#000" opacity=".07" stroke="none" />
+                <rect className="st-wall" x="60" y="67" width="270" height="156" stroke="none" />
+                <circle className="st-glow" cx="195" cy="158" r="92" fill="#FFE3A0" stroke="none" />
+                <rect x="50" y="64" width="11" height="240" fill={WOOD} /><rect x="329" y="64" width="11" height="240" fill={WOOD} />
+              </g>
+              <g transform="translate(108 178) scale(2)" onClick={squish} style={{ cursor: "pointer" }} data-testid="start-berry"><g ref={berry} className="st-squish"><Actor who="berry" legs={false} joy={happy || at === 6 || at === 4} talk={at < 4 && !happy} up={at === 6 || at === 4} /></g></g>
+              {[0, 1, 2].map((i) => { const g = shown[i], sold = at === 4 || (at === 3 && orders.includes(i)); return g && !sold ? <g key={i} transform={`translate(${200 + i * 50} 223)`}><g key={g.key + (at >= 5 ? "n" : "")} className="st-pop"><Good k={g.key} /></g></g> : at === 1 ? <rect key={i} x={181 + i * 50} y="184" width="38" height="38" rx="3" fill="none" stroke={INK} strokeWidth="1.2" strokeDasharray="4 5" opacity=".45" /> : null; })}
+              {at === 4 && (
+                <g transform="translate(250 223)"><g className="st-jar" data-on="1" stroke={INK} strokeWidth="1.7">
+                  <rect x="-31" y="-74" width="62" height="74" rx="9" fill="#fff" opacity=".9" />
+                  {Array.from({ length: 13 }, (_, i) => { const row = Math.floor(i / 4), x = -19.5 + (i % 4) * 13 + (row % 2 ? 3 : 0); return <g key={i} className="st-coin" style={{ animationDelay: `${0.25 + i * 0.11}s` }}><circle cx={x} cy={-10 - row * 13} r="7.6" fill={MUS} strokeWidth="1.2" /><text x={x} y={-6.600 - row * 13} fontSize="9.5" fontWeight="800" textAnchor="middle" fill={INK} stroke="none">₪</text></g>; })}
+                  <rect x="-27" y="-82" width="54" height="10" rx="3" fill={PINK} />
+                </g></g>
+              )}
+              <g stroke={INK} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+                {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M${48 + i * 42} 67 h42 v18 a21 13 0 0 1 -42 0 z`} fill={i % 2 ? CREAM : c.deep} className="st-tint" />)}
+                <path d="M61 102 Q195 132 329 102" fill="none" strokeWidth="1.1" />
+                {Array.from({ length: 11 }, (_, i) => { const t = 0.06 + i * 0.088, x = 61 + 268 * t, y = 102 + 60 * t * (1 - t); return i % 2 ? <g key={i}><circle className="st-glow" cx={x} cy={y + 6} r="13" fill="#FFE9A8" stroke="none" /><circle className="st-bulb" cx={x} cy={y + 5.500} r="4.2" strokeWidth="1.1" /></g> : <path key={i} className="st-flag" style={{ animationDelay: `${(i % 3) * 0.4}s` }} d={`M${x - 7} ${y} h14 l-7 12 z`} fill={[MUS, PINK, OLIVE][(i / 2) % 3]} strokeWidth="1.1" />; })}
+                <rect x="38" y="222" width="314" height="13" fill={DARK} /><rect x="58" y="235" width="274" height="69" fill={CREAM} />
+                {[0, 1, 2, 3].map((i) => <rect key={i} x={76 + i * 68} y="236" width="34" height="67" fill={c.pale} stroke="none" className="st-tint" />)}
+                <path d="M148 40 V56 M242 40 V56" /><rect x="40" y="55" width="310" height="13" fill={DARK} />
+                <rect x={195 - signW / 2} y="6" width={signW} height="42" rx="9" fill={CREAM} style={{ transition: "all .15s" }} />
+                <text x="195" y={27 + fs * 0.36} textAnchor="middle" fontSize={fs} fontWeight="800" fill={INK} stroke="none" data-testid="start-sign">{label}</text>
+                {at !== 4 && shown.map((g, i) => <g key={i}><path d={`M${200 + i * 50} 235 v7`} strokeWidth="1.1" /><rect x={184 + i * 50} y="242" width="32" height="17" fill="#fff" strokeWidth="1.2" /><text x={200 + i * 50} y="254.500" textAnchor="middle" fontSize="11.500" fontWeight="700" fill={INK} stroke="none">₪{g.price}</text></g>)}
+              </g>
+              {FRIENDS.map((f, i) => {
+                const inn = at === 3 || at === 4 || at === 6, done = orders.includes(i);
+                return (
+                  <g key={f.who} transform={`translate(${f.x} 300)`}>
+                    <g className="st-friend" data-in={inn || undefined} style={{ "--from": `${f.from}px`, transitionDelay: inn ? `${i * 0.28}s` : "0s" } as CSSProperties} onClick={() => buy(i)} data-testid={`start-friend-${f.who}`}>
+                      <g className={at === 6 || (at === 3 && !done) ? "st-hop" : undefined} style={{ animationDelay: `${i * 0.17}s` }}>
+                        <g transform="scale(1.3)"><Actor who={f.who} joy={done || at === 6} up={at === 6} /></g>
+                        {done && at === 3 && shown[i] && <g transform="translate(0 -36)"><g className="st-pop"><g transform="scale(.8)"><Good k={shown[i].key} /></g></g></g>}
+                      </g>
+                    </g>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="st-ground shrink-0">
+            <div className="relative h-[104px] w-full max-w-md mx-auto px-gutter">
+              <div {...cap(0)} className="st-cap px-gutter">
+                <label htmlFor="start-name" className="text-[15px] font-bold">איך יקראו לו?</label>
+                <input id="start-name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.currentTarget.blur(); goTo(1); } }} maxLength={40} placeholder="כתבו שם, והוא על השלט" autoComplete="off" enterKeyHint="next" className="field bg-white w-full text-center text-[18px] px-4 py-3 mt-1.5" data-testid="start-name" />
+              </div>
+              <div {...cap(1)}>
+                <div className="grid grid-cols-6 gap-1.5 px-gutter">
+                  {GOODS.map((g) => (
+                    <button key={g.key} type="button" onClick={() => put(g.key)} aria-pressed={goods.includes(g.key)} className="min-h-[72px] pt-1 pb-1.5 flex flex-col items-center justify-end gap-1 text-[12.5px] font-bold aria-pressed:bg-white" data-testid={`start-good-${g.key}`}>
+                      <svg viewBox="-26 -48 52 50" className="w-full max-w-[46px]" aria-hidden><Good k={g.key} /></svg>{g.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div {...cap(2)}>
+                <div className="flex justify-center gap-2.5">
+                  {COLORS.map((x) => (
+                    <button key={x.key} type="button" onClick={() => { beep("pop"); setColor(x.key); }} aria-pressed={c.key === x.key} aria-label={x.name} className="w-12 h-12 rounded-full border-[1.5px] border-[#4A3B2F] grid place-items-center" style={{ background: x.deep }} data-testid={`start-color-${x.key}`}>{c.key === x.key && <Icon name="check" size={22} />}</button>
+                  ))}
+                </div>
+                <p className="text-[14.5px] font-bold mt-2" aria-live="polite">{c.name}</p>
+              </div>
+              <div {...cap(3)} aria-live="polite">
+                {last !== undefined && shown[last] ? (
+                  <div key={orders.length} className="st-note mx-gutter bg-white text-right px-4 py-3 flex items-center gap-3" data-testid="start-order">
+                    <Icon name="bell" size={26} />
+                    <p className="text-[15.5px] leading-snug"><b>דינג! הזמנה חדשה</b><br />{FRIENDS[last].name}: {shown[last].name}, ₪{shown[last].price}</p>
+                  </div>
+                ) : <p className="text-[15.5px]">הם כבר בדרך…</p>}
+              </div>
+              <div {...cap(4)}><p className="text-[16px] px-gutter">{shown.map((g) => `${g.name} ₪${g.price}`).join(" + ")}</p></div>
+              <div {...cap(5)}>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-right text-[14px] leading-tight px-gutter">
+                  {SITE_SAFETY.slice(0, 4).map((s) => <li key={s.title} className="flex items-center gap-2"><Icon name={s.icon} size={20} />{s.title}</li>)}
+                </ul>
+                <a href="/story" className="text-[14px] underline mt-2.5" tabIndex={at === 5 ? 0 : -1}>כל הפרטים להורים</a>
+              </div>
+              <div {...cap(6)}><p className="text-[15.5px]">{title && color ? "השם והצבע שבחרתם עוברים איתכם." : title ? "השם שבחרתם עובר איתכם." : color ? "הצבע שבחרתם עובר איתכם." : "בונים בחינם, ישר מהטלפון."}</p></div>
+            </div>
+            <div className="px-gutter pb-5 pt-1 w-full max-w-sm mx-auto">
+              {at < 6
+                ? <button type="button" onClick={() => goTo(at + 1)} className={`btn w-full st-next ${night ? "bg-white text-[#262626]" : "btn-primary"}`} data-testid="start-next">{NEXT[at]}</button>
+                : <button type="button" onClick={open} className="btn w-full bg-[#F0CE78] text-[#262626] font-bold" data-testid="start-open">לפתוח את הדוכן ←</button>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
