@@ -18,7 +18,7 @@ export default function UpdateCard({ u, titleId }: { u: Update; titleId?: string
   );
 }
 
-const BG: Record<UpdateArt, string> = { delivery: "#EFE8F5", pin: "#E9EEDC", word: "#FBEBD9", stickers: "#FCE9EE", photos: "#E3EEFA", search: "#EFE8F5", week: "#FBEBD9" };
+const BG: Record<UpdateArt, string> = { delivery: "#EFE8F5", pin: "#E9EEDC", word: "#FBEBD9", stickers: "#FCE9EE", photos: "#E3EEFA", search: "#EFE8F5", week: "#FBEBD9", guides: "#FBF8F3" };
 const wait = (s: number) => ({ animationDelay: `${s}s` });
 
 function Art({ kind }: { kind: UpdateArt }) {
@@ -63,6 +63,8 @@ function Art({ kind }: { kind: UpdateArt }) {
         ))}
       </div>
     );
+  if (kind === "guides")
+    return <img src="/videos/guides/first-customers.jpg" alt="" width={248} height={140} className="what-pop" />;
   if (kind === "word")
     return (
       <div className="flex flex-col items-center gap-2.5">

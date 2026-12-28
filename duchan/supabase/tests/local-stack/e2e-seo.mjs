@@ -55,8 +55,19 @@ for (const u of guides) {
 for (const u of guides) {
   const { text } = await get(u), slug = u.split("/").pop();
   const sections = (text.match(/<h2/g) ?? []).length - 1, art = (text.match(/data-scene=/g) ?? []).length;
-  const img = await fetch(`${BASE}/og/${slug}.png`);
-  check(`${slug}: מאויר, ועם תמונת שיתוף משלו`, art >= Math.min(sections, 7) && img.status === 200 && text.includes(`/og/${slug}.png`), `${sections} חלקים, ${art} ציורים`);
+  const film = text.includes('"@type":"VideoObject"'), share = film ? `/videos/guides/${slug}-og.jpg` : `/og/${slug}.png`, img = await fetch(`${BASE}${share}`);
+  check(`${slug}: מאויר, ועם תמונת שיתוף משלו`, art >= Math.min(sections, 7) - (film ? 1 : 0) && img.status === 200 && text.includes(share), `${sections} חלקים, ${art} ציורים`);
+}
+/* מרינה, 28.12.2026: "מקום אחד מרכזי שיש בו את כל המדריכים", ולכל סרטון תמונה כמו ביוטיוב */
+{
+  const films = [...new Set([...gl.text.matchAll(/data-testid="guide-video-link"/g)])].length, map = (await get("/sitemap.xml")).text;
+  const slugs = [...new Set([...gl.text.matchAll(/\/videos\/guides\/([a-z-]+?)\.jpg/g)].map((m) => m[1]).filter((x) => !x.endsWith("-og")))];
+  check("דף המדריכים: 8 סרטונים לפחות, תמונה לכל אחד", slugs.length >= 8 && films >= slugs.length, `${films} / ${slugs.length}`);
+  for (const x of slugs) {
+    const { text } = await get(`/guides/${x}`), ld = [...text.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1])).find((o) => o["@type"] === "VideoObject");
+    const files = await Promise.all([`${x}.mp4`, `${x}.vtt`, `${x}.jpg`, `${x}-og.jpg`].map((f) => fetch(`${BASE}/videos/guides/${f}`, { headers: { Range: "bytes=0-99" } })));
+    check(`${x}: סרטון, כתוביות, תמונה, VideoObject מלא, ובמפת האתר`, files.every((f) => f.status === 200 || f.status === 206) && /^PT\d+S$/.test(ld?.duration ?? "") && !isNaN(Date.parse(ld.uploadDate)) && ld.transcript.length > 100 && ld.contentUrl.endsWith(`/${x}.mp4`) && text.includes("<video") && map.includes(`<video:content_loc>`) && map.includes(`/videos/guides/${x}.mp4`), files.map((f) => f.status).join(" "));
+  }
 }
 { const { text } = await get("/guides/what-to-sell"); check("30 רעיונות, וציור לכל אחד", (text.match(/data-art="1"/g) ?? []).length === 30 && !text.includes('data-art="0"')); }
 check("מדריך שלא קיים: 404", (await get("/guides/nope")).status === 404);

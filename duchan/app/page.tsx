@@ -151,9 +151,14 @@ export default function Landing() {
             שמסביר, לא האתר הארוך בגלילה". חמישה כרטיסים (/what); הסיפור
             הארוך (/story) נשאר משם כקישור להורים. וגם: "צריך להיות לא בכפתור
             אלא בטקסט" — כפתור אחד בדף, "לפתוח דוכן". */}
+        <div className="flex justify-center gap-6">
         <a href={ref ? `/what?ref=${ref}` : "/what"} className="text-center t-small underline text-[var(--ink)] min-h-11 inline-flex items-center justify-center" data-testid="home-what-is">
           מה זה דוכן?
         </a>
+        <a href="/guides" className="text-center t-small underline text-[var(--ink)] min-h-11 inline-flex items-center justify-center" data-testid="home-guides">
+          מדריכים בסרטונים
+        </a>
+        </div>
       </form>
 
       {checked && !mine && (

@@ -20,7 +20,7 @@ export const GUIDES_PUBLISHED = "2026-12-26";
 
 export const GUIDES: Guide[] = [
   {
-    slug: "what-to-sell", updated: D, hero: "hero-sell", bg: "#FFF1D6", group: "make",
+    slug: "what-to-sell", updated: D, hero: "hero-sell", bg: "#F6EBD3", group: "make",
     title: "מה ילדים יכולים למכור? 30 רעיונות · דוכן",
     h1: "מה ילדים יכולים למכור? 30 רעיונות",
     description: "30 רעיונות למכירה לילדים: דברים שמכינים בבית, סקווישים ומשחקים שכבר לא צריך, אוכל, מתנות ודברים לחגים. ואיך בוחרים את הרעיון הראשון.",
@@ -37,7 +37,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "sell-squishies", updated: D, hero: "hero-squish", bg: "#FCE4EA", group: "make",
+    slug: "sell-squishies", updated: D, hero: "hero-squish", bg: "#F8E6E8", group: "make",
     title: "איך מוכרים סקווישים? מדריך קצר לילדים · דוכן",
     h1: "איך מוכרים סקווישים?",
     description: "איך מוכרים סקווישים בקלות: מה בודקים לפני, איך מצלמים, איך קובעים מחיר לסקוויש חדש או משומש, ואיך מגיעים לקונים מטיקטוק ומוואטסאפ.",
@@ -54,7 +54,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "set-a-price", updated: D, hero: "hero-price", bg: "#E6F2E9", group: "money",
+    slug: "set-a-price", updated: D, hero: "hero-price", bg: "#E9EBD9", group: "money",
     title: "איך קובעים מחיר למוצר? מדריך לילדים · דוכן",
     h1: "איך קובעים מחיר למוצר?",
     description: "איך ילדים קובעים מחיר למוצר: כמה עלו החומרים, כמה רוצים להרוויח, ואיך יודעים אם המחיר טוב. עם דוגמה פשוטה של צמידים.",
@@ -70,7 +70,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "kids-business", updated: D, hero: "hero-steps", bg: "#DDEEF7", group: "start",
+    slug: "kids-business", updated: D, hero: "hero-steps", bg: "#E8E0F0", group: "start",
     title: "איך פותחים עסק קטן לילדים? 6 צעדים · דוכן",
     h1: "איך פותחים עסק קטן לילדים? 6 צעדים",
     description: "איך פותחים עסק קטן בגיל 9 עד 14: מדברים עם ההורים, בוחרים מוצר אחד, קובעים מחיר, מצלמים, מספרים לחברים ומוסרים. בלי ידע ובלי כסף גדול.",
@@ -87,7 +87,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "for-parents", updated: D, hero: "hero-parents", bg: "#EFE8F5", group: "parents",
+    slug: "for-parents", updated: D, hero: "hero-parents", bg: "#EFE8F3", group: "parents",
     title: "הילדים רוצים למכור באינטרנט? מדריך להורים · דוכן",
     h1: "הילדים רוצים למכור באינטרנט? מדריך להורים",
     description: "מדריך להורים: מה ילדים לומדים מעסק קטן, על מה מסכמים לפני שמתחילים, איך שומרים על פרטיות ובטיחות, ומי מקבל את הכסף.",

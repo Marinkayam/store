@@ -1,0 +1,6 @@
+// הצבעים והקו של הדוכן (app/home-stall.tsx). מרינה, 28.12.2026, על הגרסה הצבעונית: "לא מרגיש לי
+// מקושר בכלל לעיצובים של הדוכן". כל הציורים נכתבים בצבעי kit.mjs ועוברים כאן רגע לפני הציור.
+export const INK = "#4A3B2F", WOOD = "#B9875A", DARK = "#9C6E45", CREAM = "#FFFBF4", WALL = "#F6EFE4", LAV = "#B89AC8", PALE = "#E4D8EC", OLIVE = "#A8A46D", MUS = "#E9C979", PINK = "#F2C9CF";
+const M = { "#3B3A36": INK, "#E8505B": "#DB7B80", "#F58A90": "#EBA3A6", "#7DB35A": OLIVE, "#F2C94C": MUS, "#F2A7B8": PINK, "#B39BD0": LAV, "#A8D8EA": "#CBDDE3", "#B8DCC4": "#C9CFA4", "#B07D52": WOOD, "#FFFDF9": CREAM, "#46434E": "#5A4E4A", "#E2B071": "#DDB07C", "#FFE27A": "#F0D795", "#FFDF6B": "#F0D795", "#F9A3A8": "#F0B0B0", "#7E2230": "#8A4A4A", "#FFE6A6": "#F7E6C0", "#DCF8C6": "#E3E8D2", "#FFD98A": "#F0D795", "#57506E": "#6A5A70", "#EE9447": "#DDA06A", "#FFC93C": MUS, "#FFB347": "#EBBF7F", "#CFEAF6": "#DCE8EC",
+  "#FCE4EA": "#F8E6E8", "#DDEEF7": "#E8E0F0", "#FFF1C9": "#F6EBD3", "#E6F2E9": "#E9EBD9", "#EFE8F5": "#EFE8F3", "#FFE3D3": "#F6E4D8", "#FFE9A8": "#F5E4BB", "#E4D8EE": PALE };
+export const brand = (h, w = .62) => h.replace(/#[0-9A-Fa-f]{6}/g, (c) => M[c.toUpperCase()] ?? c).replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${(+n * w).toFixed(2)}"`);
