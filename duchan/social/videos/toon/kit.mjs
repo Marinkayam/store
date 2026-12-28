@@ -17,24 +17,29 @@ export const heart = (x, y, k, c = P) => `<path transform="translate(${x} ${y}) 
 export const coin = (x, y, r = 46) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${Y}" ${st(8)}/>${txt(0, r * .4, "₪", r * 1.15)}</g>`;
 export const tick = (x, y, r = 50) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${GR}" ${st(8)}/><path d="M${-r * .42} 0 L${-r * .1} ${r * .34} L${r * .46} ${-r * .34}" ${ln(r * .24, "#fff")}/></g>`;
 
+/** הגופים של השחקנים. קואורדינטות: אמצע הגוף ב-0,0, הרגליים מתחת ל-30. eyes = איפה הפנים, hold = מאיפה יוצאות הידיים */
+const BODY = {
+  berry: { arm: R, x: 22, draw: () => `<path d="M0 30 C-26 18 -30 -12 -14 -18 Q-6 -21 0 -15 Q6 -21 14 -18 C30 -12 26 18 0 30 Z" fill="${R}" ${st(2.2)}/><path d="M-19 -6 Q-20 6 -12 15" ${ln(2.4, "#F58A90")}/><path d="M-15 -19 q7 -12 15 -3 q8 -9 15 3 q-7 6 -15 2 q-8 4 -15 -2 z" fill="${GR}" ${st(2.2)}/>${[[-15, -4], [15, -4], [0, 19], [-10, 13], [10, 13]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="1.3" ry="1.8" fill="#FFE6A6"/>`).join("")}` },
+  cookie: { arm: "#E2B071", x: 25, draw: (o) => `<path d="${o.bite ? "M0 -24 C8 -24 14 -22 18 -18 q-5 5 0 9 q-3 6 4 8 q0 6 5 5 C25 20 14 30 0 30 C-15 30 -27 18 -27 3 C-27 -12 -15 -24 0 -24 Z" : "M0 -24 C15 -24 27 -12 27 3 C27 18 15 30 0 30 C-15 30 -27 18 -27 3 C-27 -12 -15 -24 0 -24 Z"}" fill="#E2B071" ${st(2.2)}/><path d="M-21 -4 Q-21 8 -13 18" ${ln(2.4, "#F1CC9C")}/>${[[-15, -13, 3.4], [3, -17, 3], [o.bite ? 9 : 16, o.bite ? 21 : -11, 3], [-19, 13, 2.8], [18, 16, 3.2], [0, 24, 2.8]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#5B3A22"/>`).join("")}` },
+  cat: { arm: "#46434E", x: 20, dark: true, back: (o) => `<path d="M18 22 Q42 20 38 ${-2 + Math.sin(o.t * 4) * 5} Q35 -14 44 -16" ${ln(7.4)}/><path d="M18 22 Q42 20 38 ${-2 + Math.sin(o.t * 4) * 5} Q35 -14 44 -16" ${ln(4, "#46434E")}/>`, draw: () => `<path d="M-20 -14 L-19 -34 L-6 -23 Q0 -24 6 -23 L19 -34 L20 -14 C27 -4 25 12 21 22 Q17 30 0 30 Q-17 30 -21 22 C-25 12 -27 -4 -20 -14 Z" fill="#46434E" ${st(2.2)}/><path d="M-16 -20 L-15.6 -28 L-9.6 -22.6 Z M16 -20 L15.6 -28 L9.6 -22.6 Z" fill="${P}"/><ellipse cy="21" rx="9" ry="7.5" fill="#fff"/><path d="M-14 6 L-26 3 M-14 9 L-26 10 M14 6 L26 3 M14 9 L26 10" ${ln(1.2, "#8D8998")}/>` },
+  lemon: { arm: "#FFDF6B", x: 26, draw: () => `<path d="M0 -22 C16 -22 26 -12 27 0 Q34 4 27 9 C25 21 14 30 0 30 C-14 30 -25 21 -27 9 Q-34 4 -27 0 C-26 -12 -16 -22 0 -22 Z" fill="#FFDF6B" ${st(2.2)}/><path d="M-20 -4 Q-21 8 -13 17" ${ln(2.4, "#FFF1B0")}/><path d="M0 -22 q3 -12 15 -11 q-2 11 -15 11 z" fill="${GR}" ${st(2)}/>` },
+};
 /**
- * התות. x,y = הרגליים. q = מעיכה (0 רגיל, 0.5 שטוח). turn = 1 פנים, 1- גב.
- * mouth 0..1 מגיע מהקול עצמו. al/ar = זווית הידיים (0 למטה, 90 הצידה, 170 למעלה).
+ * השחקן. kind: berry (ברירת מחדל), cookie, cat, lemon. x,y = הרגליים. q = מעיכה (0 רגיל, 0.5 שטוח).
+ * turn = 1 פנים, 1- גב. mouth 0..1 מגיע מהקול עצמו. al/ar = זווית הידיים (0 למטה, 90 הצידה, 170 למעלה).
  */
-export function berry({ x, y, k = 8, q = 0, rot = 0, t = 0, mouth = 0, look = [0, 0], al = 25, ar = 25, turn = 1, mood = "happy", stain = false, legs = true, hop = 0 }) {
+export function berry(o) {
+  const { kind = "berry", x, y, k = 8, q = 0, rot = 0, t = 0, mouth = 0, look = [0, 0], al = 25, ar = 25, turn = 1, mood = "happy", stain = false, legs = true, hop = 0 } = o, A = BODY[kind], I = A.dark ? "#fff" : K;
   const sx = 1 + q * .75, sy = 1 - q, face = turn > 0, tx = Math.max(.06, Math.abs(turn));
   const bl = (t * .37 + .2) % 1 > .955 || (t * .23) % 1 > .97 ? .12 : 1;
   const arm = (side, a) => { const r = (a * Math.PI) / 180, len = 15, hx = side * Math.sin(r) * len, hy = Math.cos(r) * len; const mx = side * Math.sin(r - .5) * len * .55, my = Math.cos(r - .5) * len * .55;
-    return `<g transform="translate(${side * 22} 3)"><path d="M0 0 Q${mx + side * 2} ${my} ${hx} ${hy}" ${ln(3)}/><circle cx="${hx}" cy="${hy}" r="3" fill="${R}" ${st(1.6)}/></g>`; };
-  const eye = (ex) => mood === "joy" ? `<path d="M${ex - 3.4} 1 q3.4 -5 6.8 0" ${ln(2)}/>` : `<g transform="translate(${ex + look[0]} ${0 + look[1]}) scale(1 ${bl})"><ellipse rx="3.1" ry="3.9" fill="${K}"/><circle cx="1" cy="-1.4" r="1.1" fill="#fff"/></g>`;
-  const mo = mouth > .12 ? `<ellipse cx="${look[0]}" cy="9" rx="${3.4 + mouth * .8}" ry="${1 + mouth * 3.6}" fill="#7E2230" ${st(1.5)}/>${mouth > .45 ? `<ellipse cx="${look[0]}" cy="${10 + mouth * 1.8}" rx="2.2" ry="${mouth * 1.3}" fill="${P}"/>` : ""}` : mood === "oops" ? `<path d="M-4 10 q2 -3 4 0 q2 3 4 0" ${ln(2)}/>` : `<path d="M${-5 + look[0]} 7 q5 5 10 0" ${ln(2)}/>`;
+    return `<g transform="translate(${side * A.x} 3)"><path d="M0 0 Q${mx + side * 2} ${my} ${hx} ${hy}" ${ln(3)}/><circle cx="${hx}" cy="${hy}" r="3" fill="${A.arm}" ${st(1.6)}/></g>`; };
+  const eye = (ex) => mood === "joy" ? `<path d="M${ex - 3.4} 1 q3.4 -5 6.8 0" ${ln(2, I)}/>` : A.dark ? `<g transform="translate(${ex} 0) scale(1 ${bl})"><ellipse rx="4.6" ry="5" fill="#FFE27A" ${st(1.2)}/><ellipse cx="${look[0] * .7}" cy="${look[1] * .7}" rx="2" ry="3.6" fill="${K}"/><circle cx="${look[0] * .7 + 1}" cy="${look[1] * .7 - 1.6}" r="1" fill="#fff"/></g>` : `<g transform="translate(${ex + look[0]} ${0 + look[1]}) scale(1 ${bl})"><ellipse rx="3.1" ry="3.9" fill="${K}"/><circle cx="1" cy="-1.4" r="1.1" fill="#fff"/></g>`;
+  const mo = mouth > .12 ? `<ellipse cx="${look[0]}" cy="9" rx="${3.4 + mouth * .8}" ry="${1 + mouth * 3.6}" fill="#7E2230" ${st(1.5)}/>${mouth > .45 ? `<ellipse cx="${look[0]}" cy="${10 + mouth * 1.8}" rx="2.2" ry="${mouth * 1.3}" fill="${P}"/>` : ""}` : mood === "oops" ? `<path d="M-4 10 q2 -3 4 0 q2 3 4 0" ${ln(2, I)}/>` : kind === "cat" ? `<path d="M-5 7 q2.5 4 5 0 q2.5 4 5 0" ${ln(1.8, I)}/>` : `<path d="M${-5 + look[0]} 7 q5 5 10 0" ${ln(2, I)}/>`;
   const leg = (s) => `<path d="M${s * 7} ${26} V${36 - hop * 5}" ${ln(3)}/><ellipse cx="${s * 8.4}" cy="${37 - hop * 5}" rx="4.6" ry="2.7" fill="${K}"/>`;
-  const seeds = [[-15, -4], [15, -4], [0, 19], [-10, 13], [10, 13]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="1.3" ry="1.8" fill="#FFE6A6"/>`).join("");
   return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><g transform="translate(0 -38)">${legs ? leg(-1) + leg(1) : ""}</g>
-  <g transform="translate(0 ${legs ? -8 : 0}) scale(${sx * tx} ${sy}) translate(0 -30)">${arm(-1, al)}${arm(1, ar)}
-  <path d="M0 30 C-26 18 -30 -12 -14 -18 Q-6 -21 0 -15 Q6 -21 14 -18 C30 -12 26 18 0 30 Z" fill="${R}" ${st(2.2)}/><path d="M-19 -6 Q-20 6 -12 15" ${ln(2.4, "#F58A90")}/>
-  <path d="M-15 -19 q7 -12 15 -3 q8 -9 15 3 q-7 6 -15 2 q-8 4 -15 -2 z" fill="${GR}" ${st(2.2)}/>${seeds}
-  ${face ? `<circle cx="-13" cy="6" r="3" fill="#F9A3A8"/><circle cx="13" cy="6" r="3" fill="#F9A3A8"/>${eye(-7)}${eye(7)}${mo}` : ""}${!face && stain ? `<path d="M2 2 q7 -4 9 2 q3 6 -3 7 q-8 2 -9 -3 q-1 -4 3 -6z" fill="#8C5A3C"/>` : ""}</g></g>`;
+  <g transform="translate(0 ${legs ? -8 : 0}) scale(${sx * tx} ${sy}) translate(0 -30)">${A.back?.(o) ?? ""}${arm(-1, al)}${arm(1, ar)}${A.draw(o)}
+  ${face ? `<circle cx="-13" cy="6" r="3" fill="#F9A3A8" ${A.dark ? 'opacity=".7"' : ""}/><circle cx="13" cy="6" r="3" fill="#F9A3A8" ${A.dark ? 'opacity=".7"' : ""}/>${eye(-7)}${eye(7)}${kind === "cat" ? `<path d="M-2 4.4 h4 l-2 2.4 z" fill="${P}"/>` : ""}${mo}` : ""}${!face && stain ? `<path d="M2 2 q7 -4 9 2 q3 6 -3 7 q-8 2 -9 -3 q-1 -4 3 -6z" fill="#8C5A3C"/>` : ""}</g></g>`;
 }
 export const hand = (x, y, k = 1, rot = 0, skin = "#F0C39B") => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M-60 -420 V-90 Q-64 -40 -36 -34 Q-34 0 0 0 Q34 0 36 -34 Q64 -40 60 -90 V-420 Z" fill="${skin}" ${st(9)}/><path d="M-22 -70 V-40 M22 -70 V-40" ${ln(7)}/><path d="M-76 -420 H76 V-300 H-76 Z" fill="${L}" ${st(9)}/></g>`;
 export const phone = (x, y, k, inner = "", rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><rect x="-130" y="-230" width="260" height="460" rx="40" fill="${K}"/><rect x="-108" y="-196" width="216" height="392" rx="16" fill="${C}"/>${inner}</g>`;
