@@ -45,6 +45,12 @@ html.a11y-contrast .st-cap:not([data-on]) { visibility: hidden; }
 .st-hop { animation: st-hop .62s cubic-bezier(.3,0,.6,1) infinite alternate; }
 @keyframes st-hop { from { transform: translateY(0); } to { transform: translateY(-7px); } }
 
+/* התריס של דוכן סגור, והתשלום של ההורים */
+.st-shutter { transform: translateY(-166px); transition: transform 1s cubic-bezier(.5,0,.2,1); }
+.st-shutter[data-shut] { transform: none; transition: transform .6s cubic-bezier(.4,0,.6,1.1); }
+.st-send { animation: st-send 1.7s ease-in-out both; }
+@keyframes st-send { from { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.1); opacity: 1; } 80% { transform: translate(-119px, -96px) scale(1); opacity: 1; } to { transform: translate(-119px, -96px) scale(.3); opacity: 0; } }
+
 /* הכסף */
 .st-coin { opacity: 0; }
 .st-jar[data-on] .st-coin { animation: st-coin .62s cubic-bezier(.5,0,.9,.6) both; }

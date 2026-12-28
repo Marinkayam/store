@@ -73,6 +73,22 @@ export function Actor({ who, joy, talk, legs = true, up }: { who: Who; joy?: boo
   );
 }
 
+/** הורה עם טלפון. הרגליים ב-y=0, הגובה בערך 112. */
+export function Parent({ joy }: { joy?: boolean }) {
+  const e = edge(1.8);
+  return (
+    <g className="st-breathe">
+      {[-8, 8].map((x) => <g key={x}><path d={`M${x} -10 V-2`} {...line(3)} /><ellipse cx={x} cy="-1" rx="7" ry="3.4" fill={INK} /></g>)}
+      <path d="M-22 -9 C-23 -42 -18 -66 0 -66 C18 -66 23 -42 22 -9 Z" fill={LAV} {...e} />
+      <path d="M-19 -88 C-22 -112 22 -112 19 -88 C21 -74 15 -70 15 -70 L-15 -70 C-15 -70 -21 -74 -19 -88 Z" fill="#6B4A36" {...e} />
+      <circle cy="-85" r="15.500" fill="#F0C9A0" {...e} /><path d="M-15 -89 C-8 -92 0 -97 3 -101 C7 -94 12 -91 15 -89 C14 -106 -14 -106 -15 -89 Z" fill="#6B4A36" />
+      {[-5.5, 5.5].map((x) => joy ? <path key={x} d={`M${x - 2.6} -84 q2.6 -4 5.2 0`} {...line(1.5)} /> : <circle key={x} cx={x - 1} cy="-85" r="1.9" fill={INK} />)}
+      <path d="M-4 -78.500 q4 3.800 8 0" {...line(1.4)} />{[-9.5, 9.5].map((x) => <circle key={x} cx={x} cy="-80" r="2.2" fill="#F3B4B4" />)}
+      <path d="M-15 -50 Q-30 -46 -33 -60" {...line(8.4)} /><path d="M-15 -50 Q-30 -46 -33 -60" {...line(5.4, LAV)} /><rect x="-42" y="-84" width="16" height="27" rx="3" fill={INK} /><rect x="-39.500" y="-80.500" width="11" height="19" fill={joy ? "#C9CFA4" : CREAM} /><circle cx="-33" cy="-60" r="4" fill="#F0C9A0" {...edge(1.3)} />
+    </g>
+  );
+}
+
 /** מה אפשר לשים על המדף. הבסיס ב-y=0, הגובה עד 46. */
 export const GOODS = [
   { key: "squish", name: "סקוויש", price: 15 }, { key: "bracelet", name: "צמיד", price: 8 }, { key: "cookies", name: "עוגיות", price: 5 },

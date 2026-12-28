@@ -7,17 +7,20 @@ let ok = 0, bad = 0; const check = (n, v, x = "") => { v ? ok++ : bad++; console
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const open = async (o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, ...o }), p = await c.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message)); await p.goto(`${BASE}/start`); await p.waitForTimeout(500); const n = p.locator("[data-testid=cookie-note] button"); if (await n.count()) await n.first().click(); return p; };
 const at = (p) => p.getAttribute(".st-stage", "data-at"), t = (p, id) => p.locator(`[data-testid=${id}]`);
-const to = async (p, n) => { await t(p, "start-next").click(); await p.waitForFunction((x) => document.querySelector(".st-stage").dataset.at === x, String(n), { timeout: 5000 }); await p.waitForTimeout(500); };
+const to = async (p, n) => { const pays = t(p, "start-parent-pays"); if (await pays.count()) await pays.click(); await t(p, "start-next").click(); await p.waitForFunction((x) => document.querySelector(".st-stage").dataset.at === x, String(n), { timeout: 5000 }); await p.waitForTimeout(500); };
 { // בונים באמת
   const p = await open(), name = `דוכן ${Math.random().toString(36).slice(2, 7)}`;
   await t(p, "start-name").fill(name); check("השם מופיע על השלט", (await t(p, "start-sign").textContent()) === name);
   await to(p, 1); for (const g of ["squish", "bracelet", "book", "plant"]) await t(p, `start-good-${g}`).click();
   check("שלושה על המדף, הרביעי מחליף את הראשון", (await t(p, "start-good-squish").getAttribute("aria-pressed")) === "false" && (await p.locator("[data-testid^=start-good-][aria-pressed=true]").count()) === 3);
   await to(p, 2); await t(p, "start-color-mint").click(); check("הסוכך מחליף צבע", (await p.locator('.st-tint[fill="#94C2AC"]').count()) === 4);
-  await to(p, 3); await p.waitForTimeout(1500); await t(p, "start-friend-cat").click({ force: true }); check("לוחצים על חבר: הזמנה חדשה", ((await t(p, "start-order").textContent()) ?? "").includes("החתול"));
-  await to(p, 4); check("הסכום הוא מה שנמכר (8+12+14)", (await p.locator(".st-capbox [data-on]").textContent()).includes("₪34"));
-  await to(p, 5); check("למה הדוכן לא בגוגל, ואיך כן מגיעים", (await p.locator(".st-capbox [data-on]").textContent()).includes("שומרים עליכם") && (await t(p, "start-safe").textContent()).includes("מילת הקוד"));
-  await to(p, 6); const par = await p.locator(".st-capbox [data-on]").textContent(); check("להורים: אישור ומחיר", par.includes("אישור של הורה") && /₪\d+ פעם אחת/.test(par));
+  await to(p, 3); const pc = async () => p.locator(".st-capbox [data-on]").textContent(), shut = () => p.locator(".st-shutter[data-shut]").count(), par = await pc();
+  check("הורים: מחיר, תרומה, ולמה צריך אותם", /₪\d+ פעם אחת/.test(par) && par.includes("תרומה") && par.includes("אין ביט או פייבוקס")); check("הדוכן סגור", (await shut()) === 1 && (await t(p, "start-next").count()) === 0);
+  await t(p, "start-parent-pays").click(); await p.waitForTimeout(500); check("לחצו על תשלום: עדיין סגור, בודקים שהכסף הגיע", (await shut()) === 1 && (await t(p, "start-pay").textContent()).includes("בודקים שהכסף הגיע"));
+  await p.waitForSelector("[data-testid=start-next]"); check("הכסף הגיע: הדוכן נפתח", (await shut()) === 0 && (await pc()).includes("הדוכן נפתח!"));
+  await to(p, 4); await p.waitForTimeout(1500); await t(p, "start-friend-cat").click({ force: true }); check("לוחצים על חבר: הזמנה חדשה", ((await t(p, "start-order").textContent()) ?? "").includes("החתול"));
+  await to(p, 5); check("הסכום הוא מה שנמכר (8+12+14)", (await pc()).includes("₪34"));
+  await to(p, 6); check("למה הדוכן לא בגוגל, ואיך כן מגיעים", (await pc()).includes("שומרים עליכם") && (await t(p, "start-safe").textContent()).includes("מילת הקוד"));
   await to(p, 7); await t(p, "start-open").click(); await p.waitForURL("**/onboarding"); await p.waitForTimeout(400);
   check("השם מחכה בהרשמה", (await p.inputValue("#stall-name")) === name);
   await p.locator("input[type=password], input[autocomplete=new-password]").first().fill("tapuach12"); const [res] = await Promise.all([p.waitForResponse((r) => r.url().endsWith("/api/stores") && r.request().method() === "POST"), t(p, "ob-save").click()]);
@@ -33,7 +36,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 80
   const p = await open({ viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700 }); let why = [];
   for (let i = 0; i < 8; i++) {
     if (i) await to(p, i);
-    why.push(...await p.evaluate(() => { const o = [], r = (e) => e.getBoundingClientRect(), cap = document.querySelector(".st-capbox [data-on]"), kids = [...cap.children].map(r), box = r(document.querySelector(".st-capbox")), sign = r(document.querySelector("[data-testid=start-sign]")), btn = r(document.querySelector("[data-testid=start-next],[data-testid=start-open]")), n = document.querySelector(".st-stage").dataset.at;
+    why.push(...await p.evaluate(() => { const o = [], r = (e) => e.getBoundingClientRect(), cap = document.querySelector(".st-capbox [data-on]"), kids = [...cap.children].map(r), box = r(document.querySelector(".st-capbox")), sign = r(document.querySelector("[data-testid=start-sign]")), btn = r(document.querySelector("[data-testid=start-next],[data-testid=start-open],[data-testid=start-parent-pays]")), n = document.querySelector(".st-stage").dataset.at;
       if (kids.at(-1).bottom > sign.top) o.push(`${n}: טקסט על השלט`); if (kids[0].top < 40) o.push(`${n}: טקסט על הכותרת`); if (kids.some((k) => k.left < 8 || k.right > innerWidth - 8)) o.push(`${n}: טקסט בקצה`); if (btn.bottom > innerHeight) o.push(`${n}: כפתור מחוץ למסך`);
       const ctl = document.querySelector(".st-ground .st-cap[data-on]"); if (ctl) for (const k of ctl.children) if (r(k).bottom > btn.top + 1) { o.push(`${n}: תוכן על הכפתור`); break; }
       if (document.documentElement.scrollWidth > innerWidth) o.push(`${n}: גלישה לצד`); return o; }));
