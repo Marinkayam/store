@@ -66,7 +66,7 @@ const guest = await browser.newContext({ viewport: { width: 390, height: 844 } }
 await guest.addInitScript(() => { try { localStorage.setItem("duchan-cookies-ok", "1"); } catch {} });
 const g = await guest.newPage();
 await g.goto(BASE);
-check("בדף הבית: 'מחפשים דוכן?'", ((await g.textContent("[data-testid=home-find]")) ?? "").includes("מילת קוד"));
+check("בדף הבית: 'מחפשים דוכן?'", ((await g.getAttribute("[data-testid=home-find] input", "placeholder")) ?? "").includes("מילת קוד"));
 await g.fill("[data-testid=home-find] [data-testid=find-input]", code);
 await g.click("[data-testid=home-find] [data-testid=find-go]");
 await g.waitForURL((u) => u.pathname.endsWith(store.slug), { timeout: 15000 });

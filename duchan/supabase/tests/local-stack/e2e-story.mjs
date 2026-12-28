@@ -92,7 +92,7 @@ try {
   /* דף הבית לא הוחלף */
   const home = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await home.goto(BASE + "/", { waitUntil: "networkidle" });
-  check("דף הבית (/) נשאר כמו שהיה — בלי הסיפור", (await home.locator("[data-testid=scene-hero]").count()) === 0 && (await home.locator("[data-testid=stall-hero]").count()) === 1);
+  check("דף הבית (/): הדוכן שבונים, בלי הסיפור הארוך", (await home.locator("[data-testid=scene-hero]").count()) === 0 && (await home.locator("[data-testid=start-stall]").count()) === 1);
   const meta = await (await fetch(BASE + "/story")).text();
   check("לאתר יש כותרת ותיאור לשיתוף", meta.includes("העסק הראשון מתחיל בדוכן") && meta.includes("og:description"));
 } finally {

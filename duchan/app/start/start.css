@@ -1,7 +1,13 @@
 /* דף הנחיתה: יום אחד בדוכן (app/start/world.tsx) */
-.st-stage { --band: 188px; color: var(--ink); transition: color .8s; }
-.st-capbox .st-cap { padding-inline: 20px; align-items: center; }
+.st-stage { --band: 224px; color: var(--ink); transition: color .8s; }
+/* הטקסט למעלה נושם, והכותרת באותו גובה בכל התחנות (מרינה, 28.12.2026: "שהטקסט למעלה לא יהיה כזה צמוד") */
+.st-capbox { height: 166px; }
+.st-capbox .st-cap { padding: 24px 20px 0; align-items: center; justify-content: flex-start; }
+.st-capbox :is(h1, h2) + p { margin-top: 10px; }
+.st-capbox .st-sub { margin-bottom: 16px; }
 .st-capbox p { max-width: 25rem; }
+.find-bar { background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+.find-bar::placeholder { color: #5b564e; opacity: 1; }
 .st-capbox h2 { max-width: 100%; }
 .st-wall { fill: #F6EFE4; transition: fill 1.1s; } .st-stage[data-night] .st-wall { fill: #EBD9B0; }
 /* clip ולא hidden: אי אפשר להזיז את הבמה הצידה, גם לא כשמשהו מחוץ למסך מקבל מיקוד */
@@ -79,9 +85,12 @@ html.a11y-contrast .st-cap:not([data-on]) { visibility: hidden; }
 
 /* הודעת העוגיות יושבת למטה: הכפתורים עולים מעליה */
 body:has([data-testid="cookie-note"]) .st-inner { padding-bottom: 74px; }
-@media (max-height: 640px) { .st-stage { --band: 152px; } .st-capbox { height: 104px !important; } .st-capbox h1, .st-capbox h2 { font-size: 24px !important; } .st-capbox p { font-size: 14.5px !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   .st-stage *, .st-stage *::after { animation: none !important; transition-duration: .01s !important; }
   .st-jar[data-on] .st-coin { opacity: 1; }
 }
+
+/* טלפונים נמוכים: פחות אוויר, אבל אף פעם לא צמוד */
+@media (max-height: 719px) { .st-stage { --band: 196px; } .st-capbox { height: 142px; } .st-capbox .st-cap { padding-top: 15px; } .st-capbox :is(h1, h2) + p { margin-top: 7px; } .st-capbox .st-sub { margin-bottom: 11px; } }
+@media (max-height: 640px) { .st-stage { --band: 172px; } .st-capbox { height: 122px; } .st-capbox .st-cap { padding-top: 11px; } .st-capbox h1, .st-capbox h2 { font-size: 24px !important; } .st-capbox p { font-size: 14.5px !important; } .st-capbox .st-sub { margin-bottom: 9px; } .st-capbox [data-testid="find-form"] { height: 40px; } }

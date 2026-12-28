@@ -468,9 +468,7 @@ check("והלחיצה נספרה על הדוכן המפנה", clicked.ref_clicks
 await friend.screenshot({ path: `${shots}/47-referred-landing.png` });
 
 /* אונבורדינג מלא של החברה, דרך המסכים האמיתיים */
-await friend.click("a[href='/onboarding'], button:has-text('לפתוח דוכן')");
-// "רגע לפני שפותחים דוכן" קופץ למי שהגיעו דרך חבר (12.2026)
-await friend.click("[data-testid=before-open-skip]", { timeout: 8000 }).catch(() => {});
+await friend.click("[data-testid=home-start]");
 await friend.waitForURL("**/onboarding");
 await signupStall(friend, "החנות של נועה");
 await givePhone("החנות של נועה", "0529998877");
