@@ -1,6 +1,8 @@
 /* דף הנחיתה: יום אחד בדוכן (app/start/world.tsx) */
 .st-stage { --band: 188px; color: var(--ink); transition: color .8s; }
-.st-capbox .st-cap { padding-inline: 20px; }
+.st-capbox .st-cap { padding-inline: 20px; align-items: center; }
+.st-capbox p { max-width: 25rem; }
+.st-capbox h2 { max-width: 100%; }
 .st-wall { fill: #F6EFE4; transition: fill 1.1s; } .st-stage[data-night] .st-wall { fill: #EBD9B0; }
 .st-stage[data-night] { color: #fff; }
 .st-sky { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s linear; }
@@ -8,7 +10,11 @@
 .st-ground { transition: background-color 1.1s; background: #DDDCBC; }
 .st-stage[data-time="dusk"] .st-ground { background: #E3CDB0; }
 .st-stage[data-night] .st-ground { background: #453A5F; }
-.st-hill-a, .st-hill-b, .st-house, .st-roof, .st-win { transition: fill 1.1s; }
+.st-hill-a, .st-hill-b, .st-house, .st-roof, .st-win, .st-door, .st-leaf, .st-trunk { transition: fill 1.1s; }
+.st-door { fill: #C9A27C; } .st-leaf { fill: #BEC48F; } .st-trunk { fill: #B08D6A; } .st-frame { stroke: #F6EFE4; stroke-width: 1.2; fill: none; } .st-shine { stroke: #DADFB4; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.st-stem { stroke: #A3AA74; stroke-width: 1.4; } .st-petal-0 { fill: #F2C9CF; } .st-petal-1 { fill: #FFFBF4; } .st-petal-2 { fill: #CDB9DA; } .st-core { fill: #E9C979; }
+.st-stage[data-time="dusk"] .st-leaf { fill: #C9A884; } .st-stage[data-time="dusk"] .st-shine { stroke: #E3C6A3; }
+.st-stage[data-night] .st-leaf { fill: #43395F; } .st-stage[data-night] .st-trunk { fill: #3A3154; } .st-stage[data-night] .st-shine { stroke: #5D5180; } .st-stage[data-night] .st-door { fill: #453A5F; } .st-stage[data-night] .st-frame { stroke: #8A7440; } .st-stage[data-night] :is(.st-petal-0, .st-petal-1, .st-petal-2) { fill: #8375A6; }
 .st-hill-a { fill: #E6E7CF; } .st-hill-b { fill: #D3D4AC; } .st-house { fill: #F6EFE4; } .st-roof { fill: #DDB9B4; } .st-win { fill: #CBDDE3; }
 .st-stage[data-time="dusk"] :is(.st-hill-a) { fill: #EED9C0; } .st-stage[data-time="dusk"] .st-hill-b { fill: #D9BC9C; }
 .st-stage[data-night] .st-hill-a { fill: #5D5180; } .st-stage[data-night] .st-hill-b { fill: #4F4470; } .st-stage[data-night] .st-house { fill: #6E6193; } .st-stage[data-night] .st-roof { fill: #57496F; } .st-stage[data-night] .st-win { fill: #F7DD93; }
@@ -49,7 +55,7 @@ html.a11y-contrast .st-cap:not([data-on]) { visibility: hidden; }
 .st-shutter { transform: translateY(-166px); transition: transform 1s cubic-bezier(.5,0,.2,1); }
 .st-shutter[data-shut] { transform: none; transition: transform .6s cubic-bezier(.4,0,.6,1.1); }
 .st-send { animation: st-send 1.7s ease-in-out both; }
-@keyframes st-send { from { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.1); opacity: 1; } 80% { transform: translate(-119px, -96px) scale(1); opacity: 1; } to { transform: translate(-119px, -96px) scale(.3); opacity: 0; } }
+@keyframes st-send { from { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.1); opacity: 1; } 80% { transform: translate(-105px, -96px) scale(1); opacity: 1; } to { transform: translate(-105px, -96px) scale(.3); opacity: 0; } }
 
 /* הכסף */
 .st-coin { opacity: 0; }
