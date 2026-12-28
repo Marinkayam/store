@@ -7,7 +7,7 @@ import { confettiBurst } from "@/app/confetti";
 import { WHAT_SEEN } from "@/app/what/seen";
 import { ACTIVATION_PRICE, DONATION_NOTE } from "@/lib/pricing";
 import type { ThemeKey } from "@/lib/themes";
-import { Actor, Parent, Shutter, Town, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
+import { Actor, Logo, Parent, Shutter, Speaker, Town, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
 import { play } from "./sound";
 import "./start.css";
 
@@ -165,11 +165,12 @@ export default function World() {
         ))}
 
         <div className="st-inner relative h-[100svh] flex flex-col">
-          <header className="flex items-center gap-3 px-gutter pt-3 h-[52px] shrink-0 w-full max-w-5xl mx-auto">
-            <a href="/" className="text-[19px] font-black min-h-11 inline-flex items-center">דוכן</a>
+          {/* מרינה, 28.12.2026: "ההאדר שיהיה יפה, עם לוגו וכפתור וסאונד אייקון" */}
+          <header className="flex items-center gap-1.5 px-gutter pt-3 h-[56px] shrink-0 w-full max-w-5xl mx-auto" data-testid="start-header">
+            <a href="/" className="min-h-11 inline-flex items-center gap-2 text-[22px] font-black leading-none" aria-label="דוכן, לדף הבית"><Logo />דוכן</a>
             <span className="flex-1" />
-            <button type="button" onClick={() => setSound((s) => !s)} aria-pressed={sound} className="min-h-11 px-2 text-[14px]" data-testid="start-sound">{sound ? "צליל פועל" : "בלי צליל"}</button>
-            {at < LAST && <button type="button" onClick={open} className="min-h-11 text-[15px] font-bold underline" data-testid="start-skip">לפתוח דוכן</button>}
+            <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className="w-11 h-11 grid place-items-center" data-testid="start-sound"><Speaker on={sound} /></button>
+            {at < LAST && <button type="button" onClick={open} className="h-10 px-4 text-[15px] font-bold leading-none bg-[#FFFBF4] text-[#262626] border-[1.5px] border-[#4A3B2F] active:translate-y-px" data-testid="start-skip">לפתוח דוכן</button>}
           </header>
 
           <div className="st-capbox relative shrink-0 h-[134px] px-gutter" >
