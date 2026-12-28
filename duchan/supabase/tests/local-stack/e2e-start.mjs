@@ -33,6 +33,9 @@ const still = async (p) => { let y = -1; for (let i = 0; i < 40; i++) { const n 
   const p = await open(), mute = t(p, "start-sound"); await mute.click(); check("רמקול: לחיצה משתיקה, ושוב מפעילה", (await mute.getAttribute("aria-pressed")) === "false" && (await mute.click(), (await mute.getAttribute("aria-pressed")) === "true"));
   const box = await p.evaluate(() => [...document.querySelectorAll("[data-testid=start-header] > a:first-child, [data-testid=start-header] > button")].map((e) => { const r = e.getBoundingClientRect(); return [r.height, r.top + r.height / 2]; }));
   check("האדר: לוגו, צליל וכפתור על אותו קו, ונוחים ללחיצה", box.length === 3 && box.every(([h, m]) => h >= 40 && Math.abs(m - box[0][1]) < 1), JSON.stringify(box));
+  const bar = () => p.evaluate(() => { const e = document.querySelector("[data-testid=start-bar]"), r = e.getBoundingClientRect(); return [r.top, r.width === innerWidth, getComputedStyle(e).backgroundColor, [...e.querySelectorAll("a,button")].filter((x) => x.offsetWidth).map((x) => x.textContent || x.getAttribute("aria-label")).join("|")].join(" "); });
+  const top = await bar(); await p.evaluate(() => scrollTo(0, innerHeight * 5.3)); await p.waitForTimeout(700); const night = await bar(); await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(500);
+  check("האדר: אותו פס בכל הדף, גם בלילה וגם בסוף", top === night && top === (await bar()) && top.startsWith("0 true"), top);
   await t(p, "home-start").click(); await p.waitForURL("**/onboarding"); check("הכפתור למעלה מוביל להרשמה", true);
 }
 { // רק גוללים, בלי לגעת בכלום
@@ -41,18 +44,18 @@ const still = async (p) => { let y = -1; for (let i = 0; i < 40; i++) { const n 
   check("גלילה בלבד: מגיעים לסוף, והמדף התמלא", (await at(p)) === "7" && (await p.locator("[data-testid^=start-good-][aria-pressed=true]").count()) === 3, await at(p));
   await t(p, "start-open").click(); await p.waitForURL("**/onboarding"); await p.waitForTimeout(300); check("בלי שם: שדה ריק, לא שם לדוגמה", (await p.inputValue("#stall-name")) === "");
 }
-for (const [w, h] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]]) { // הכול נכנס למסך
+await Promise.all([[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]].map(async ([w, h]) => { // הכול נכנס למסך
   const p = await open({ viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700 }); let why = [];
   for (let i = 0; i < 8; i++) {
     if (i) await to(p, i);
     why.push(...await p.evaluate(() => { const o = [], r = (e) => e.getBoundingClientRect(), cap = document.querySelector(".st-capbox [data-on]"), kids = [...cap.children].map(r), box = r(document.querySelector(".st-capbox")), sign = r(document.querySelector("[data-testid=start-sign]")), btn = r(document.querySelector("[data-testid=start-next],[data-testid=start-open],[data-testid=start-parent-pays]")), n = document.querySelector(".st-stage").dataset.at;
-      if ([...cap.querySelectorAll('p,h1,h2')].some((e) => e.scrollHeight > e.clientHeight + 3)) o.push(`${n}: טקסט חתוך`); if (kids.at(-1).bottom > sign.top) o.push(`${n}: טקסט על השלט`); const head = r(document.querySelector('[data-testid=home-start],[data-testid=my-store-card],[data-testid=start-sound]')); if (kids[0].top - head.bottom < 10) o.push(`${n}: כותרת צמודה להאדר (${Math.round(kids[0].top - head.bottom)})`); if (kids[0].top < 56) o.push(`${n}: טקסט על הכותרת`); if (kids.some((k) => k.left < 8 || k.right > innerWidth - 8)) o.push(`${n}: טקסט בקצה`); if (btn.bottom > innerHeight) o.push(`${n}: כפתור מחוץ למסך`);
+      if ([...cap.querySelectorAll('p,h1,h2')].some((e) => e.scrollHeight > e.clientHeight + 3)) o.push(`${n}: טקסט חתוך`); if (kids.at(-1).bottom > sign.top) o.push(`${n}: טקסט על השלט`); const head = r(document.querySelector('[data-testid=start-bar]')); if (kids[0].top - head.bottom < 10) o.push(`${n}: כותרת צמודה להאדר (${Math.round(kids[0].top - head.bottom)})`); if (kids.some((k) => k.left < 8 || k.right > innerWidth - 8)) o.push(`${n}: טקסט בקצה`); if (btn.bottom > innerHeight) o.push(`${n}: כפתור מחוץ למסך`);
       const ctl = document.querySelector(".st-ground .st-cap[data-on]"); if (ctl) for (const k of ctl.children) if (r(k).bottom > btn.top + 1) { o.push(`${n}: תוכן על הכפתור`); break; }
       if (document.documentElement.scrollWidth > innerWidth) o.push(`${n}: גלישה לצד`); return o; }));
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/${w}-${i}.png` });
   }
   check(`${w}×${h}: הכול נכנס, בכל שמונה התחנות`, !why.length, why.join(" · "));
-}
+}));
 { // מה שהיה בדף הבית הקודם וחייב להישאר
   const p = await open(); check("שדה מילת הקוד נראה בלי לגלול", await p.locator("[data-testid=home-find] input").isVisible()); check("כניסה למי שכבר יש דוכן", await t(p, "home-login").isVisible());
   await p.goto(`${BASE}/start?ref=abcde`); check("/start מוביל לדף הבית, עם ההפניה", new URL(p.url()).pathname === "/" && p.url().includes("ref=abcde"), p.url());
