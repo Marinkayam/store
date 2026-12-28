@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import StallStreet from "./stall-street";
+import StallHero from "./stall-hero";
 import HelpButton from "./help-button";
 import LegalLinks from "./legal-links";
 import FindForm from "./find/find-form";
