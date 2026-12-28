@@ -22,17 +22,8 @@ try {
   /* אורחת */
   const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await guest.goto(BASE + "/", { waitUntil: "networkidle" });
-  const hero = guest.locator("[data-testid=stall-hero]");
-  check("הדוכן על כל רוחב המסך", Math.round((await hero.boundingBox()).width) === 390);
-  check("בלי ריבוע שמיים מאחורי הדוכן (בלי מסגרת)", (await hero.locator("svg rect.kp-sky").count()) === 0);
-  // מרינה, 10.2026: "איזה עמוס זה... תוריד את כל הלהדליק את האור... בלי המחיר אפילו בשלב הזה"
-  check("מסך פשוט: בלי כפתור 'להדליק את האורות'", (await guest.locator("[data-testid=stall-light]").count()) === 0 && !((await guest.textContent("main")) ?? "").includes("להדליק"));
-  check("ובלי מחיר או באנר מבצע", (await guest.locator("[data-testid=promo-banner]").count()) === 0 && !(await guest.evaluate(() => { const m = document.querySelector("main").cloneNode(true); m.querySelectorAll("svg").forEach((x) => x.remove()); return m.textContent; })).includes("₪"));
-  // השדה "ראיתם דוכן בטיקטוק?" (12.2026) הוא כפתור משני עם מסגרת, לא ראשי
-  check("כפתור ראשי אחד: 'לפתוח דוכן'", (await guest.locator("main button:not([data-testid=find-go])").count()) === 1 && (await guest.locator("[data-testid=home-start]").isVisible()));
-  { const b = await guest.locator("[data-testid=home-start]").boundingBox(); check("הכפתור נראה בלי לגלול", b.y + b.height <= 844, String(Math.round(b.y + b.height))); }
-  const h1 = guest.locator("h1");
-  check("המילה 'דוכן' לא מוצגת מתחת לאיור (נשארת לקוראי מסך)", (await h1.textContent()) === "דוכן" && (await h1.evaluate((e) => getComputedStyle(e).position)) === "absolute");
+  check("דף הבית: יום אחד בדוכן", await guest.locator("[data-testid=start-stall]").isVisible());
+  { const n = await guest.locator("[data-testid=start-next]").boundingBox(), c = await guest.locator("[data-testid=cookie-note]").boundingBox(); check("הכפתור הראשי נראה בלי לגלול, ולא מתחת לעוגיות", n.y + n.height <= c.y + 1, `${Math.round(n.y + n.height)} / ${Math.round(c.y)}`); }
   // עוגיות: למטה ודביק (מרינה), ולא מכסה את "עזרה?"
   const cn = await guest.locator("[data-testid=cookie-note]").boundingBox();
   check("הודעת העוגיות למטה, דביקה", Math.abs(cn.y + cn.height - 844) <= 1, `${Math.round(cn.y)}+${Math.round(cn.height)}`);
@@ -45,10 +36,11 @@ try {
   await guest.waitForSelector("button[aria-label='הוספה לסל']", { timeout: 15000 });
   await guest.waitForTimeout(500);
   check("גיליון מוצר פתוח: באנר העוגיות מתחבא", (await guest.getAttribute("[data-testid=cookie-note]", "data-covered")) === "1");
+  if (await guest.locator("[data-testid=option-chip]").count()) await guest.locator("[data-testid=option-chip]:not([disabled])").first().click(); // מוצר עם צבעים: קודם בוחרים
   await guest.click("button[aria-label='הוספה לסל']", { timeout: 5000 });
   check("ו'הוספה לסל' לחיץ", true);
   await guest.goto(BASE + "/", { waitUntil: "networkidle" });
-  check("אורחת רואה 'כבר פתחתם דוכן?'", await guest.locator("a[href='/login']:has-text('כבר פתחתם דוכן')").isVisible());
+  check("אורחת רואה 'כבר פתחתם דוכן?'", await guest.locator("[data-testid=home-login]").isVisible());
 
   /* מי שכבר יש לה דוכן */
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -61,7 +53,7 @@ try {
   await me.exposeFunction("__seen", (v) => seen.push(v));
   await me.addInitScript(() => {
     const tick = () => {
-      const a = [...document.querySelectorAll("a[href='/login']")].some((x) => x.textContent.includes("כבר פתחתם דוכן"));
+      const a = [...document.querySelectorAll("a[href='/login']")].some((x) => x.dataset.testid === "home-login");
       if (a) window.__seen?.(true);
       requestAnimationFrame(tick);
     };
@@ -75,16 +67,16 @@ try {
       const t = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date()) + "T00:00:00Z");
       return ["2026-12-04", "2027-12-24", "2028-12-12", "2029-12-01", "2030-12-20"].some((f) => { const d = Math.round((t - Date.parse(f + "T00:00:00Z")) / 864e5); return d >= 0 && d <= 8; });
     });
-    await hk.goto(BASE + "/", { waitUntil: "networkidle" });
+    await hk.goto(BASE + "/price", { waitUntil: "networkidle" });
     await hk.waitForTimeout(400);
     check(inHoliday ? "חנוכה: היום חג, הקישוט דולק" : "חנוכה: מחוץ לחג אין קישוט", (await hk.locator("[data-testid=hanukkah-stall]").count()) === (inHoliday ? 1 : 0));
-    await hk.goto(BASE + "/?hanukkah=3", { waitUntil: "networkidle" });
+    await hk.goto(BASE + "/price?hanukkah=3", { waitUntil: "networkidle" });
     await hk.waitForSelector("[data-testid=hanukkah-stall]");
     const layer = hk.locator("[data-testid=hanukkah-stall]");
     check("חנוכה: לילה שלישי, שלושה נרות ושמש", (await layer.getAttribute("data-night")) === "3" && (await layer.locator(".hk-flame").count()) === 4);
     check("חנוכה: הדגלים הצבעוניים, השקית והצנצנת מוסתרים", await hk.evaluate(() => [".hs-flagset", ".hs-bag", ".hs-jar", ".hs-crate-items"].every((q) => getComputedStyle(document.querySelector(q)).display === "none")));
     check("חנוכה: בלי טקסט חדש מתחת לאיור", !((await hk.textContent("main")) ?? "").includes("חנוכה"));
-    await hk.goto(BASE + "/?hanukkah=8", { waitUntil: "networkidle" });
+    await hk.goto(BASE + "/price?hanukkah=8", { waitUntil: "networkidle" });
     await hk.waitForSelector("[data-testid=hanukkah-stall]");
     check("חנוכה: לילה שמיני, שמונה נרות ושמש", (await hk.locator("[data-testid=hanukkah-stall] .hk-flame").count()) === 9);
     await hk.goto(BASE + "/s/" + LIVE + "?hanukkah=2", { waitUntil: "networkidle" });

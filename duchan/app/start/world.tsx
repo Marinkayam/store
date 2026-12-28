@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/app/icons";
+import FindForm from "@/app/find/find-form";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { confettiBurst } from "@/app/confetti";
 import { WHAT_SEEN } from "@/app/what/seen";
 import { ACTIVATION_PRICE, DONATION_NOTE } from "@/lib/pricing";
@@ -17,7 +19,7 @@ import "./start.css";
  *
  * במקום לספר על דוכן, בונים אחד. הדוכן עומד במקום, והגלילה מעבירה את היום: בוקר, צהריים,
  * שקיעה, לילה. בכל תחנה משפט אחד ודבר אחד לגעת בו: שם, מוצרים, צבע, חברים. מי שרק גוללים
- * רואים את הכול קורה לבד. השם והצבע עוברים להרשמה (duchan-draft).
+ * רואים את הכול קורה לבד. השם והצבע עוברים להרשמה (duchan-draft). מאז 28.12.2026 זה דף הבית.
  */
 const STEPS = 8, LAST = STEPS - 1, STEP_VH = 75;
 const DEMO = ["הסקווישים שלי", "צמידים ועוד", "העוגיות של השכונה", "דוכן האוצרות"];
@@ -45,6 +47,10 @@ export default function World() {
   const [happy, setHappy] = useState(false);
   const [sound, setSound] = useState(true);
   const [ref, setRef] = useState<string | null>(null);
+  /** הדוכן של החבר שממנו הגיעו */
+  const [from, setFrom] = useState("");
+  /** כבר מחוברים ויש דוכן? undefined = עוד לא יודעים, ולא שואלים "כבר יש לכם דוכן?" לשנייה */
+  const [mine, setMine] = useState<string | null | undefined>();
 
   const c = COLORS.find((x) => x.key === color) ?? COLORS[0];
   const title = name.trim(), sign = title || (at === 0 && demo) || "הדוכן שלכם";
@@ -58,7 +64,15 @@ export default function World() {
     const r = new URLSearchParams(window.location.search).get("ref");
     if (!r || !/^[a-z0-9]{3,12}$/i.test(r)) return;
     setRef(r);
-    fetch("/api/track/ref", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: r }) }).catch(() => {});
+    fetch("/api/track/ref", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: r }) }).then((x) => x.json()).then((d) => d?.name && setFrom(d.name)).catch(() => {});
+  }, []);
+  useEffect(() => {
+    const supa = supabaseBrowser();
+    supa.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return setMine(null);
+      const { data: s } = await supa.from("stores").select("display_name").order("created_at", { ascending: true }).limit(1).maybeSingle();
+      setMine(s?.display_name ?? null);
+    }).catch(() => setMine(null));
   }, []);
 
   /* הגלילה קובעת באיזו תחנה אנחנו, ואיפה השמש */
@@ -167,23 +181,25 @@ export default function World() {
         <div className="st-inner relative h-[100svh] flex flex-col">
           {/* מרינה, 28.12.2026: "ההאדר שיהיה יפה, עם לוגו וכפתור וסאונד אייקון" */}
           <header className="flex items-center gap-1.5 px-gutter pt-3 h-[56px] shrink-0 w-full max-w-5xl mx-auto" data-testid="start-header">
-            <a href="/" className="min-h-11 inline-flex items-center gap-2 text-[22px] font-black leading-none" aria-label="דוכן, לדף הבית"><Logo />דוכן</a>
+            <a href="/" onClick={(e) => { e.preventDefault(); goTo(0); }} className="min-h-11 inline-flex items-center gap-2 text-[22px] font-black leading-none" aria-label="דוכן, להתחלה"><Logo />דוכן</a>
             <span className="flex-1" />
-            <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className="w-11 h-11 grid place-items-center" data-testid="start-sound"><Speaker on={sound} /></button>
-            {at < LAST && <button type="button" onClick={open} className="h-10 px-4 text-[15px] font-bold leading-none bg-[#FFFBF4] text-[#262626] border-[1.5px] border-[#4A3B2F] active:translate-y-px" data-testid="start-skip">לפתוח דוכן</button>}
+            <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className={`w-11 h-11 place-items-center ${at === 0 ? "hidden min-[360px]:grid" : "grid"}`} data-testid="start-sound"><Speaker on={sound} /></button>
+            {at === 0 && mine === null && <a href="/login" className="min-h-11 inline-flex items-center px-1.5 text-[15px] underline" aria-label="כבר פתחתם דוכן? כניסה" data-testid="home-login">כניסה</a>}
+            {mine ? <a href="/dashboard" className="h-10 px-4 inline-flex items-center text-[15px] font-bold leading-none bg-[#262626] text-white border-[1.5px] border-[#262626]" title={mine} data-testid="my-store-card">לדוכן שלי</a>
+              : at < LAST && <button type="button" onClick={open} className="h-10 px-4 text-[15px] font-bold leading-none bg-[#FFFBF4] text-[#262626] border-[1.5px] border-[#4A3B2F] active:translate-y-px" data-testid="home-start">לפתוח דוכן</button>}
           </header>
 
-          <div className="st-capbox relative shrink-0 h-[134px] px-gutter" >
-            <div {...cap(0)}><h1 className="text-[31px] font-black leading-[1.1]">בואו נבנה דוכן.</h1><p className="text-[16.5px] mt-2 leading-snug">חנות קטנה באינטרנט, רק שלכם.<br />מוכרים בה לחברים.</p></div>
-            <div {...cap(1)}><h2 className="text-[29px] font-black leading-[1.1]">מה תמכרו?</h2><p className="text-[16.5px] mt-2 leading-snug">דברים שהכנתם, או שכבר לא צריך.<br />בחרו שלושה.</p></div>
-            <div {...cap(2)}><h2 className="text-[29px] font-black leading-[1.1]">איזה צבע?</h2><p className="text-[16.5px] mt-2 leading-snug">מעצבים את הדוכן איך שבא לכם.</p></div>
+          <div className="st-capbox relative shrink-0">
+            <div {...cap(0)}><h1 className="text-[31px] font-black leading-[1.1]">בואו נבנה דוכן.</h1><p className="st-sub text-[16px] leading-snug max-w-full truncate shrink-0" data-testid={from ? "referred-from" : undefined}>{from ? <>הגעתם מ<b>{from}</b>. עכשיו תורכם!</> : "חנות קטנה באינטרנט, רק שלכם."}</p><div className="w-full flex justify-center" data-testid="home-find"><FindForm bar /></div></div>
+            <div {...cap(1)}><h2 className="text-[29px] font-black leading-[1.1]">מה תמכרו?</h2><p className="text-[16.5px] leading-snug">מוצרים מקוריים, דברים שהכנתם,<br />או שכבר לא צריך. בחרו שלושה.</p></div>
+            <div {...cap(2)}><h2 className="text-[29px] font-black leading-[1.1]">איזה צבע?</h2><p className="text-[16.5px] leading-snug">מעצבים את הדוכן איך שבא לכם.</p></div>
             <div {...cap(3)} aria-live="polite">{pay < 2
-              ? <><h2 className="text-[29px] font-black leading-[1.1]">עכשיו צריך הורה</h2><p className="text-[16px] mt-2 leading-snug">כדי להתחיל למכור משלמים ₪{ACTIVATION_PRICE} פעם אחת{DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}. לילדים בדרך כלל אין ביט או פייבוקס, אז ההורים משלמים.</p></>
-              : <><h2 className="text-[29px] font-black leading-[1.1]">הדוכן נפתח!</h2><p className="text-[16.5px] mt-2 leading-snug">ההורים שילמו, הכסף הגיע,<br />ועכשיו אפשר למכור.</p></>}</div>
-            <div {...cap(4)}><h2 className="text-[29px] font-black leading-[1.1]">שולחים לינק לחברים</h2><p className="text-[16.5px] mt-2 leading-snug">הם בוחרים ומזמינים, וזה מגיע אליכם לוואטסאפ.<br />לחצו על חבר!</p></div>
-            <div {...cap(5)}><h2 className="text-[29px] font-black leading-[1.1]">מכרתם ב-₪{total}!</h2><p className="text-[16.5px] mt-2 leading-snug">הקונים משלמים ישר לכם או להורים.<br />אנחנו לא לוקחים מזה כלום.</p></div>
-            <div {...cap(6)}><h2 className="text-[29px] font-black leading-[1.1]">הדוכן לא בגוגל. בכוונה.</h2><p className="text-[16.5px] mt-2 leading-snug">ככה אנחנו שומרים עליכם:<br />אנשים זרים לא מגיעים אליכם מחיפוש בגוגל.<br />גם הטלפון והכתובת לא מופיעים בדוכן.</p></div>
-            <div {...cap(LAST)}><h2 className="text-[29px] font-black leading-[1.1] text-balance">{title ? <><span className="block truncate">{title}</span>יוצא לדרך!</> : "הדוכן שלכם מחכה!"}</h2><p className="text-[16.5px] mt-2 leading-snug">{title ? "בוחרים סיסמה וממשיכים לבנות." : "בוחרים שם וסיסמה, וממשיכים לבנות."}<br />לבנות זה בחינם.</p></div>
+              ? <><h2 className="text-[29px] font-black leading-[1.1]">עכשיו צריך הורה</h2><p className="text-[16px] leading-snug">כדי להתחיל למכור משלמים ₪{ACTIVATION_PRICE} פעם אחת{DONATION_NOTE ? `, ${DONATION_NOTE}` : ""}. לילדים בדרך כלל אין ביט או פייבוקס, אז ההורים משלמים.</p></>
+              : <><h2 className="text-[29px] font-black leading-[1.1]">הדוכן נפתח!</h2><p className="text-[16.5px] leading-snug">ההורים שילמו, הכסף הגיע,<br />ועכשיו אפשר למכור.</p></>}</div>
+            <div {...cap(4)}><h2 className="text-[29px] font-black leading-[1.1]">שולחים לינק לחברים</h2><p className="text-[16.5px] leading-snug">הם בוחרים ומזמינים, וזה מגיע אליכם לוואטסאפ.<br />לחצו על חבר!</p></div>
+            <div {...cap(5)}><h2 className="text-[29px] font-black leading-[1.1]">מכרתם ב-₪{total}!</h2><p className="text-[16.5px] leading-snug">הקונים משלמים ישר לכם או להורים.<br />אנחנו לא לוקחים מזה כלום.</p></div>
+            <div {...cap(6)}><h2 className="text-[29px] font-black leading-[1.1]">הדוכן לא בגוגל. בכוונה.</h2><p className="text-[16.5px] leading-snug">ככה אנחנו שומרים עליכם:<br />אנשים זרים לא מגיעים אליכם מחיפוש בגוגל.<br />גם הטלפון והכתובת לא מופיעים בדוכן.</p></div>
+            <div {...cap(LAST)}><h2 className="text-[29px] font-black leading-[1.1] text-balance">{title ? <><span className="block truncate">{title}</span>יוצא לדרך!</> : "הדוכן שלכם מחכה!"}</h2><p className="text-[16.5px] leading-snug">{title ? "בוחרים סיסמה וממשיכים לבנות." : "בוחרים שם וסיסמה, וממשיכים לבנות."}<br />לבנות זה בחינם.</p></div>
           </div>
 
           <div className="relative flex-1 min-h-0">

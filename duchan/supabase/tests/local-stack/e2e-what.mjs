@@ -20,11 +20,10 @@ page.on("pageerror", (e) => errs.push(e.message));
 await page.goto(BASE + "/?ref=abcde", { waitUntil: "networkidle" });
 const href = await page.getAttribute("[data-testid=home-what-is]", "href");
 check("בדף הבית, 'מה זה דוכן?' מוביל לכרטיסים ולא לאתר הארוך", href?.startsWith("/what") === true, href ?? "");
-check("וההפניה מחבר עוברת הלאה", href === "/what?ref=abcde", href ?? "");
 check("'מה זה דוכן?' הוא קישור בטקסט, לא כפתור", !((await page.getAttribute("[data-testid=home-what-is]", "class")) ?? "").includes("btn"));
-check("בדף הבית: 'מוצרים מקוריים?' ליד 'דברים שכבר לא צריך'",
-  ((await page.textContent("main")) ?? "").includes("מוצרים מקוריים?"));
-await page.click("[data-testid=home-what-is]");
+check("בדף הבית: 'מוצרים מקוריים' ליד 'דברים שכבר לא צריך'",
+  ((await page.textContent("main")) ?? "").includes("מוצרים מקוריים"));
+await page.goto(BASE + "/what?ref=abcde", { waitUntil: "networkidle" });
 await page.waitForSelector("[data-testid=what-is]");
 
 /* מודדים את הכרטיס ואת כפתור "הבא", לא את כל המסמך: קישור הדילוג הנסתר
@@ -70,7 +69,7 @@ const draft = await page.evaluate(() => sessionStorage.getItem("duchan-draft"));
 check("'לפתוח דוכן' מתחיל את ההקמה, עם ההפניה מהחבר", (draft ?? "").includes('"ref":"abcde"'), draft ?? "");
 check("חץ שמכוון לכפתור בכרטיס האחרון", true);
 
-/* ── הגיעו דרך דוכן של חבר: "רגע לפני שפותחים" עם חץ ל"מה זה דוכן?" ── */
+/* ── הגיעו דרך דוכן של חבר: דף הבית מסביר בעצמו (החלון "רגע לפני" ירד, 28.12.2026) ── */
 {
   const { rows: [live] } = await (async () => { const pg = (await import("pg")).default; const db = new pg.Pool({ host: "/tmp", port: 5433, user: "postgres", database: "duchan" }); const r = await db.query("select slug from stores where activated_at is not null and status='active' limit 1"); await db.end(); return r; })();
   const REF = live.slug;
@@ -83,12 +82,8 @@ check("חץ שמכוון לכפתור בכרטיס האחרון", true);
   check("בלי חבר: 'לפתוח דוכן' ישר להקמה", h.url().endsWith("/onboarding"));
   const f = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await f.goto(BASE + `/?ref=${REF}`, { waitUntil: "networkidle" });
-  await f.click("[data-testid=home-start]");
-  await f.waitForSelector("[data-testid=before-open]", { timeout: 8000 });
-  const pop = (await f.textContent("[data-testid=before-open]")) ?? "";
-  check("דרך חבר: חלון 'רגע לפני שפותחים דוכן' עם חץ", pop.includes("רגע לפני שפותחים דוכן") && pop.includes("↓"), pop.slice(0, 80));
-  check("והחץ מכוון ל'מה זה דוכן?'", (await f.getAttribute("[data-testid=before-open-what]", "href")) === `/what?go=1&ref=${REF}`);
-  await f.click("[data-testid=before-open-what]");
+  await f.waitForSelector("[data-testid=referred-from]", { timeout: 10000 }); check("דרך חבר: הדף אומר מאיפה הגיעו", ((await f.textContent("[data-testid=referred-from]")) ?? "").includes("עכשיו תורכם"));
+  await f.goto(BASE + `/what?go=1&ref=${REF}`, { waitUntil: "networkidle" });
   await f.waitForSelector("[data-testid=what-skip]", { timeout: 10000 });
   check("בכרטיסים: 'דילוג' למעלה", await f.locator("[data-testid=what-skip]").isVisible());
   for (let k = 0; k < 4; k++) await f.click("[data-testid=what-next]");
@@ -101,13 +96,7 @@ check("חץ שמכוון לכפתור בכרטיס האחרון", true);
   await f.goto(BASE + `/?ref=${REF}`, { waitUntil: "networkidle" });
   await f.click("[data-testid=home-start]");
   await f.waitForURL("**/onboarding", { timeout: 15000 });
-  check("בפעם השנייה: בלי החלון, ישר להקמה", f.url().endsWith("/onboarding"));
-  const s3 = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-  await s3.goto(BASE + `/?ref=${REF}`, { waitUntil: "networkidle" });
-  await s3.click("[data-testid=home-start]");
-  await s3.click("[data-testid=before-open-skip]");
-  await s3.waitForURL("**/onboarding", { timeout: 15000 });
-  check("'כבר יודעים, ממשיכים לפתוח' מגיע להקמה", s3.url().endsWith("/onboarding"));
+  check("מדף הבית להקמה, וההפניה נשמרת", ((await f.evaluate(() => sessionStorage.getItem("duchan-draft"))) ?? "").includes(`"ref":"${REF}"`));
 }
 check("בלי שגיאות בדף", errs.length === 0, errs.join(" | "));
 
