@@ -21,6 +21,8 @@ import "./start.css";
  * שקיעה, לילה. בכל תחנה משפט אחד ודבר אחד לגעת בו: שם, מוצרים, צבע, חברים. מי שרק גוללים
  * רואים את הכול קורה לבד. השם והצבע עוברים להרשמה (duchan-draft). מאז 28.12.2026 זה דף הבית.
  */
+/** כפתור בהאדר */
+const HB = "h-10 px-[9px] min-[375px]:px-2.5 items-center justify-center whitespace-nowrap text-[14px] min-[375px]:text-[14.5px] font-bold leading-none border-[1.5px] border-[#4A3B2F] active:translate-y-px";
 const STEPS = 8, LAST = STEPS - 1, STEP_VH = 75;
 const DEMO = ["הסקווישים שלי", "צמידים ועוד", "העוגיות של השכונה", "דוכן האוצרות"];
 const COLORS: { key: ThemeKey; name: string; deep: string; pale: string }[] = [
@@ -172,9 +174,10 @@ export default function World() {
         <a href="/" onClick={(e) => { e.preventDefault(); goTo(0); }} className="min-h-11 inline-flex items-center -ms-1" aria-label="דוכן, להתחלה"><Logo /></a>
         <span className="flex-1" />
         <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className={`w-11 h-11 place-items-center ${at === 0 ? "hidden min-[375px]:grid" : "grid"}`} data-testid="start-sound"><Speaker on={sound} /></button>
-        {mine === null && <a href="/login" className={`min-h-11 items-center px-1 text-[14px] min-[375px]:text-[14.5px] font-medium whitespace-nowrap ${at === 0 ? "inline-flex" : "hidden min-[375px]:inline-flex"}`} data-testid="home-login">יש לי כבר דוכן</a>}
+        {/* מרינה, 28.12.2026: "יש לי כבר דוכן ולפתוח צריכים להיות כפתורים". אותו גודל, והמלא הוא הראשי */}
+        {mine === null && <a href="/login" className={`${HB} bg-white ${at === 0 ? "inline-flex" : "hidden min-[375px]:inline-flex"}`} data-testid="home-login">יש לי כבר דוכן</a>}
         {mine ? <a href="/dashboard" className="h-10 px-4 inline-flex items-center text-[15px] font-bold leading-none bg-[#262626] text-white" title={mine} data-testid="my-store-card">לדוכן שלי</a>
-          : <button type="button" onClick={open} className="h-10 px-3.5 whitespace-nowrap text-[15px] font-bold leading-none bg-[#E4D8EC] border-[1.5px] border-[#4A3B2F] active:translate-y-px" data-testid="home-start">לפתוח דוכן</button>}
+          : <button type="button" onClick={open} className={`${HB} inline-flex bg-[#CDB9DA]`} data-testid="home-start">לפתוח דוכן</button>}
       </div>
     </header>
     <div ref={track} className="relative" style={{ height: `calc(100svh + ${(STEPS - 1) * STEP_VH}svh)` }} data-testid="start-world">
