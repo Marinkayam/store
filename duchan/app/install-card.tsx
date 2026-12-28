@@ -116,7 +116,7 @@ export default function InstallCard({ force = false }: { force?: boolean }) {
   return (
     <div className="relative bg-white border-[1.5px] border-[var(--olive)] p-3.5" data-testid="install-card" data-platform={platform.kind}>
       <div className="flex items-start gap-3">
-        <img src="/icon-192.png" alt="" className="w-11 h-11 shrink-0" />
+        <img src="/icon-192.png?v=2" alt="" className="w-11 h-11 shrink-0" />
         {/* pe-9: מקום לאיקס שבפינה, שהכותרת לא תיכנס מתחתיו */}
         <div className={`flex-1 min-w-0 ${force ? "" : "pe-9"}`}>
           <div className="text-[14px] font-bold">הדוכן כאפליקציה בטלפון</div>

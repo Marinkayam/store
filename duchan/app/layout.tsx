@@ -26,9 +26,9 @@ export const metadata: Metadata = {
     description: "חנות קטנה באינטרנט, של הילדים. מעלים מוצרים מהטלפון, שולחים לינק לחברים, וההזמנות מגיעות לוואטסאפ.",
     locale: "he_IL",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "דוכן · duchan.app · פותחים חנות קטנה ומוכרים לחברים" }],
+    images: [{ url: "/og.png?v=2", width: 1200, height: 630, alt: "דוכן · duchan.app · פותחים חנות קטנה ומוכרים לחברים" }],
   },
-  twitter: { card: "summary_large_image", title: "דוכן · duchan.app", description: "פותחים חנות קטנה ומוכרים לחברים.", images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: "דוכן · duchan.app", description: "פותחים חנות קטנה ומוכרים לחברים.", images: ["/og.png?v=2"] },
   formatDetection: { telephone: false },
   /* אימות ב-Google Search Console: מעתיקים את הקוד מהקונסול למשתנה הסביבה
      NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ב-Vercel (בלי שינוי קוד). */
@@ -77,7 +77,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             apple-touch-icon הוא שם צילום מסך מוקטן של הדף במקום אייקון,
             ובלי apple-mobile-web-app-capable הוא פותח בספארי עם הכתובת
             למעלה במקום כאפליקציה. */}
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
+        <link rel="icon" href="/icon-192.png?v=2" type="image/png" sizes="192x192" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />

@@ -23,7 +23,7 @@ check("דף הבית: כותרת עם 'דוכן' ו-duchan.app", /<title>[^<]*ד
 { const d = (home.text.match(/<meta name="description" content="([^"]*)"/) ?? [])[1] ?? ""; check("ותיאור עם 'חנות קטנה' ו'ילדים'", d.includes("חנות קטנה") && d.includes("ילדים"), d.slice(0, 60)); }
 check("ונתונים מובנים: WebSite עם alternateName duchan", home.text.includes('"@type":"WebSite"') && home.text.includes('"duchan"'));
 check("ודף הבית לא noindex", !robotsMeta(home.text).includes("noindex"));
-check("ותמונת שיתוף 1200×630", /<meta property="og:image" content="[^"]*\/og\.png"/.test(home.text) && home.text.includes('og:image:width" content="1200"'));
+check("ותמונת שיתוף 1200×630", /<meta property="og:image" content="[^"]*\/og\.png\?v=2"/.test(home.text) && home.text.includes('og:image:width" content="1200"'));
 const og = await fetch(BASE + "/og.png");
 check("og.png נטען", og.status === 200 && (og.headers.get("content-type") ?? "").includes("image/png"));
 
