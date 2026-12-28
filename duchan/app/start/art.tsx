@@ -147,6 +147,31 @@ export function Town() {
   );
 }
 
+/** הסמל של דוכן, כמו אייקון האפליקציה (public/icon.svg), בלי הרקע. */
+export function Logo() {
+  return (
+    <svg viewBox="0 0 40 38" width="38" height="36" aria-hidden>
+      <g {...edge(1.7)}>
+        <rect x="6.500" y="10" width="27" height="22" fill={CREAM} />
+        <path d="M20 16.300 L21.900 20.400 L26.300 20.900 L23 23.900 L23.900 28.300 L20 26.100 L16.100 28.300 L17 23.900 L13.700 20.900 L18.100 20.400 Z" fill={MUS} strokeWidth="1.200" />
+        <path d="M3.500 6 h8.250 v6.500 a4.125 3.600 0 0 1 -8.250 0 z M20 6 h8.250 v6.500 a4.125 3.600 0 0 1 -8.250 0 z" fill={LAV} /><path d="M11.750 6 h8.250 v6.500 a4.125 3.600 0 0 1 -8.250 0 z M28.250 6 h8.250 v6.500 a4.125 3.600 0 0 1 -8.250 0 z" fill={CREAM} />
+        <rect x="2.500" y="2.500" width="35" height="4" rx="0.800" fill={DARK} /><rect x="2.500" y="31.500" width="35" height="4.500" rx="0.800" fill={DARK} />
+      </g>
+      <circle cx="18.600" cy="22.300" r="0.650" fill={INK} /><circle cx="21.400" cy="22.300" r="0.650" fill={INK} /><path d="M19 23.800 q1 0.900 2 0" {...line(0.7)} />
+    </svg>
+  );
+}
+
+/** רמקול: עם גלים כשיש צליל, עם קו כשמושתק */
+export function Speaker({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3.500 9.300 H7 L12 5 V19 L7 14.700 H3.500 Z" fill={LAV} />
+      {on ? <path d="M15.500 9 Q17.700 12 15.500 15 M18.300 6.500 Q22 12 18.300 17.500" /> : <path d="M16 9.500 L21 14.500 M21 9.500 L16 14.500" />}
+    </svg>
+  );
+}
+
 /** מה אפשר לשים על המדף. הבסיס ב-y=0, הגובה עד 46. */
 export const GOODS = [
   { key: "squish", name: "סקוויש", price: 15 }, { key: "bracelet", name: "צמיד", price: 8 }, { key: "cookies", name: "עוגיות", price: 5 },

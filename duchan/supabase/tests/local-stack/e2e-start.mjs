@@ -7,7 +7,9 @@ let ok = 0, bad = 0; const check = (n, v, x = "") => { v ? ok++ : bad++; console
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const open = async (o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, ...o }), p = await c.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message)); await p.goto(`${BASE}/start`); await p.waitForTimeout(500); const n = p.locator("[data-testid=cookie-note] button"); if (await n.count()) await n.first().click(); return p; };
 const at = (p) => p.getAttribute(".st-stage", "data-at"), t = (p, id) => p.locator(`[data-testid=${id}]`);
-const to = async (p, n) => { const pays = t(p, "start-parent-pays"); if (await pays.count()) await pays.click(); await t(p, "start-next").click(); await p.waitForFunction((x) => document.querySelector(".st-stage").dataset.at === x, String(n), { timeout: 5000 }); await p.waitForTimeout(500); };
+const to = async (p, n) => { const pays = t(p, "start-parent-pays"); if (await pays.count()) await pays.click(); await t(p, "start-next").click(); await p.waitForFunction((x) => document.querySelector(".st-stage").dataset.at === x, String(n), { timeout: 5000 }); await still(p); };
+/** מחכים שהגלילה תיעצר. לחיצה באמצע גלילה גורמת ל-Playwright לגלול בעצמו ולדלג תחנה. */
+const still = async (p) => { let y = -1; for (let i = 0; i < 40; i++) { const n = await p.evaluate(() => scrollY); if (n === y) break; y = n; await p.waitForTimeout(150); } await p.waitForTimeout(350); };
 { // בונים באמת
   const p = await open(), name = `דוכן ${Math.random().toString(36).slice(2, 7)}`;
   await t(p, "start-name").fill(name); check("השם מופיע על השלט", (await t(p, "start-sign").textContent()) === name);
@@ -19,12 +21,19 @@ const to = async (p, n) => { const pays = t(p, "start-parent-pays"); if (await p
   await t(p, "start-parent-pays").click(); await p.waitForTimeout(500); check("לחצו על תשלום: עדיין סגור, בודקים שהכסף הגיע", (await shut()) === 1 && (await t(p, "start-pay").textContent()).includes("בודקים שהכסף הגיע"));
   await p.waitForSelector("[data-testid=start-next]"); check("הכסף הגיע: הדוכן נפתח", (await shut()) === 0 && (await pc()).includes("הדוכן נפתח!"));
   await to(p, 4); await p.waitForTimeout(1500); await t(p, "start-friend-cat").click({ force: true }); check("לוחצים על חבר: הזמנה חדשה", ((await t(p, "start-order").textContent()) ?? "").includes("החתול"));
+  const moved = await p.evaluate(() => { document.querySelector("[data-testid=start-friend-cookie]").scrollIntoView({ inline: "center", block: "nearest" }); const e = document.querySelector(".st-stage"); e.scrollLeft = -40; e.scrollTop = 30; return [e.scrollLeft, e.scrollTop, Math.round(e.getBoundingClientRect().left)]; }); check("הבמה לא זזה הצידה", moved.every((v) => v === 0), moved.join());
   await to(p, 5); check("הסכום הוא מה שנמכר (8+12+14)", (await pc()).includes("₪34"));
   await to(p, 6); check("למה הדוכן לא בגוגל, ואיך כן מגיעים", (await pc()).includes("שומרים עליכם") && (await t(p, "start-safe").textContent()).includes("מילת הקוד"));
   await to(p, 7); await t(p, "start-open").click(); await p.waitForURL("**/onboarding"); await p.waitForTimeout(400);
   check("השם מחכה בהרשמה", (await p.inputValue("#stall-name")) === name);
   await p.locator("input[type=password], input[autocomplete=new-password]").first().fill("tapuach12"); const [res] = await Promise.all([p.waitForResponse((r) => r.url().endsWith("/api/stores") && r.request().method() === "POST"), t(p, "ob-save").click()]);
   check("הדוכן נפתח בצבע שבחרו", res.ok() && res.request().postDataJSON().theme === "mint", res.status()); check("בלי שגיאות", !p.errs.length, p.errs.join());
+}
+{ // ההאדר, והחץ בכפתור
+  const p = await open(), mute = t(p, "start-sound"); await mute.click(); check("רמקול: לחיצה משתיקה, ושוב מפעילה", (await mute.getAttribute("aria-pressed")) === "false" && (await mute.click(), (await mute.getAttribute("aria-pressed")) === "true"));
+  const box = await p.evaluate(() => [...document.querySelectorAll("[data-testid=start-header] > a, [data-testid=start-header] > button")].map((e) => { const r = e.getBoundingClientRect(); return [r.height, r.top + r.height / 2]; }));
+  check("האדר: לוגו, צליל וכפתור על אותו קו, ונוחים ללחיצה", box.length === 3 && box.every(([h, m]) => h >= 40 && Math.abs(m - box[0][1]) < 1), JSON.stringify(box));
+  await t(p, "start-skip").click(); await p.waitForURL("**/onboarding"); check("הכפתור למעלה מוביל להרשמה", true);
 }
 { // רק גוללים, בלי לגעת בכלום
   const p = await open(); for (let i = 0; i < 7; i++) { await p.mouse.wheel(0, 640); await p.waitForTimeout(350); }
@@ -37,7 +46,7 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 80
   for (let i = 0; i < 8; i++) {
     if (i) await to(p, i);
     why.push(...await p.evaluate(() => { const o = [], r = (e) => e.getBoundingClientRect(), cap = document.querySelector(".st-capbox [data-on]"), kids = [...cap.children].map(r), box = r(document.querySelector(".st-capbox")), sign = r(document.querySelector("[data-testid=start-sign]")), btn = r(document.querySelector("[data-testid=start-next],[data-testid=start-open],[data-testid=start-parent-pays]")), n = document.querySelector(".st-stage").dataset.at;
-      if (kids.at(-1).bottom > sign.top) o.push(`${n}: טקסט על השלט`); if (kids[0].top < 40) o.push(`${n}: טקסט על הכותרת`); if (kids.some((k) => k.left < 8 || k.right > innerWidth - 8)) o.push(`${n}: טקסט בקצה`); if (btn.bottom > innerHeight) o.push(`${n}: כפתור מחוץ למסך`);
+      if (kids.at(-1).bottom > sign.top) o.push(`${n}: טקסט על השלט`); if (kids[0].top < 56) o.push(`${n}: טקסט על הכותרת`); if (kids.some((k) => k.left < 8 || k.right > innerWidth - 8)) o.push(`${n}: טקסט בקצה`); if (btn.bottom > innerHeight) o.push(`${n}: כפתור מחוץ למסך`);
       const ctl = document.querySelector(".st-ground .st-cap[data-on]"); if (ctl) for (const k of ctl.children) if (r(k).bottom > btn.top + 1) { o.push(`${n}: תוכן על הכפתור`); break; }
       if (document.documentElement.scrollWidth > innerWidth) o.push(`${n}: גלישה לצד`); return o; }));
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/${w}-${i}.png` });
