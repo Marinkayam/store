@@ -55,7 +55,7 @@ export default function HomePage() {
                 name: "דוכן",
                 alternateName: "duchan",
                 url: "https://duchan.app/",
-                logo: "https://duchan.app/icon-512.png",
+                logo: "https://duchan.app/icon-512.png?v=2",
               },
             ],
           }),
