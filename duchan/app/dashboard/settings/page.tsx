@@ -814,6 +814,7 @@ export default function SettingsPage() {
       title: "חשבון",
       rows: [
         { key: "app", icon: "bell", title: "אפליקציה והתראות", summary: "אייקון במסך הבית והתראה על כל הזמנה" },
+        { key: "guides", icon: "video", title: "מדריכים בסרטונים", summary: "חצי דקה, ויודעים איך", href: "/guides", testid: "settings-guides-link" },
         { key: "news", icon: "sparkle", title: "מה חדש בדוכן", summary: "כל השינויים, ואיך משתמשים בהם", href: "/dashboard/news", testid: "settings-news-link" },
         { key: "pin", icon: "lock", title: "סיסמה וכניסה", summary: "איך נכנסים לדוכן מטלפון אחר", href: "/pin?next=/dashboard/settings", testid: "settings-pin-link" },
         {

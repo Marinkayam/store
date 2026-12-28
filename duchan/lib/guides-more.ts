@@ -8,7 +8,7 @@ const D = "2026-12-27";
 
 export const MORE_GUIDES: Guide[] = [
   {
-    slug: "make-bracelets", updated: D, published: D, hero: "hero-beads", bg: "#FCE4EA", group: "make",
+    slug: "make-bracelets", updated: D, published: D, hero: "hero-beads", bg: "#F8E6E8", group: "make",
     title: "איך מכינים צמידי חרוזים ומוכרים אותם? · דוכן",
     h1: "איך מכינים צמידי חרוזים למכירה?",
     description: "איך מכינים צמידי חרוזים בבית, צעד אחר צעד: מה קונים, איך מודדים, איך קושרים שלא ייפתח, ואיך מוכרים אותם לחברים. מדריך קצר לילדים.",
@@ -25,7 +25,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "product-photos", updated: D, published: D, hero: "hero-camera", bg: "#EFE8F5", group: "sell",
+    slug: "product-photos", updated: D, published: D, hero: "hero-camera", bg: "#EFE8F3", group: "sell",
     title: "איך מצלמים מוצרים יפה בטלפון? 5 טיפים · דוכן",
     h1: "איך מצלמים מוצרים יפה בטלפון?",
     description: "איך מצלמים מוצרים למכירה עם הטלפון: אור יום, רקע חלק, שלוש זוויות וסרטון קצר. חמישה טיפים פשוטים לילדים, בלי ציוד ובלי אפליקציות.",
@@ -41,7 +41,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "sell-used-toys", updated: D, published: D, hero: "hero-toys", bg: "#FFF1D6", group: "make",
+    slug: "sell-used-toys", updated: D, published: D, hero: "hero-toys", bg: "#F6EBD3", group: "make",
     title: "איך מוכרים משחקים וספרים משומשים? לילדים · דוכן",
     h1: "איך מוכרים משחקים וספרים שכבר לא צריך?",
     description: "איך ילדים מוכרים משחקים, ספרים וצעצועים משומשים: מה למכור ומה לתרום, איך מנקים ובודקים, איך כותבים בכנות מה המצב, ואיך קובעים מחיר.",
@@ -58,7 +58,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "lemonade-stand", updated: D, published: D, hero: "hero-lemon", bg: "#FFF7D1", group: "make",
+    slug: "lemonade-stand", updated: D, published: D, hero: "hero-lemon", bg: "#F8EFD6", group: "make",
     title: "איך עושים דוכן לימונדה? מתכון, מחיר ושלט · דוכן",
     h1: "איך עושים דוכן לימונדה?",
     description: "דוכן לימונדה לילדים, צעד אחר צעד: מתכון פשוט, איפה עומדים, איך קובעים מחיר לכוס, מה כותבים על השלט ומה להכין מראש. עם הורה לידכם.",
@@ -74,7 +74,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "sell-cookies", updated: D, published: D, hero: "hero-cookies", bg: "#E6F2E9", group: "make",
+    slug: "sell-cookies", updated: D, published: D, hero: "hero-cookies", bg: "#E9EBD9", group: "make",
     title: "איך מוכרים עוגיות שמכינים בבית? לילדים · דוכן",
     h1: "איך מוכרים עוגיות שמכינים בבית?",
     description: "איך ילדים מוכרים עוגיות ומאפים: מתכון אחד טוב, מה בודקים עם ההורים, איך כותבים רכיבים ואלרגיות, איך אורזים ואיך לא נשארים עם 40 עוגיות.",
@@ -90,7 +90,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "purim-baskets", updated: D, published: D, hero: "hero-purim", bg: "#EFE8F5", group: "make",
+    slug: "purim-baskets", updated: D, published: D, hero: "hero-purim", bg: "#EFE8F3", group: "make",
     title: "משלוחי מנות למכירה: מדריך לילדים · דוכן",
     h1: "איך מוכרים משלוחי מנות לפורים?",
     description: "איך ילדים מכינים ומוכרים משלוחי מנות לפורים: מתי מתחילים, מה שמים בפנים, שלושה גדלים במחיר ברור, ואיך אוספים הזמנות בלי להתבלבל.",
@@ -107,7 +107,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "stall-names", updated: D, published: D, hero: "hero-name", bg: "#DDEEF7", group: "start",
+    slug: "stall-names", updated: D, published: D, hero: "hero-name", bg: "#E8E0F0", group: "start",
     title: "איך בוחרים שם לדוכן? 24 רעיונות לשמות · דוכן",
     h1: "איך בוחרים שם לדוכן? 24 רעיונות",
     description: "24 רעיונות לשם של חנות או דוכן לילדים: שמות מצחיקים, מתוקים וברורים, ואיך בוחרים שם שקל לזכור, בלי שם משפחה ובלי פרטים אישיים.",
@@ -125,7 +125,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "ask-parents", updated: D, published: D, hero: "hero-ask", bg: "#E6F2E9", group: "start",
+    slug: "ask-parents", updated: D, published: D, hero: "hero-ask", bg: "#E9EBD9", group: "start",
     title: "איך מבקשים מההורים לפתוח חנות? לילדים · דוכן",
     h1: "איך מבקשים מההורים לפתוח חנות?",
     description: "איך מדברים עם ההורים על פתיחת חנות או דוכן: מתי שואלים, מה מכינים מראש, מה עונים לשאלות שלהם, ומה עושים אם התשובה היא לא עכשיו.",
@@ -141,7 +141,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "first-customers", updated: D, published: D, hero: "hero-buyers", bg: "#FCE4EA", group: "sell",
+    slug: "first-customers", updated: D, published: D, hero: "hero-buyers", bg: "#F8E6E8", group: "sell",
     title: "איך מביאים קונים ראשונים? מדריך לילדים · דוכן",
     h1: "איך מביאים קונים ראשונים?",
     description: "איך ילדים מביאים קונים לחנות קטנה: מתחילים ממשפחה ומחברים, מה כותבים בקבוצה, סטטוס וסרטון, ואיך גורמים לקונים לחזור. בלי להציק.",
@@ -157,7 +157,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "talk-to-buyers", updated: D, published: D, hero: "hero-chat", bg: "#E6F2E9", group: "sell",
+    slug: "talk-to-buyers", updated: D, published: D, hero: "hero-chat", bg: "#E9EBD9", group: "sell",
     title: "מה כותבים לקונים? הודעות מוכנות לילדים · דוכן",
     h1: "מה כותבים לקונים? הודעות מוכנות",
     description: "הודעות מוכנות להעתקה למוכרים צעירים: מה עונים כשמישהו מזמין, כשמבקשים הנחה, כשמוצר נגמר וכשטועים. ומתי עוצרים וקוראים להורה.",
@@ -173,7 +173,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "save-money", updated: D, published: D, hero: "hero-save", bg: "#FFF1D6", group: "money",
+    slug: "save-money", updated: D, published: D, hero: "hero-save", bg: "#F6EBD3", group: "money",
     title: "מה עושים עם הכסף שהרווחנו? חיסכון לילדים · דוכן",
     h1: "מה עושים עם הכסף שהרווחנו?",
     description: "מה ילדים עושים עם הכסף הראשון שהרוויחו: איך רושמים כמה נכנס וכמה יצא, איך מחלקים לצנצנות, איך חוסכים למטרה, ומתי קונים עוד חומרים.",
@@ -189,7 +189,7 @@ export const MORE_GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "wrap-orders", updated: D, published: D, hero: "hero-wrap", bg: "#DDEEF7", group: "sell",
+    slug: "wrap-orders", updated: D, published: D, hero: "hero-wrap", bg: "#E8E0F0", group: "sell",
     title: "איך אורזים הזמנה יפה ובזול? לילדים · דוכן",
     h1: "איך אורזים הזמנה יפה ובזול?",
     description: "איך ילדים אורזים הזמנות יפה בלי להוציא הרבה: שקית נייר, סרט, מדבקה ופתק תודה. ואיך שומרים שמוצר עדין לא יישבר בדרך.",
