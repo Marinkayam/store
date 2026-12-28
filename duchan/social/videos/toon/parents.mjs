@@ -1,0 +1,27 @@
+// "איך מבקשים מההורים לפתוח דוכן?" לפי /guides/ask-parents
+import { K, P, L, Y, G, B, W, C, R, GR, st, ln, txt, star, heart, tick, no, paper, bubble, person, sprout, stall, cl, io, mix, back } from "./kit.mjs";
+import { film, F } from "./stage.mjs";
+const mom = (c, x, mood = "smile", a = -9) => c.put(a, x, F, person(520, L, "#6B4A34", -1, mood));
+export const { draw, DUR, O, sfx } = film({ dur: 36.2, sfx: [["pop", 2.4], ["pop", 6.7], ["pop", 7.6], ["pop", 8.15], ["pop", 11.5], ["pop", 12.6], ["pop", 15.1], ["pop", 16.25], ["ding", 19.7], ["pop", 21.3], ["pop", 23], ["pop", 24.25], ["pop", 28.65], ["ding", 30.4], ["pop", 31.65]], scenes: [
+  { at: -2, bg: "#E6F2E9", pos: [540, 0, 9.6], draw(c) { const { b, t, T } = c; const inn = io((t + .15) / .5); b.x = mix(-260, 540, inn) ; b.rot = (1 - inn) * 14; if (c.on(.1, .7)) { b.ar = 160; b.look = [1.5, 0]; }
+    if (c.on(2, 3.7)) { b.al = b.ar = 85 + Math.sin(T * 9) * 8; b.look = [0, -1.6]; b.rot = Math.sin(T * 5) * 4; } if (t > 3.9) { c.joy(); c.hop(4.2, 140); }
+    c.title(1.0, "איך מבקשים", "מההורים?"); c.put(2.4, 190, 900, txt(0, 0, "?", 170, L), Math.sin(T * 3) * 12, 3.9); c.put(2.6, 890, 860, txt(0, 0, "?", 130, Y), -Math.sin(T * 3) * 12, 3.9); if (t > 3.9) { c.put(4, 190, 900, star(0, 0, 56, T)); c.put(4.1, 890, 860, star(0, 0, 48, T, P)); } } },
+  { at: 5.05, bg: "#FFF1C9", pos: [285, 0, 8], label: [1, "מכינים תוכנית"], draw(c) { const { b, t } = c; b.look = [2, -1]; if (c.on(6.6, 9.2)) b.ar = 120 + Math.sin(c.T * 9) * 10;
+    const row = (a, y, s) => { const p = back((t - a) / .35); return t > a ? `<g transform="translate(0 ${y}) scale(${p})">${txt(-46, 22, s, 60)}<g transform="translate(168 0)"><circle r="34" fill="${GR}" ${st(7)}/><path d="M-14 0 L-4 11 L16 -11" ${ln(9, "#fff")}/></g></g>` : `<path d="M-150 ${y} H90" ${ln(12, "#D9D2C6")}/>`; };
+    c.put(5.25, 765, 1010, paper(440, 520, txt(0, -160, "התוכנית שלי", 70, R) + row(6.7, -50, "מה מוכרים") + row(7.6, 60, "למי") + row(8.15, 170, "כמה עולה")), 3); } },
+  { at: 9.75, bg: "#DDEEF7", pos: [285, 0, 8], label: [2, "מחכים לרגע טוב"], draw(c) { const { b, t, T } = c; b.look = [2, -1]; mom(c, 800, c.on(12.5, 14.3) ? "talk" : c.on(11.4, 12.4) ? "flat" : "smile", 9.95); if (c.on(11.45, 14.3)) { b.mood = "oops"; b.al = b.ar = 46; }
+    c.put(10.3, 540, 760, `<circle r="112" fill="${C}" ${st(12)}/><path d="M0 -70 V0 L46 28" ${ln(13)}/>`, 0, 11.4);
+    c.put(11.45, 540, 800, `<g transform="rotate(${Math.sin(T * 46) * 6})"><circle cx="-62" cy="-102" r="44" fill="${Y}" ${st(9)}/><circle cx="62" cy="-102" r="44" fill="${Y}" ${st(9)}/><circle r="112" fill="${C}" ${st(12)}/><path d="M0 -66 V0 H-52" ${ln(13)}/></g><g transform="translate(110 92)">${no(0, 0, 58)}</g>`, 0, 12.45);
+    c.top(12.5, 905, 860, `<rect x="-34" y="-70" width="68" height="140" rx="16" fill="${K}"/><path d="M-70 -40 q-22 40 0 80" ${ln(9)}/>`, Math.sin(T * 12) * 6, 14.4); c.put(12.6, 540, 800, `<rect x="-62" y="-110" width="124" height="220" rx="24" fill="${K}"/><rect x="-48" y="-88" width="96" height="176" rx="8" fill="#DCF8C6"/>${heart(0, 0, 0.01)}<path d="M-24 -14 q24 -30 48 0 M-12 10 q12 -14 24 0" ${ln(8)}/><g transform="translate(74 98)">${no(0, 0, 58)}</g>`, 0, 14.4); } },
+  { at: 14.4, bg: "#FCE4EA", pos: [330, 0, 9], label: [3, "מראים משהו"], draw(c) { const { b, t, T } = c; const wow = t > 19.68; mom(c, 850, wow ? "talk" : "smile", 14.5); if (c.on(15, 17.6)) b.ar = 150 + Math.sin(T * 12) * 12; 
+    c.put(15.1, 360, 700, bubble("יש לי רעיון!", 520), Math.sin(T * 3) * 2, 16.2); c.put(16.25, 360, 700, bubble("יש לכם 5 דקות?", 620), Math.sin(T * 3) * 2, 17.75);
+    if (c.on(18.8, 19.68)) { b.look = [0, -2]; b.q += .12; } if (wow) { c.joy(); c.hop(19.7, 210, .6); for (const [x, y, k, d] of [[130, 780, Y, 0], [560, 740, P, .08], [110, 1100, B, .14], [600, 1050, G, .04]]) c.put(19.72 + d, x, y, star(0, 0, 54, T, k)); c.put(19.9, 850, 640, heart(0, 0, 4.4, R), Math.sin(T * 9) * 8); } } },
+  { at: 20.42, bg: "#EFE8F5", pos: [300, 0, 8], label: [4, "עונים לשאלות"], draw(c) { const { b, t, T } = c; mom(c, 860, c.on(20.5, 22.2) ? "talk" : "smile", 20.55); b.look = [1.6, -1]; if (t > 22.3) b.ar = 125;
+    c.put(21.3, 700, 690, bubble("זה בטוח?", 420, C, 1), Math.sin(T * 3) * 2, 22.75);
+    const line = (a, y, s, w) => c.put(a, 420, y, `<rect x="${-w / 2}" y="-60" width="${w}" height="120" fill="${C}" ${st(9)}/>${txt(-34, 24, s, 66)}<g transform="translate(${w / 2 - 8} 0)">${tick(0, 0, 50)}</g>`); line(22.95, 570, "לא נפגשים לבד", 560); line(24.22, 712, "לא נותנים פרטים", 640); } },
+  { at: 25.72, bg: "#E6F2E9", pos: [330, 0, 9], label: [5, "לא עכשיו? לא נורא"], draw(c) { const { b, t, T } = c; if (t < 26.75) { b.mood = "oops"; b.look = [0, 1.5]; b.al = b.ar = 14; } else if (t < 27.5) { b.al = b.ar = 82 + Math.sin(T * 8) * 6; } if (t > 28.6) { c.joy(); c.hop(28.9, 110, .45); }
+    c.put(26.0, 780, F - 122, sprout(cl((t - 26.6) / 2.4))); } },
+  { at: 29.68, bg: "#FFF1C9", pos: [540, 0, 7.4], draw(c) { const { b, t, T } = c; if (t < 31) { mom(c, 880, "talk", 29.75); c.put(30.32, 560, 640, bubble("כן!", 300, "#DCF8C6", 1, 120), Math.sin(T * 8) * 3, 31.55); b.look = [1.8, -1.4]; } 
+    if (t > 31.05) { c.joy(); c.hop(31.1, 230, .6); c.hop(31.9, 170, .5); c.hop(32.8, 170, .5); c.hop(33.7, 140, .5); }
+    c.put(31.6, 540, F, stall("הדוכן שלי")); if (t > 31.6) { b.y -= 0; } c.title(32.1, "פותחים", "דוכן!"); c.url(32.7); c.confetti(31.9); } },
+] });
