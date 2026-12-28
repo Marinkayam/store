@@ -1,3 +1,4 @@
+import SiteHeader from "@/app/site-header";
 import type { Metadata } from "next";
 import LegalLinks from "@/app/legal-links";
 import { SafetyArt } from "@/app/dashboard/safety-tips";
@@ -14,6 +15,7 @@ export default function SafetyPage() {
   const help = (process.env.NEXT_PUBLIC_SALES_WHATSAPP || "972545888471").replace(/\D/g, "");
   return (
     <main className="min-h-screen bg-[var(--canvas)] flex flex-col" data-testid="safety-page">
+      <SiteHeader />
       <div className="w-full max-w-md mx-auto px-gutter pt-8 flex flex-col">
         <SafetyArt size={170} className="self-center" />
         <h1 className="text-[28px] font-bold leading-tight text-center mt-2">בטיחות בדוכן</h1>

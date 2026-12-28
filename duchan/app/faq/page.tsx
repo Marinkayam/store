@@ -1,3 +1,4 @@
+import SiteHeader from "@/app/site-header";
 import { NOT_ON_GOOGLE } from "@/lib/safety";
 import type { Metadata } from "next";
 import HomeStall from "@/app/home-stall";
@@ -49,6 +50,7 @@ export default function FaqPage() {
   };
   return (
     <main className="min-h-screen bg-[var(--canvas)] flex flex-col" data-testid="faq">
+      <SiteHeader />
       <div className="w-full max-w-md mx-auto px-gutter pt-8 flex flex-col gap-5">
         <a href="/" className="self-center w-[200px] block" aria-label="לדף הבית של דוכן">
           <HomeStall name="דוכן" className="w-full block" />

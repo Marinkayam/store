@@ -1,3 +1,4 @@
+import SiteHeader from "@/app/site-header";
 import type { Metadata } from "next";
 import { ACTIVATION_PRICE, DEAL_LABEL, FULL_PRICE, FUND_LINE, IS_LAUNCH } from "@/lib/pricing";
 import PromoBurst from "../promo-burst";
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 export default function PricePage() {
   return (
     <main className="min-h-screen bg-[var(--canvas)]">
+      <SiteHeader />
       <BackBar />
       {/* ── Hero: האיור של הדוכן במקום האייקון (מרינה לא אהבה את האייקון) ── */}
       <section className="border-b border-[var(--line)] bg-white">

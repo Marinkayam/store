@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { useRouter } from "next/navigation";
 import Icon from "@/app/icons";
 import FindForm from "@/app/find/find-form";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import SiteHeader from "@/app/site-header";
 import { confettiBurst } from "@/app/confetti";
 import { WHAT_SEEN } from "@/app/what/seen";
 import { ACTIVATION_PRICE, DONATION_NOTE } from "@/lib/pricing";
 import type { ThemeKey } from "@/lib/themes";
-import { Actor, Logo, Parent, Shutter, Speaker, Town, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
+import { Actor, Parent, Shutter, Speaker, Town, CREAM, DARK, GOODS, Good, INK, LAV, MUS, OLIVE, PINK, WOOD, type GoodKey, type Who } from "./art";
 import { play } from "./sound";
 import "./start.css";
 
@@ -21,8 +21,6 @@ import "./start.css";
  * שקיעה, לילה. בכל תחנה משפט אחד ודבר אחד לגעת בו: שם, מוצרים, צבע, חברים. מי שרק גוללים
  * רואים את הכול קורה לבד. השם והצבע עוברים להרשמה (duchan-draft). מאז 28.12.2026 זה דף הבית.
  */
-/** כפתור בהאדר */
-const HB = "h-10 px-[9px] min-[375px]:px-2.5 items-center justify-center whitespace-nowrap text-[14px] min-[375px]:text-[14.5px] font-bold leading-none border-[1.5px] border-[#4A3B2F] active:translate-y-px";
 const STEPS = 8, LAST = STEPS - 1, STEP_VH = 75;
 const DEMO = ["הסקווישים שלי", "צמידים ועוד", "העוגיות של השכונה", "דוכן האוצרות"];
 const COLORS: { key: ThemeKey; name: string; deep: string; pale: string }[] = [
@@ -51,8 +49,6 @@ export default function World() {
   const [ref, setRef] = useState<string | null>(null);
   /** הדוכן של החבר שממנו הגיעו */
   const [from, setFrom] = useState("");
-  /** כבר מחוברים ויש דוכן? undefined = עוד לא יודעים, ולא שואלים "כבר יש לכם דוכן?" לשנייה */
-  const [mine, setMine] = useState<string | null | undefined>();
 
   const c = COLORS.find((x) => x.key === color) ?? COLORS[0];
   const title = name.trim(), sign = title || (at === 0 && demo) || "הדוכן שלכם";
@@ -67,14 +63,6 @@ export default function World() {
     if (!r || !/^[a-z0-9]{3,12}$/i.test(r)) return;
     setRef(r);
     fetch("/api/track/ref", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: r }) }).then((x) => x.json()).then((d) => d?.name && setFrom(d.name)).catch(() => {});
-  }, []);
-  useEffect(() => {
-    const supa = supabaseBrowser();
-    supa.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return setMine(null);
-      const { data: s } = await supa.from("stores").select("display_name").order("created_at", { ascending: true }).limit(1).maybeSingle();
-      setMine(s?.display_name ?? null);
-    }).catch(() => setMine(null));
   }, []);
 
   /* הגלילה קובעת באיזו תחנה אנחנו, ואיפה השמש */
@@ -167,19 +155,9 @@ export default function World() {
 
   return (
     <>
-    {/* מרינה, 28.12.2026: "ההאדר שיהיה יפה, עם לוגו וכפתור וסאונד אייקון", ואז "לא מרגיש כמו
-        האדר". לכן פס של ממש: רקע, קו מתחתיו, נשאר למעלה לאורך כל הדף, ואותם דברים תמיד. */}
-    <header className="fixed top-0 inset-x-0 z-30 bg-[#FFFBF4] text-[#262626] border-b-[1.5px] border-[#4A3B2F]" data-testid="start-bar">
-      <div className="h-[64px] flex items-center gap-1.5 px-gutter w-full max-w-5xl mx-auto" data-testid="start-header">
-        <a href="/" onClick={(e) => { e.preventDefault(); goTo(0); }} className="min-h-11 inline-flex items-center -ms-1" aria-label="דוכן, להתחלה"><Logo /></a>
-        <span className="flex-1" />
-        <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className={`w-11 h-11 place-items-center ${at === 0 ? "hidden min-[375px]:grid" : "grid"}`} data-testid="start-sound"><Speaker on={sound} /></button>
-        {/* מרינה, 28.12.2026: "יש לי כבר דוכן ולפתוח צריכים להיות כפתורים". אותו גודל, והמלא הוא הראשי */}
-        {mine === null && <a href="/login" className={`${HB} bg-white ${at === 0 ? "inline-flex" : "hidden min-[375px]:inline-flex"}`} data-testid="home-login">יש לי כבר דוכן</a>}
-        {mine ? <a href="/dashboard" className="h-10 px-4 inline-flex items-center text-[15px] font-bold leading-none bg-[#262626] text-white" title={mine} data-testid="my-store-card">לדוכן שלי</a>
-          : <button type="button" onClick={open} className={`${HB} inline-flex bg-[#CDB9DA]`} data-testid="home-start">לפתוח דוכן</button>}
-      </div>
-    </header>
+    <SiteHeader fixed onLogo={() => goTo(0)} onOpen={open} loginFirst={at === 0} tools={
+      <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className={`w-11 h-11 place-items-center ${at === 0 ? "hidden min-[375px]:grid" : "grid"}`} data-testid="start-sound"><Speaker on={sound} /></button>
+    } />
     <div ref={track} className="relative" style={{ height: `calc(100svh + ${(STEPS - 1) * STEP_VH}svh)` }} data-testid="start-world">
       <div ref={stage} className="st-stage sticky top-0 h-[100lvh] overflow-hidden" data-at={at} data-night={night || undefined} data-time={at === 5 ? "dusk" : undefined} onPointerMove={look} onPointerDown={look}>
         {SKIES.map((s, i) => <div key={i} className="st-sky" data-on={skyOf(at) === i || undefined} style={{ background: s }} aria-hidden />)}
