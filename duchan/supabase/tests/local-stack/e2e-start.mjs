@@ -58,6 +58,7 @@ await Promise.all([[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]]
 }));
 { // מה שהיה בדף הבית הקודם וחייב להישאר
   const p = await open(); check("שדה מילת הקוד נראה בלי לגלול", await p.locator("[data-testid=home-find] input").isVisible()); check("ברור איך חוזרים לדוכן קיים", (await t(p, "home-login").isVisible()) && (await t(p, "home-login").textContent()) === "יש לי כבר דוכן");
+  const two = await p.evaluate(() => ["home-login", "home-start"].map((k) => { const e = document.querySelector(`[data-testid=${k}]`), c = getComputedStyle(e); return [e.offsetHeight, parseFloat(c.borderTopWidth) > 0, c.backgroundColor !== "rgba(0, 0, 0, 0)"].join(); })); check("שני כפתורים של ממש בהאדר, באותו גובה", two[0] === two[1] && two[0] === "40,true,true", two.join(" / "));
   await p.goto(`${BASE}/start?ref=abcde`); check("/start מוביל לדף הבית, עם ההפניה", new URL(p.url()).pathname === "/" && p.url().includes("ref=abcde"), p.url());
   const r = await (await fetch(`${BASE}/`)).text(); check("דף הבית גלוי לגוגל", !/name="robots" content="[^"]*noindex/.test(r) && r.includes("בואו נבנה דוכן"));
 }
