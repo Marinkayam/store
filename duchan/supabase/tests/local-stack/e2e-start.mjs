@@ -51,13 +51,13 @@ await Promise.all([[320, 568], [360, 640], [390, 844], [768, 1024], [1280, 800]]
     why.push(...await p.evaluate(() => { const o = [], r = (e) => e.getBoundingClientRect(), cap = document.querySelector(".st-capbox [data-on]"), kids = [...cap.children].map(r), box = r(document.querySelector(".st-capbox")), sign = r(document.querySelector("[data-testid=start-sign]")), btn = r(document.querySelector("[data-testid=start-next],[data-testid=start-open],[data-testid=start-parent-pays]")), n = document.querySelector(".st-stage").dataset.at;
       if ([...cap.querySelectorAll('p,h1,h2')].some((e) => e.scrollHeight > e.clientHeight + 3)) o.push(`${n}: טקסט חתוך`); if (kids.at(-1).bottom > sign.top) o.push(`${n}: טקסט על השלט`); const head = r(document.querySelector('[data-testid=start-bar]')); if (kids[0].top - head.bottom < 10) o.push(`${n}: כותרת צמודה להאדר (${Math.round(kids[0].top - head.bottom)})`); if (kids.some((k) => k.left < 8 || k.right > innerWidth - 8)) o.push(`${n}: טקסט בקצה`); if (btn.bottom > innerHeight) o.push(`${n}: כפתור מחוץ למסך`);
       const ctl = document.querySelector(".st-ground .st-cap[data-on]"); if (ctl) for (const k of ctl.children) if (r(k).bottom > btn.top + 1) { o.push(`${n}: תוכן על הכפתור`); break; }
-      if (document.documentElement.scrollWidth > innerWidth) o.push(`${n}: גלישה לצד`); return o; }));
+      const hb = document.querySelector('[data-testid=start-header]'); if (hb.scrollWidth > hb.clientWidth || [...hb.children].some((e) => e.offsetWidth && (r(e).left < 12 || r(e).right > innerWidth - 12))) o.push(`${n}: האדר צפוף`); if (document.documentElement.scrollWidth > innerWidth) o.push(`${n}: גלישה לצד`); return o; }));
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/${w}-${i}.png` });
   }
   check(`${w}×${h}: הכול נכנס, בכל שמונה התחנות`, !why.length, why.join(" · "));
 }));
 { // מה שהיה בדף הבית הקודם וחייב להישאר
-  const p = await open(); check("שדה מילת הקוד נראה בלי לגלול", await p.locator("[data-testid=home-find] input").isVisible()); check("כניסה למי שכבר יש דוכן", await t(p, "home-login").isVisible());
+  const p = await open(); check("שדה מילת הקוד נראה בלי לגלול", await p.locator("[data-testid=home-find] input").isVisible()); check("ברור איך חוזרים לדוכן קיים", (await t(p, "home-login").isVisible()) && (await t(p, "home-login").textContent()) === "יש לי כבר דוכן");
   await p.goto(`${BASE}/start?ref=abcde`); check("/start מוביל לדף הבית, עם ההפניה", new URL(p.url()).pathname === "/" && p.url().includes("ref=abcde"), p.url());
   const r = await (await fetch(`${BASE}/`)).text(); check("דף הבית גלוי לגוגל", !/name="robots" content="[^"]*noindex/.test(r) && r.includes("בואו נבנה דוכן"));
 }

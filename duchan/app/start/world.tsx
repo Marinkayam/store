@@ -168,13 +168,13 @@ export default function World() {
     {/* מרינה, 28.12.2026: "ההאדר שיהיה יפה, עם לוגו וכפתור וסאונד אייקון", ואז "לא מרגיש כמו
         האדר". לכן פס של ממש: רקע, קו מתחתיו, נשאר למעלה לאורך כל הדף, ואותם דברים תמיד. */}
     <header className="fixed top-0 inset-x-0 z-30 bg-[#FFFBF4] text-[#262626] border-b-[1.5px] border-[#4A3B2F]" data-testid="start-bar">
-      <div className="h-[60px] flex items-center gap-1.5 px-gutter w-full max-w-5xl mx-auto" data-testid="start-header">
-        <a href="/" onClick={(e) => { e.preventDefault(); goTo(0); }} className="min-h-11 inline-flex items-center gap-2 text-[23px] font-black leading-none" aria-label="דוכן, להתחלה"><Logo />דוכן</a>
+      <div className="h-[64px] flex items-center gap-1.5 px-gutter w-full max-w-5xl mx-auto" data-testid="start-header">
+        <a href="/" onClick={(e) => { e.preventDefault(); goTo(0); }} className="min-h-11 inline-flex items-center -ms-1" aria-label="דוכן, להתחלה"><Logo /></a>
         <span className="flex-1" />
-        <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className={`w-11 h-11 place-items-center ${at === 0 ? "hidden min-[360px]:grid" : "grid"}`} data-testid="start-sound"><Speaker on={sound} /></button>
-        {mine === null && <a href="/login" className={`min-h-11 items-center px-1.5 text-[15.5px] font-medium ${at === 0 ? "inline-flex" : "hidden min-[360px]:inline-flex"}`} aria-label="כבר פתחתם דוכן? כניסה" data-testid="home-login">כניסה</a>}
+        <button type="button" onClick={() => { if (!sound) play("pop"); setSound(!sound); }} aria-pressed={sound} aria-label="צליל" title={sound ? "להשתיק" : "להפעיל צליל"} className={`w-11 h-11 place-items-center ${at === 0 ? "hidden min-[375px]:grid" : "grid"}`} data-testid="start-sound"><Speaker on={sound} /></button>
+        {mine === null && <a href="/login" className={`min-h-11 items-center px-1 text-[14px] min-[375px]:text-[14.5px] font-medium whitespace-nowrap ${at === 0 ? "inline-flex" : "hidden min-[375px]:inline-flex"}`} data-testid="home-login">יש לי כבר דוכן</a>}
         {mine ? <a href="/dashboard" className="h-10 px-4 inline-flex items-center text-[15px] font-bold leading-none bg-[#262626] text-white" title={mine} data-testid="my-store-card">לדוכן שלי</a>
-          : <button type="button" onClick={open} className="h-10 px-4 text-[15px] font-bold leading-none bg-[#E4D8EC] border-[1.5px] border-[#4A3B2F] active:translate-y-px" data-testid="home-start">לפתוח דוכן</button>}
+          : <button type="button" onClick={open} className="h-10 px-3.5 whitespace-nowrap text-[15px] font-bold leading-none bg-[#E4D8EC] border-[1.5px] border-[#4A3B2F] active:translate-y-px" data-testid="home-start">לפתוח דוכן</button>}
       </div>
     </header>
     <div ref={track} className="relative" style={{ height: `calc(100svh + ${(STEPS - 1) * STEP_VH}svh)` }} data-testid="start-world">
@@ -191,7 +191,7 @@ export default function World() {
           <svg key={i} viewBox="0 0 80 34" className="st-cloud absolute left-0" style={{ top: `calc(var(--band) + ${y}svh)`, width: w, animationDelay: `${d}s` }} aria-hidden><path d="M14 30 C0 30 0 15 13 16 C14 3 34 1 38 12 C46 4 62 8 61 18 C76 16 78 30 65 30 Z" fill="#fff" opacity=".85" /></svg>
         ))}
 
-        <div className="st-inner relative h-[100svh] pt-[61px] flex flex-col">
+        <div className="st-inner relative h-[100svh] pt-[65px] flex flex-col">
 
           <div className="st-capbox relative shrink-0">
             <div {...cap(0)}><h1 className="text-[31px] font-black leading-[1.1]">בואו נבנה דוכן.</h1><p className="st-sub text-[16px] leading-snug max-w-full truncate shrink-0" data-testid={from ? "referred-from" : undefined}>{from ? <>הגעתם מ<b>{from}</b>. עכשיו תורכם!</> : "חנות קטנה באינטרנט, רק שלכם."}</p><div className="w-full flex justify-center" data-testid="home-find"><FindForm bar /></div></div>
