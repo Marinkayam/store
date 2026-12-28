@@ -5,7 +5,7 @@ export const jump = (t, a, h = 170, d = .55) => { const p = (t - a) / d; return 
 export const land = (t, a, amp = .25) => { const u = t - a; return u > 0 && u < .8 ? amp * Math.exp(-u * 6) * Math.cos(u * 22) : 0; };
 
 /** scenes: [{ at, bg, pos: [x, גובה, גודל], label: [מספר, טקסט], draw(c) }]. הזמנים לפי הקריינות. */
-export function film({ dur, scenes, sfx = [], O = .9 }) {
+export function film({ dur, scenes, sfx = [], O = .9, actor = "berry" }) {
   const all = [...scenes.slice(1).map((s) => ["whoosh", s.at - .1]), ...scenes.filter((s) => s.label).map((s) => ["pop", s.at + .15]), ...sfx];
   function draw(T, voice) {
     const t = T - O, m = voice(T); let i = 0; while (i < scenes.length - 1 && t >= scenes[i + 1].at) i++;
@@ -14,7 +14,7 @@ export function film({ dur, scenes, sfx = [], O = .9 }) {
     for (let a = 0; a < 26; a++) s += `<circle cx="${(a * 211 + T * 14) % 1160 - 40}" cy="${120 + ((a * 397) % 1700)}" r="${7 + (a % 3) * 4}" fill="#fff" opacity="${S.dark ? .12 : .6}"/>`;
     s += `<path d="M0 ${F} H1080 V1920 H0 Z" fill="#fff" opacity="${S.dark ? .12 : .55}"/><path d="M0 ${F} H1080" ${ln(9)}/>`;
     const p = i ? io((t - S.at) / .42) : 1, pw = was.pos, pn = S.pos;
-    const b = { x: mix(pw[0], pn[0], p), y: F - mix(pw[1], pn[1], p) - (i && p < 1 ? Math.sin(p * Math.PI) * 60 : 0), k: mix(pw[2], pn[2], p), t: T, mouth: m, al: 28 + Math.sin(T * 5) * 5, ar: 28 - Math.sin(T * 5) * 5, q: Math.sin(T * 5) * .018 };
+    const b = { kind: actor, x: mix(pw[0], pn[0], p), y: F - mix(pw[1], pn[1], p) - (i && p < 1 ? Math.sin(p * Math.PI) * 60 : 0), k: mix(pw[2], pn[2], p), t: T, mouth: m, al: 28 + Math.sin(T * 5) * 5, ar: 28 - Math.sin(T * 5) * 5, q: Math.sin(T * 5) * .018 };
     const c = { t, T, b, m, f: "", o: "", s: "", F,
       /** נכנס בקפיצה מאחורי התות (put) או לפניו (top) */
       put: (a, x, y, body, rot = 0, to = z ?? 1e9) => { c.s += pop(t, a, to, x, y, body, rot); }, top: (a, x, y, body, rot = 0, to = z ?? 1e9) => { c.f += pop(t, a, to, x, y, body, rot); },
