@@ -42,6 +42,13 @@ const [st] = await stall(NAMES[0]);
 check("דוכן נשמר, בלי מספר ובלי סמס", st?.contact_phone === "" && (await db.query("select count(*)::int n from sms_outbox")).rows[0].n === sms0);
 check("הסיסמה נשמרת מגובבת", (await db.query("select hash from account_pins where user_id=$1", [st.owner_id])).rows[0]?.hash.length === 64);
 
+/* ── יצאו לפני המוצר הראשון וחזרו: ממשיכים, ולא פותחים עוד דוכן (30.12.2026) ── */
+{ const r = await p.context().newPage(); await r.goto(BASE + "/onboarding"); await r.waitForSelector("[data-testid=ob-resume]", { timeout: 20000 }); await shot(r, "3b-resume");
+  check("חזרו באמצע: 'הדוכן שלכם מחכה', עם השם שלו", ((await r.textContent("[data-testid=ob-resume]")) ?? "").includes(NAMES[0]));
+  await r.click("[data-testid=ob-resume-new]"); check("ואפשר בכל זאת לפתוח דוכן אחר", await r.locator("[data-testid=ob-form]").isVisible());
+  await r.reload(); await r.click("[data-testid=ob-resume-go]"); await r.waitForSelector("[data-testid=ob-card]");
+  check("ממשיכים ישר למוצר, ועדיין יש דוכן אחד", (await db.query("select count(*)::int n from stores where owner_id=$1", [st.owner_id])).rows[0].n === 1); await r.close(); }
+
 /* ── מוצר ראשון ── */
 await p.click("[data-testid=ob-add-product]"); await p.waitForSelector("[data-testid=ob-card]"); await shot(p, "4-product");
 if (process.env.IMG) { await p.setInputFiles("input[type=file]", process.env.IMG); await p.waitForSelector("[data-testid=ob-card] img"); }
