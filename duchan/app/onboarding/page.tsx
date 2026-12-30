@@ -26,7 +26,7 @@ import { confettiBurst } from "../confetti";
  * נבחר ב"הדוכן שלי", והמספר ואישור ההורים נדרשים כשפותחים להזמנות (/activate).
  */
 export interface DraftProduct { name: string; price: string; imageData: string | null; stock: number }
-type View = "name" | "done" | "product" | "shelf";
+type View = "name" | "resume" | "done" | "product" | "shelf";
 const EMPTY: DraftProduct = { name: "", price: "", imageData: null, stock: 1 };
 type Made = { storeId: string; slug: string };
 
@@ -43,7 +43,11 @@ export default function Onboarding() {
   const [theme, setTheme] = useState<string | undefined>();
   /** כבר מחוברים: הדוכן נשמר בחשבון שלהם, ולא צריך סיסמה */
   const [signedIn, setSignedIn] = useState(false);
+  /** כבר לחצו "לפתוח דוכן": לא מחליפים להם את המסך */
+  const creating = useRef(false);
   const [p, setP] = useState<DraftProduct>(EMPTY);
+  /** דוכן שהתחילו ועוד אין בו מוצר: ממשיכים אותו, ולא פותחים עוד אחד ליד */
+  const [unfinished, setUnfinished] = useState<(Made & { title: string }) | null>(null);
   /** מה שכבר על המדף (app/shelf.tsx) */
   const [shelf, setShelf] = useState<ShelfItem[]>([]);
 
@@ -55,14 +59,32 @@ export default function Onboarding() {
       if (typeof d.name === "string") setName((c) => c || d.name.slice(0, 40));
       if (typeof d.theme === "string") setTheme(d.theme);
     } catch { /* אין אחסון */ }
-    supabaseBrowser().auth.getUser().then(({ data }) => setSignedIn(!!data.user)).catch(() => {});
+    supabaseBrowser().auth.getUser().then(async ({ data }) => {
+      setSignedIn(!!data.user);
+      if (!data.user) return;
+      // 12.2026: מי שיצאו באמצע וחזרו לכאן קיבלו טופס ריק, ופתחו דוכן שני ושלישי
+      const { data: last } = await supabaseBrowser().from("stores").select("id, slug, display_name, activated_at")
+        .eq("owner_id", data.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!last || last.activated_at) return;
+      const { count, error } = await supabaseBrowser().from("products").select("id", { count: "exact", head: true }).eq("store_id", last.id);
+      if (error || count) return;
+      setUnfinished({ storeId: last.id, slug: last.slug, title: last.display_name });
+      setView((v) => (v === "name" && !creating.current ? "resume" : v));
+    }).catch(() => {});
   }, []);
 
   const title = name.trim();
+  function resume() {
+    if (!unfinished) return;
+    setName(unfinished.title); setMade({ storeId: unfinished.storeId, slug: unfinished.slug });
+    try { localStorage.setItem(STORE_PICK_KEY, unfinished.storeId); } catch { /* אין אחסון */ }
+    setErr(""); setView("product");
+  }
 
   async function create() {
     if (busy) return;
     if (!title) { setErr("לדוכן צריך שם"); return; }
+    creating.current = true;
     setBusy(true); setErr(""); setTaken(null);
     const post = async (url: string, body: unknown) => {
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -167,6 +189,18 @@ export default function Onboarding() {
               <a href="/login" className="t-small text-center min-h-11 pt-2">כבר יש לכם דוכן? <span className="underline">כניסה</span></a>
             )}
           </form>
+        )}
+
+        {view === "resume" && unfinished && (
+          <div className="flex flex-col gap-4 text-center" data-testid="ob-resume">
+            <HomeStall name={unfinished.title} className="w-full max-w-[320px] mx-auto block" />
+            <div>
+              <h1 className="t-title">הדוכן שלכם מחכה</h1>
+              <p className="t-sub mt-1">חסר בו רק מוצר ראשון.</p>
+            </div>
+            <button onClick={resume} className="btn btn-primary" data-testid="ob-resume-go">להוסיף מוצר ראשון ←</button>
+            <button type="button" onClick={() => setView("name")} className="t-small underline min-h-11 -mt-2" data-testid="ob-resume-new">לפתוח דוכן אחר</button>
+          </div>
         )}
 
         {view === "done" && made && (
